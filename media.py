@@ -10,9 +10,14 @@ thread (webhook, same name and avatar); a reply to an older post without a threa
 No state file: a thread made from a message has the message's id. Only new messages count; nothing old is touched.
 Off unless MEDIA=on. The bot needs in #📸・media: Manage Messages, Manage Webhooks, Create Public Threads,
 Send Messages in Threads.
+
+Thread cleanup (2026-12-01, Shane): a post's thread is deleted once nobody has written in it for QUIET_DAYS (7).
+The post itself stays. Only threads the bot made after MEDIA_CLEANUP_FROM (.env, ISO time; unset = off) count,
+so older threads are left alone. Checked hourly (bot.py). Needs Manage Threads in #📸・media.
 """
 from __future__ import annotations
 
+import datetime as dt
 import logging
 import os
 import re
@@ -31,6 +36,24 @@ log = logging.getLogger("inspect-bot.media")
 
 def enabled() -> bool:  # read when used: bot.py loads .env after importing this module
     return os.environ.get("MEDIA", "off") == "on"
+
+
+QUIET_DAYS = 7
+
+
+def cleanup_from() -> dt.datetime | None:
+    """MEDIA_CLEANUP_FROM from .env (ISO, UTC if no zone); None = thread cleanup off."""
+    raw = os.environ.get("MEDIA_CLEANUP_FROM", "").strip()
+    if not raw:
+        return None
+    t = dt.datetime.fromisoformat(raw)
+    return t if t.tzinfo else t.replace(tzinfo=dt.timezone.utc)
+
+
+def stale(created: dt.datetime, last: dt.datetime, now: dt.datetime, start: dt.datetime,
+          days: int = QUIET_DAYS) -> bool:
+    """A thread made after the cleanup start whose last message is at least `days` old."""
+    return created >= start and now - last >= dt.timedelta(days=days)
 
 
 def host(url: str) -> str:
@@ -193,6 +216,30 @@ class Media:
         await thread.add_user(message.author)
         await message.delete()
         return True
+
+    async def tick(self, g: discord.Guild):
+        """Hourly: delete the bot's media threads that have been quiet for QUIET_DAYS (the posts stay)."""
+        start = cleanup_from()
+        ch = self.channel(g, CHANNEL)
+        if not enabled() or not start or not ch:
+            return
+        if not ch.permissions_for(g.me).manage_threads:
+            log.warning("media: thread cleanup needs Manage Threads in #%s", ch.name)
+            return
+        now = discord.utils.utcnow()
+        threads = [t for t in g.threads if t.parent_id == ch.id]
+        threads += [t async for t in ch.archived_threads(limit=None)]
+        for t in threads:
+            if t.owner_id != self.bot.user.id:
+                continue
+            created = discord.utils.snowflake_time(t.id)
+            last = discord.utils.snowflake_time(t.last_message_id) if t.last_message_id else created
+            if stale(created, last, now, start):
+                try:
+                    await t.delete(reason=f"Media thread quiet for {QUIET_DAYS} days")
+                    log.info("media: deleted quiet thread %s", t.name)
+                except discord.HTTPException:
+                    log.exception("media: could not delete thread %s", t.id)
 
     async def remove_chat(self, message: discord.Message):
         await message.delete()

@@ -74,3 +74,38 @@ class Names(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Cleanup(unittest.TestCase):
+    """Thread cleanup (2026-12-01): quiet for 7 days, only threads made after MEDIA_CLEANUP_FROM."""
+    import datetime as dt
+    U = dt.timezone.utc
+    START = dt.datetime(2026, 12, 1, 16, 0, tzinfo=U)
+    D = dt.timedelta
+
+    def test_quiet_seven_days_goes(self):
+        made = self.START + self.D(hours=1)
+        self.assertTrue(md.stale(made, made, made + self.D(days=7), self.START))
+
+    def test_recent_message_keeps_it(self):
+        made = self.START + self.D(hours=1)
+        now = made + self.D(days=30)
+        self.assertFalse(md.stale(made, now - self.D(days=6, hours=23), now, self.START))
+
+    def test_older_threads_left_alone(self):
+        made = self.START - self.D(minutes=1)
+        self.assertFalse(md.stale(made, made, made + self.D(days=60), self.START))
+
+    def test_cleanup_from(self):
+        import os
+        old = os.environ.pop("MEDIA_CLEANUP_FROM", None)
+        try:
+            self.assertIsNone(md.cleanup_from())
+            os.environ["MEDIA_CLEANUP_FROM"] = "2026-12-01T16:00"
+            self.assertEqual(md.cleanup_from(), self.START)
+            os.environ["MEDIA_CLEANUP_FROM"] = "2026-12-01T16:00+00:00"
+            self.assertEqual(md.cleanup_from(), self.START)
+        finally:
+            os.environ.pop("MEDIA_CLEANUP_FROM", None)
+            if old is not None:
+                os.environ["MEDIA_CLEANUP_FROM"] = old

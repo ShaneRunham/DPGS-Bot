@@ -461,6 +461,7 @@ async def suggestion_tick():
             await bot.suggestions.tick(g)
             await bot.trades.tick(g)
             await bot.checkins.tick(g)
+            await bot.media.tick(g)
         except Exception:
             log.exception("suggestions tick failed")
 

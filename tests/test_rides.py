@@ -17,9 +17,10 @@ def member(uid, name="x"):
 
 
 class FakeGuild:
-    def __init__(self, vc_members=()):
+    def __init__(self, vc_members=(), main=()):
         self.vcm = list(vc_members)
-        self.text_channels, self.voice_channels, self.roles, self.channels = [], [NS(name="🏍️・Rideout VC", members=self.vcm)], [], []
+        self.text_channels, self.roles, self.channels = [], [], []
+        self.voice_channels = [NS(name="🏍️・Rideout VC", members=self.vcm), NS(name="🎙️・Main VC", members=list(main))]
 
     def get_member(self, uid):
         return member(uid, f"m{uid}")
@@ -58,9 +59,9 @@ class Calls(unittest.TestCase):
 class Recaps(unittest.TestCase):
     def test_counts_riders_after_vc_empties(self):
         b = box()
-        b.begin_session("ride:1", 5, 6, time.time() - 60, "Jay's ride")
+        b.begin_session("event:1", 5, 6, time.time() - 60, "Jay's ride")
         asyncio.run(b.tick(FakeGuild([member(1), member(2), member(3)])))
-        b.st["sessions"]["ride:1"]["last_busy"] -= rm.EMPTY_MIN * 60 + 1  # VC empty for a while
+        b.st["sessions"]["event:1"]["last_busy"] -= rm.EMPTY_MIN * 60 + 1  # VC empty for a while
         recaps = []
         async def fake(g, s):
             recaps.append(s); [b.st["count"].__setitem__(str(u), b.st["count"].get(str(u), 0) + 1) for u in s["seen"]]
@@ -70,6 +71,19 @@ class Recaps(unittest.TestCase):
         self.assertEqual(sorted(recaps[0]["seen"]), [1, 2, 3])
         self.assertEqual(b.rides_of(2), 1)
         self.assertEqual(b.st["sessions"], {})
+
+    def test_quick_ride_counts_only_riders_in_main_vc(self):
+        b = box()
+        b.st["rides"]["1"] = {"n": 1, "in": [1, 2, 3], "status": "on"}
+        b.begin_session("ride:1", 5, 6, time.time() - 60, "Jay's ride")
+        asyncio.run(b.tick(FakeGuild([member(4)], main=[member(1), member(2), member(9)])))
+        self.assertEqual(b.st["sessions"]["ride:1"]["seen"], [1, 2])  # 9 is just hanging out, 4 is in Rideout VC
+
+    def test_quick_ride_points_to_main_vc(self):
+        g = FakeGuild(); now = time.time()
+        g.channels = [NS(name="🎙️・Main VC", mention="<#7>"), NS(name="🏍️・Rideout VC", mention="<#8>")]
+        r = {"n": 1, "by": 1, "made": now, "start": now, "in": [1, 2, 3], "cant": [], "status": "on"}
+        self.assertIn("<#7>", rm.call_embed(g, r).description)
 
     def test_duration(self):
         self.assertEqual(rm.duration(84 * 60), "1 h 24 min")

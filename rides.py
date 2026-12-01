@@ -2,10 +2,11 @@
 
 Who's riding: 🏍️ Start a ride on the pinned #🏍️・rideouts card (cards.rideouts + card_view here) and /ride. The caller says where (optional) and
 when (now / 15 / 30 / 60 min); the bot pings @Rideouts with I'm in / Can't. At RIDE_AT riders it flips to "Ride's on",
-pings the riders and links 🏍️・Rideout VC. Unfilled calls expire EXPIRE_H hours after the start time. One call per
+pings the riders and links 🎙️・Main VC (2026-12-01: member rides aren't proper rideouts, so they stay in
+Main VC; Rideout VC is for staff rideouts). Unfilled calls expire EXPIRE_H hours after the start time. One call per
 member per hour; the caller or staff can cancel.
 Recap: while a ride is on (a quick ride that filled, or an /announce rideout event that started) the bot notes who is in
-Rideout VC. When the VC has been empty for EMPTY_MIN minutes (or the event ends) it replies under the ride post with who
+the ride's VC: Rideout VC for an event (everyone there), Main VC for a quick ride (only those who tapped I'm in). When the VC has been empty for EMPTY_MIN minutes (or the event ends) it replies under the ride post with who
 rode, how long, and a nudge to post clips in #📸・media. Each rider's ride count goes up (shown on /rider).
 State: rides.json (gitignored). Buttons: "rd:<action>:<n>".
 """
@@ -23,6 +24,7 @@ from suggestions import STAFF_FLOOR
 
 FILE = Path(__file__).resolve().parent / "rides.json"
 CHANNEL, VC, ROLE = "rideouts", "Rideout VC", "Rideouts"
+QUICK_VC = "Main VC"  # quick rides (Start a ride) meet here, not in Rideout VC
 RIDE_AT, EXPIRE_H, COOLDOWN, EMPTY_MIN, MAX_H = 3, 2, 3600, 10, 6
 WHEN = {"now": 0, "15": 15, "30": 30, "60": 60}
 GREEN, AMBER = 0x30A46C, 0xF5A524
@@ -54,7 +56,7 @@ def call_embed(g, r: dict) -> discord.Embed:
     where = f"📍 {r['where']}\n\n" if r.get("where") else ""
     if r["status"] == "on":
         return cards.house(GREEN, "🏍️ RIDE'S ON", f"{who}'s ride · {when_label(r)}",
-                           f"{where}**Riding ({len(r['in'])}):** {names(g, r['in'])}\n\n👉 Jump in {cards.ch(g, VC)}")
+                           f"{where}**Riding ({len(r['in'])}):** {names(g, r['in'])}\n\n👉 Jump in {cards.ch(g, QUICK_VC)}")
     if r["status"] in ("expired", "cancelled"):
         return cards.house(cards.GREY, "🏍️ RIDE CALL", f"{who}'s ride · {'didn’t fill' if r['status'] == 'expired' else 'cancelled'}",
                            f"{where}**In:** {names(g, r['in'])}")
@@ -112,8 +114,17 @@ class Rides:
     def channel(self, g):
         return next((c for c in g.text_channels if c.name.split("・")[-1] == CHANNEL), None)
 
-    def vc(self, g):
-        return next((c for c in g.voice_channels if c.name.split("・")[-1] == VC), None)
+    def vc(self, g, name=VC):
+        return next((c for c in g.voice_channels if c.name.split("・")[-1] == name), None)
+
+    def riders_here(self, g, key) -> list[int]:
+        """Who counts as riding now: everyone in Rideout VC for an event, the I'm-in riders in Main VC for a quick ride."""
+        if key.startswith("ride:"):
+            r = self.st["rides"].get(key[5:], {})
+            vc = self.vc(g, QUICK_VC)
+            return [m.id for m in (vc.members if vc else []) if not m.bot and m.id in r.get("in", [])]
+        vc = self.vc(g)
+        return [m.id for m in (vc.members if vc else []) if not m.bot]
 
     def role(self, g):
         return next((r for r in g.roles if r.name == ROLE or r.name.endswith(" " + ROLE)), None)
@@ -195,7 +206,7 @@ class Rides:
             await interaction.response.edit_message(embed=call_embed(g, r), view=call_view(r))
             if went_on:
                 await interaction.channel.send(
-                    f"🏍️ **Ride's on!** {' '.join(f'<@{u}>' for u in r['in'])} jump in {cards.ch(g, VC)}",
+                    f"🏍️ **Ride's on!** {' '.join(f'<@{u}>' for u in r['in'])} jump in {cards.ch(g, QUICK_VC)}",
                     reference=interaction.message, allowed_mentions=discord.AllowedMentions(users=True))
         except Exception:
             log.exception("rides: %s failed", cid)
@@ -228,11 +239,10 @@ class Rides:
                 except (discord.HTTPException, AttributeError):
                     pass
                 self.save()
-        vc = self.vc(g)
-        here = [m.id for m in (vc.members if vc else []) if not m.bot]
         for key, s in list(self.st["sessions"].items()):
             if now < s["start"]:
                 continue
+            here = self.riders_here(g, key)
             if here:
                 s["began"] = s["began"] or now
                 s["last_busy"] = now

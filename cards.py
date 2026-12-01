@@ -243,7 +243,7 @@ def rideouts(g) -> discord.Embed:
                  steps(["**Planned rides:** staff post them here. Tap **Interested** on the event (top of the channel "
                         "list › **Events**) and Discord reminds you",
                         "**Fancy one now?** Tap **🏍️ Start a ride**. @Rideouts gets pinged and people tap **I'm in**",
-                        f"**3 riders and it's on.** Jump in {ch(g, 'Rideout VC')} and ride together"]),
+                        f"**3 riders and it's on.** Jump in {ch(g, 'Main VC')} and ride together"]),
                  [("Good to know", f"Turn on 🏍️ Rideouts in {ch(g, 'roles')} to get pinged · times show in your own "
                                    "time zone · one ride call each per hour · you get a recap after every ride · "
                                    f"rules and strikes: {ch(g, 'rules')}", False)])

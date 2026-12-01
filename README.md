@@ -1,0 +1,77 @@
+# 🏍️ DPGS Bot
+
+<img src="https://raw.githubusercontent.com/ShaneRunham/ShaneRunham/main/screens/dpgs-bot/licence.png" alt="A Rider Licence welcome card (demo rider)" width="46%" align="right">
+
+The house bot for **DontPanicGangers! (DPGS)**, a Roblox biker crew's Discord server where I'm on staff. In the server
+it's called **DPGS HQ**. It started on 26 Nov 2026 as a read-only security audit and grew into one bot that replaced
+four others (Welcomer, Arcane, Dyno and Honeypot). Written in Python with
+[discord.py](https://github.com/Rapptz/discord.py), it runs as a user service on my homelab PC.
+
+Everything is buttons, forms and cards: members hardly ever type a command. Each feature can be switched off in `.env`,
+and new ones run silently first so staff can check them before members see them.
+
+**Contents:** [Cards](#cards) · [Features](#features) · [Staff tools](#staff-tools) · [Audit](#audit) · [Files](#files)
+
+## Cards
+
+The image cards are drawn with Pillow in the server's colours (`licence.py`, `rankcard.py`, `ridercard.py`).
+Shown here with a made-up demo rider.
+
+| | |
+|---|---|
+| <img src="https://raw.githubusercontent.com/ShaneRunham/ShaneRunham/main/screens/dpgs-bot/rank.png" alt="/rank card" width="100%"> | <img src="https://raw.githubusercontent.com/ShaneRunham/ShaneRunham/main/screens/dpgs-bot/rider.png" alt="/rider profile card" width="100%"> |
+| **`/rank`**: level, server rank, this week's XP, badge and XP bar | **`/rider`**: level, trader rank, trades, rides, garage, member since |
+
+The **Rider Licence** (top right) is posted when someone joins. It's redrawn **VERIFIED** when they link their Roblox
+account and greyed out and stamped **REVOKED** when they leave.
+
+## Features
+
+| | |
+|---|---|
+| **Welcome** | Rider Licence on join, links to get started and a Verify button |
+| **Names** | When Bloxlink renames someone to `RobloxName (@user)`, the bot puts back the name they chose: `TheirName (@user)` |
+| **Levels** | XP for chat, voice and media clips on Arcane's curve, so old levels carried over. `/rank`, `/leaderboard`, level badges and weekly top riders |
+| **Trades** | Members just type their trade. Each post gets a thread; both traders confirm with 🤝. Trader ranks need confirmed trades *and* different people traded with. Reports (staff decide Uphold or Dismiss), trade bans, `/trades` |
+| **Rides** | 🏍️ Start a ride: members press I'm in or Can't. Once enough riders join, it's "Ride's on" and links the voice channel. A recap is posted after everyone leaves voice. `/garage` and `/rider` profiles |
+| **Giveaways** | Form, preview, 🎉 Enter button, random winners when time's up. End now, reroll or cancel from the message menu |
+| **Suggestions** | A button opens a form (the idea plus *why*, at least 30 characters). Staff queue: Post, Bin, Duplicate or Pass to the game's moderator. Then a 👍/👎 vote, and after 7 days 🔥 Popular or 💤 |
+| **Media** | Photos, videos and clip links only. Each post gets a thread; chat is removed and replies are moved into the post's thread |
+| **Ping roles** | A card where members pick which announcements ping them |
+| **Activity check** | Monthly ✅ I'm active card, a DM reminder on day 4 and a report for staff. It never kicks anyone |
+| **Spam trap** | Posting in #trap gets a non-staff account softbanned: banned with its last hour of messages wiped, then unbanned at once. A hijacked account can come back once it's secured |
+
+## Staff tools
+
+- **`/announce`** opens a form, then shows a preview. It posts in three house styles: as the staff member's own name
+  through a webhook, the same with the crew's emoji, or a card from the bot. Rideouts become Discord events
+- **Strikes** for rideout rules: Apps › Give strike on a member. Strikes expire after 60 days; the ladder is warning,
+  final warning, sit out a ride, then demotion
+- **Staff log:** one channel with a thread per log. The mod log covers deleted and edited messages (and who deleted
+  them), nickname changes, kicks, bans and leaves
+- **Weekly summary** DM: joins and leaves, trades, reports, spam caught, strikes and top riders
+- **Layout backup** every Sunday: every role, channel, permission overwrite and member's roles, keeping the last 12
+
+## Audit
+
+`/inspect` posts a 🔴🟠🟢 report with a one-line fix for each finding. It checks:
+- dangerous permissions on @everyone and other roles
+- bots with Administrator or ranked above staff
+- channels unverified members can see
+- leaky channel overrides
+- 2FA for moderators, the verification level, the content filter and AutoMod
+- webhooks, empty or duplicate roles, dead channels
+- members quiet for two weeks or more
+
+It started read-only, and the audit still changes nothing.
+
+## Files
+
+`bot.py` starts it and wires everything up · `checks.py` the audit · `welcome.py` / `licence.py` the licences ·
+`nicknames.py` names · `levels.py` / `rankcard.py` levels · `trades2.py` / `traderank.py` trades ·
+`rides.py` / `garage.py` / `ridercard.py` rides and profiles · `giveaway.py` · `suggestions.py` · `media.py` ·
+`selfroles.py` · `checkin.py` · `trap.py` · `announce.py` · `strikes.py` · `stafflog.py` / `modlog.py` ·
+`summary.py` · `snapshot.py` backups · `cards.py` the house card style.
+`tests/` has 117 offline tests using fake server objects; my Forgejo CI runs them on every push.
+
+Server, channel and member IDs, tokens and members' names are replaced before publishing.

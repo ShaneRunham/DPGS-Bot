@@ -25,6 +25,19 @@ Shown here with a made-up demo rider.
 The **Rider Licence** (top right) is posted when someone joins. It's redrawn **VERIFIED** when they link their Roblox
 account and greyed out and stamped **REVOKED** when they leave.
 
+### In the server
+
+Screenshots from Discord on my phone. Members' names and pictures are blurred.
+
+| | | |
+|---|---|---|
+| <img src="https://raw.githubusercontent.com/ShaneRunham/ShaneRunham/main/screens/dpgs-bot/arrivals.jpg" alt="Welcome card with the Rider Licence" width="100%"> | <img src="https://raw.githubusercontent.com/ShaneRunham/ShaneRunham/main/screens/dpgs-bot/verification.jpg" alt="Verification guide" width="100%"> | <img src="https://raw.githubusercontent.com/ShaneRunham/ShaneRunham/main/screens/dpgs-bot/trades.jpg" alt="Trades card" width="100%"> |
+| **Welcome**: licence and first steps | **Verification**: Bloxlink guide | **Trades**: how it works and the trader ranks |
+| <img src="https://raw.githubusercontent.com/ShaneRunham/ShaneRunham/main/screens/dpgs-bot/rideouts.jpg" alt="Rideouts card with Start a ride" width="100%"> | <img src="https://raw.githubusercontent.com/ShaneRunham/ShaneRunham/main/screens/dpgs-bot/giveaways.jpg" alt="Giveaways card" width="100%"> | <img src="https://raw.githubusercontent.com/ShaneRunham/ShaneRunham/main/screens/dpgs-bot/suggestions.jpg" alt="Example suggestion and the Make a suggestion button" width="100%"> |
+| **Rideouts**: Start a ride | **Giveaways** | **Suggestions**: the example card |
+| <img src="https://raw.githubusercontent.com/ShaneRunham/ShaneRunham/main/screens/dpgs-bot/roles.jpg" alt="Ping roles card" width="100%"> | <img src="https://raw.githubusercontent.com/ShaneRunham/ShaneRunham/main/screens/dpgs-bot/activity.jpg" alt="Monthly activity check" width="100%"> | |
+| **Ping roles** | **Activity check** | |
+
 ## Features
 
 | | |

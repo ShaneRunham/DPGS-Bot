@@ -30,8 +30,21 @@ def base_name(names: dict, member) -> str:
     return names.get(str(member.id)) or member.global_name or member.name
 
 
+OVERRIDES = Path(__file__).resolve().parent / "roblox_overrides.json"  # {discord id: roblox username}, set by staff
+
+
+def override(member_id: int) -> str | None:
+    """A Roblox username staff set by hand (beats Bloxlink: wrong or missing link). 2026-12-01."""
+    try:
+        return json.loads(OVERRIDES.read_text()).get(str(member_id))
+    except (FileNotFoundError, ValueError):
+        return None
+
+
 async def roblox_username(s, guild_id: int, member_id: int) -> str | None:
-    """Linked Roblox username via Bloxlink's server API, or None if they never linked."""
+    """Linked Roblox username: a staff override first, else Bloxlink's server API, else None."""
+    if hand := override(member_id):
+        return hand
     url = f"https://api.blox.link/v4/public/guilds/{guild_id}/discord-to-roblox/{member_id}"
     rid = None
     for _ in range(3):

@@ -63,7 +63,10 @@ ROLE_LABEL = {"founder": "Founder", "owner": "Owner", "coowner": "Co-Owner", "st
 FONTS = [("classic", "Classic"), ("oldenglish", "Old English"), ("slab", "Slab"), ("varsity", "Varsity"), ("western", "Western"),
          ("hotrod", "Hot Rod"), ("wanted", "Wanted"), ("woodtype", "Woodtype"), ("fatface", "Fatface"), ("comic", "Comic"),
          ("sport", "Sport")]
-SLOGANS = ["EARN YOUR SPOT", "DONT PANIC", "BIKE LIFE", "RIDE OR DIE", "DPGS FOR LIFE", "NO BRAKES", "FULL SEND"]
+SLOGANS = ["EARN YOUR SPOT", "DONT PANIC", "BIKE LIFE", "RIDE OR DIE", "DPGS FOR LIFE", "NO BRAKES", "FULL SEND",
+           # the owner's list (2026-12-02), exactly as given
+           "DON'T PANIC • JUST RIDE", "BUILT DIFFERENT • DPGS", "NO PANIC • ALL THROTTLE", "ONE CREW • ONE LEGACY",
+           "GANGERS NEVER FOLD", "NOT A TREND • A LIFESTYLE", "IN REVS WE TRUST", "BORN TO RIDE • DPGS"]
 CONDITIONS = [("clean", "Clean"), ("used", "Used"), ("beat", "Beat-up")]
 MEMBER_KEYS = {k for k, _ in MEMBER_STYLES}
 

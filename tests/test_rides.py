@@ -5,7 +5,6 @@ import time
 import unittest
 from pathlib import Path
 from types import SimpleNamespace as NS
-from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import garage as gm  # noqa: E402

@@ -1,6 +1,6 @@
 """/rank card (2026-11-30): the Rider Licence look (licence.py) with level, server rank, week XP, badge and an XP bar."""
 import io
-from licence import *  # W, H, PINK, INK, DIM, GREEN, AMBER, F, layer, glow, tracked, tw, clean, ICON, fonts
+from licence import BLACK, BOLD, DIM, F, GREEN, H, ICON, INK, MED, MONO, PINK, W, clean, glow, layer, tracked, tw
 from PIL import Image, ImageDraw
 
 def rank_card(avatar, name, level, xp_in, xp_need, rank, members, total, badge, week):

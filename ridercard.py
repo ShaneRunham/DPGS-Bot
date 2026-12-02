@@ -1,7 +1,7 @@
 """/rider card (2026-12-01): the Rider Licence look (licence.py) with the member's DPGS stats and garage."""
 import io
 import math
-from licence import *
+from licence import BLACK, BOLD, DIM, F, H, ICON, INK, PINK, W, clean, glow, layer, tracked, tw
 from PIL import Image, ImageDraw, ImageFilter
 def background(accent):
     """Card body: a diagonal plum gradient with a soft glow behind the name, fine guilloche waves (as on the Rider

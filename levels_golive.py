@@ -7,7 +7,6 @@ Go-live: makes the 4 badge roles (no colour, no permissions) above the trader ra
 the bot. The bot then gives everyone their badge (levels.py, once) and holds level-up posts until Arcane is kicked.
 """
 import asyncio
-import io
 import json
 import os
 import re

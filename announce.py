@@ -247,7 +247,7 @@ class AnnounceForm(discord.ui.Modal):
                    placeholder="Like a normal message. - for bullets, **bold**, :dpgs_1: for DPGS emoji")
         if not event and not poll:
             self.field("links", "Links (optional, one per line)", style=discord.TextStyle.paragraph, max_length=400,
-                       required=False, placeholder=f"How trading works: #💱・trades")
+                       required=False, placeholder="How trading works: #💱・trades")
         if not poll:
             self.style = discord.ui.Select(options=[discord.SelectOption(label=v, value=k, default=k == d["style"])
                                                     for k, v in STYLES.items()])

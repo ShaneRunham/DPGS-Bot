@@ -175,7 +175,7 @@ class Strikes:
     async def open_form(self, interaction: discord.Interaction, member: discord.Member):
         """The "⚠️ Give strike" app (member menu)."""
         if not self.is_staff(interaction.user):
-            return await interaction.response.send_message("Only Higher Ups and above can give strikes.", ephemeral=True)
+            return await interaction.response.send_message("Only staff can give strikes.", ephemeral=True)
         if member.bot or member == interaction.user:
             return await interaction.response.send_message("You can't strike a bot or yourself.", ephemeral=True)
         await interaction.response.send_modal(StrikeForm(self, member))
@@ -188,7 +188,7 @@ class Strikes:
         _, action, n = cid.split(":")
         try:
             if not self.is_staff(interaction.user):
-                await interaction.response.send_message("Only Higher Ups and above can do that.", ephemeral=True)
+                await interaction.response.send_message("Only staff can do that.", ephemeral=True)
             elif action == "remove":
                 await interaction.response.send_modal(RemoveForm(self, int(n)))
             elif action == "record":

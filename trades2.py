@@ -3,7 +3,7 @@
 Each post gets a public thread named from what they wrote ("Jason, Terri · Jay") with ✅ Done (poster or staff) and
 🚩 Report (to #🧾・trade-log). A member's newest post replaces their older open one (old post deleted, old thread closed
 with a link). Posts clear after 7 days. A Discord reply to a listing typed in the main channel is moved into that
-listing's thread by webhook (same name and avatar). Staff (Higher Ups and above) get two message apps:
+listing's thread by webhook (same name and avatar). Staff (Staff role and above) get two message apps:
 "Move to trades-chat" and "Remove listing". Chat goes in #💬・trades-chat. 1 h slowmode is a channel setting.
 Off unless TRADES2=on. Needs Message Content intent, and in #💱・trades: Create Public Threads, Manage Threads,
 Manage Messages, Add Reactions for the bot. State: trades2.json (gitignored). Buttons: "t2:<action>:<post id>".
@@ -654,7 +654,7 @@ class Trades2:
     async def review(self, interaction, rid: str, uphold: bool):
         r = self.st["reports"].get(rid)
         if not self.is_staff(interaction.user):
-            return await interaction.response.send_message("Only Higher Ups and above can do that.", ephemeral=True)
+            return await interaction.response.send_message("Only staff can do that.", ephemeral=True)
         if not r or r["status"] != "open":
             return await interaction.response.send_message("That report's already been handled.", ephemeral=True)
         if uphold:
@@ -692,7 +692,7 @@ class Trades2:
     # --- ⛔ trade ban (staff member menu) ---------------------------------------------------
     async def open_ban(self, interaction, member):
         if not self.is_staff(interaction.user):
-            return await interaction.response.send_message("Only Higher Ups and above can do that.", ephemeral=True)
+            return await interaction.response.send_message("Only staff can do that.", ephemeral=True)
         if not self.ban_role(interaction.guild):
             return await interaction.response.send_message(f"The {tr.BAN_ROLE} role is missing.", ephemeral=True)
         await interaction.response.send_modal(BanForm(self, member, lift=self.banned(member)))
@@ -759,7 +759,7 @@ class Trades2:
     # --- staff apps ---------------------------------------------------------------
     async def staff_gate(self, interaction, message) -> bool:
         if not self.is_staff(interaction.user):
-            await interaction.response.send_message("Only Higher Ups and above can do that.", ephemeral=True)
+            await interaction.response.send_message("Only staff can do that.", ephemeral=True)
             return False
         if not self.is_board(message.channel):
             await interaction.response.send_message(f"That only works on messages in 💱・{public_name()}.",

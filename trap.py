@@ -1,6 +1,6 @@
 """Spam trap (2026-11-30, Shane: replaces the Honeypot bot). #🪤・trap is a channel nobody should post in.
 
-Anyone who isn't staff (Higher Ups and above) and posts there is banned with their last hour of messages wiped across
+Anyone who isn't staff (Staff role and above) and posts there is banned with their last hour of messages wiped across
 the server, then unbanned straight away ("softban"): a spam bot is gone with its spam, and a real member whose account
 was hijacked can come back once it's secured. TRAP_MODE=ban keeps them banned instead. They get a short DM first (if
 their DMs are open), and staff get a log card in the report channel. Bots and webhooks are ignored.

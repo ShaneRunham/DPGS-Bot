@@ -1,5 +1,5 @@
 """/giveaway (2026-11-30, Shane): giveaways run by DPGS HQ itself, to replace Dyno (16 giveaways Sep-Nov 2026, mostly
-1-2 hours long). Same staff as /announce (Higher Ups and above, plus +).
+1-2 hours long). Same staff as /announce (Staff and above).
 
 /giveaway [ping] [channel] → form (prize, how long, winners, details) → ephemeral preview (Post it / Edit / Cancel) →
 a house card in #🎉・giveaways pinging @🎉 Giveaways, with a 🎉 Enter button (press again to leave). Verified members

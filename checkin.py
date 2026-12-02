@@ -87,7 +87,7 @@ def card(c: dict) -> discord.Embed:
     return house(PINK, "🎯 ACTIVITY CHECK", "Still riding with DPGS?",
                  f"Press **✅ I'm active** to stay on the roster.\n\n**{done}/{total}** checked in\n"
                  f"{bar(done, total)}\n\n⏳ Closes <t:{ends}:R>",
-                 footer="DPGS · Higher Ups and above don't need to check in · DM reminder on day 4")
+                 footer="DPGS · Staff and above don't need to check in · DM reminder on day 4")
 
 
 def card_view(c: dict) -> discord.ui.View:
@@ -145,7 +145,7 @@ class Checkins:
         if not c or c.get("closed"):
             return await say("This activity check has closed.")
         if self.is_staff(u):
-            return await say("Higher Ups and above don't need to check in. 👍")
+            return await say("Staff don't need to check in. 👍")
         if u.id in c["in"]:
             return await say("You're already checked in. ✅")
         c["in"].append(u.id)
@@ -209,7 +209,7 @@ class Checkins:
             e.add_field(name=f"⚫ Missed this one and last month's too ({len(twice)})", value=names(g, twice, xp)[:1000],
                         inline=False)
         since = f" XP = last 30 days (counted since {lv.counting_since()})." if xp else ""
-        e.set_footer(text="Only the button counts. Higher Ups and above are left out. The bot doesn't kick anyone." + since)
+        e.set_footer(text="Only the button counts. Staff are left out. The bot doesn't kick anyone." + since)
         v = discord.ui.View(timeout=None)
         if missed:
             v.add_item(discord.ui.Button(label=f"Nudge the {len(missed)} who missed it", emoji="📨",
@@ -218,7 +218,7 @@ class Checkins:
 
     async def nudge(self, interaction, c):
         if not self.is_staff(interaction.user):
-            return await interaction.response.send_message("Only Higher Ups and above can do that.", ephemeral=True)
+            return await interaction.response.send_message("Only staff can do that.", ephemeral=True)
         if not c or c.get("nudged"):
             return await interaction.response.send_message("They've already been nudged.", ephemeral=True)
         await interaction.response.defer(ephemeral=True, thinking=True)

@@ -1,12 +1,12 @@
 """Suggestions (2026-11-28, Shane): a clean, button-only suggestions channel for DPGS. No commands.
 
 Members press "Make a suggestion" in #💡・suggestions (they can't type there) and fill in a form: category, idea, why
-(30+ characters), what would change. Limits: Verified, 7+ days in the server, one a day (Higher Ups and above skip these).
+(30+ characters), what would change. Limits: Verified, 7+ days in the server, one a day (staff skip these).
 Every idea goes to the private #🔒・suggestion-queue first; staff (Higher Ups and every role above it) press
 Post it / Bin it / Already suggested / Pass to BLS. Posted ideas get a card with 👍/👎 (one vote each) and a thread.
 After 7 days voting closes: +5 or more is 🔥 Popular (flagged in the queue), otherwise 💤 and the thread is archived.
 Staff then mark Accepted / In progress / Denied from the queue card. BLS ideas can be passed to #🎮・bls-suggestions
-(private, Higher Ups and above) with the vote count, for the member who moderates in Bike Life Society.
+(private, Staff and above plus the BLS Moderators role) with the vote count, for the member who moderates in Bike Life Society.
 The suggester gets a DM at each step. State: suggestions.json (gitignored).
 
 Buttons carry their own ids (custom_id "sg:<action>:<number>"), so they keep working after a restart.
@@ -25,7 +25,7 @@ import cards
 
 FILE = Path(__file__).resolve().parent / "suggestions.json"
 PUBLIC, QUEUE, BLS = "suggestions", "suggestion-queue", "bls-suggestions"  # channel names end with these
-STAFF_FLOOR = "Higher Ups"  # this role and every role above it count as staff
+STAFF_FLOOR = "Staff"  # this role and every role above it count as staff (Higher Ups is a ping role only, 2026-12-02)
 MIN_DAYS, PER_DAY_SECS, VOTE_DAYS, POPULAR = 7, 86400, 7, 5
 MIN_WHY = 30
 # Member ids that skip the limits without being staff, for testing (.env SUGGEST_SKIP_LIMITS, comma-separated)
@@ -230,7 +230,7 @@ class Suggestions:
             elif action in ("up", "down"):
                 await self.vote(interaction, n, 1 if action == "up" else -1)
             elif not self.is_staff(interaction.user):
-                await interaction.response.send_message("Only Higher Ups and above can do that.", ephemeral=True)
+                await interaction.response.send_message("Only staff can do that.", ephemeral=True)
             elif action == "bin":
                 await interaction.response.send_modal(ReasonForm(
                     self, "bin", n, "Bin it", "Reason (sent to them, optional)", placeholder=

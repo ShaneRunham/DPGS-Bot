@@ -175,7 +175,7 @@ def trade_guide(g) -> discord.Embed:
                                 "**✖️ Dismiss**.", False),
                   ("⛔ Trade ban", "Member › **Apps › Trade ban**, with a reason. Blocks posting in trades and "
                                   "threads, removes any rank, logged here. Run it again to lift it.", False)],
-                 footer="DPGS · Higher Ups and above · staff listings get threads too, and skip the slowmode")
+                 footer="DPGS · Staff and above · staff listings get threads too, and skip the slowmode")
 
 
 # --- ⚠️ strikes (staff) --------------------------------------------------------------------
@@ -199,7 +199,7 @@ def strike_guide(g) -> discord.Embed:
                                    "• Not for stuff outside rideouts, handle that normally\n"
                                    "• Appeals come to Higher Ups by DM. If you gave the strike, let someone else decide.",
                    False)],
-                 footer="DPGS · Higher Ups and above")
+                 footer="DPGS · Staff and above")
 
 
 # --- 💡 suggestions -------------------------------------------------------------------------
@@ -277,4 +277,4 @@ def staff_log(g) -> discord.Embed:
                  "💱 **Trades** · 🚩 reports (Uphold / Dismiss), removed listings, trade bans, plus the trades guide\n"
                  "🪤 **Spam trap** · accounts removed by the trap\n"
                  "🎯 **Activity checks** · the monthly check-in report and 📨 Nudge",
-                 footer="DPGS · Higher Ups and above · testing still goes in bot-testing")
+                 footer="DPGS · Staff and above · testing still goes in bot-testing")

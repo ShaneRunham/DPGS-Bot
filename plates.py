@@ -11,7 +11,8 @@ meanwhile and it shows impounded; it goes back by itself (hourly tick in bot.py)
 A member who leaves frees their plate text. Impounds DM the member and go in the 🛡️ Mod log.
 Who can use /plate: /plateaccess (Shane only) sets off (just Shane) / staff (Higher Ups and up) / everyone; default from
 PLATES in .env. Members without a plate get a blank Temp Tag on their /rider card (blank_plate).
-Plate wall (PLATE_WALL=<channel suffix> in .env; unset = off): one message there showing everyone's plates.
+Plate wall: #🪪・plate-wall (read-only), one Staff message + Riders message(s) of 24, redrawn a few seconds after any
+change; staff-only until /plateaccess Everyone.
 Rendering runs as a separate program (platekit/render.py), 2-5 s a plate, two at a time. State: plates.json (gitignored); the latest
 image of each plate is kept in plates_cache/ for /rider and the wall.
 """
@@ -147,6 +148,17 @@ def role_key(member) -> str | None:
 
 
 ACCESS = ("off", "staff", "everyone")
+
+
+def wall_name(m) -> str:
+    """A name the wall's font can draw: fancy Unicode letters (𝕾𝖍𝖔𝖜, 𝑻 𝑲) become plain ones, emoji and symbols go."""
+    raw = re.sub(r"\s*\(@[^)]*\)\s*$", "", m.display_name)
+    s = unicodedata.normalize("NFKC", raw)
+    s = "".join(ch for ch in s if ch.isascii() and (ch.isalnum() or ch in " -_.'!&"))
+    s = re.sub(r"\s+", " ", s).strip(" -_.'")
+    if len(s.replace(" ", "")) < 2:   # nothing readable left: fall back to their username
+        s = unicodedata.normalize("NFKC", m.name)
+    return s[:24]
 
 
 def now_month_year() -> tuple[str, str]:
@@ -320,7 +332,7 @@ class Plates:
         except Exception:
             log.exception("plates: render failed for %s", m)
             await interaction.followup.send("Couldn't draw your plate just now. Try again in a minute.", ephemeral=True)
-        await self.update_wall(interaction.guild)
+        self.schedule_wall(interaction.guild)
 
     # --- dropdowns and impound -------------------------------------------------------------------------
     async def handle(self, interaction: discord.Interaction) -> bool:
@@ -367,7 +379,7 @@ class Plates:
             except discord.NotFound:  # the plate message was deleted while it was drawing: post it fresh
                 await interaction.followup.send(self.caption(m), file=await self.render(m, r), view=self.view(m, r),
                                                 allowed_mentions=discord.AllowedMentions.none())
-            await self.update_wall(interaction.guild)
+            self.schedule_wall(interaction.guild)
         except Exception:
             log.exception("plates: %s failed", cid)
             if not interaction.response.is_done():
@@ -404,7 +416,7 @@ class Plates:
         await interaction.response.edit_message(content=msg, view=None)
         f = await self.render(member, self.rec(uid))   # also refreshes the cached image for /rider and the wall
         await self.tell_impound(interaction.guild, interaction.user, member, value, f)
-        await self.update_wall(interaction.guild)
+        self.schedule_wall(interaction.guild)
         log.info("plates: %s set impound %s on %s", interaction.user, value, member)
 
     async def tell_impound(self, g, staff, member, value: str, f: discord.File):
@@ -436,6 +448,7 @@ class Plates:
             (CACHE / f"{member.id}.png").unlink(missing_ok=True)
             self.save()
             log.info("plates: %s left, plate freed", member)
+            self.schedule_wall(member.guild)
 
     async def tick(self, g: discord.Guild):
         """Hourly: release plates whose impound has run out."""
@@ -447,7 +460,7 @@ class Plates:
                 await self.render(m, self.rec(int(u)))
         if gone:
             self.save()
-            await self.update_wall(g)
+            self.schedule_wall(g)
 
     def access(self) -> str:
         """off / staff / everyone. Set with /plateaccess; until then from PLATES in .env (on = everyone)."""
@@ -464,6 +477,7 @@ class Plates:
                "everyone": "🟢 Plates are open for **everyone**."}[mode]
         await interaction.response.send_message(say, ephemeral=True)
         log.info("plates: access set to %s", mode)
+        await self.wall_visibility(interaction.guild, mode)
 
     async def blank_plate(self) -> bytes | None:
         """A blank Temp Tag for /rider cards of members with no plate yet (redrawn each month for the expiry year)."""
@@ -489,34 +503,110 @@ class Plates:
         p = CACHE / f"{uid}.png"
         return p if p.exists() else None
 
-    # --- plate wall (off unless PLATE_WALL is set) -------------------------------------------------------
-    async def update_wall(self, g: discord.Guild | None):
-        name = os.environ.get("PLATE_WALL", "").strip()
-        if not g or not name:
+    # --- plate wall (2026-12-02; design approved in previews) ------------------------------------------
+    WALL_CH = "plate-wall"
+    ROLE_ORDER = ["founder", "owner", "coowner", "staff", "higherups"]
+    PAGE = 24
+
+    def wall_channel(self, g):
+        return next((c for c in getattr(g, "text_channels", []) if c.name.endswith(self.WALL_CH)), None)
+
+    def schedule_wall(self, g):
+        """Redraw the wall a few seconds after the last change (a burst of changes = one redraw)."""
+        if not g or not self.wall_channel(g):
             return
-        ch = next((c for c in g.text_channels if c.name.endswith(name)), None)
+        self.wall_dirty = True
+        if getattr(self, "wall_task", None) and not self.wall_task.done():
+            return
+        self.wall_task = asyncio.get_running_loop().create_task(self._wall_loop(g))
+
+    async def _wall_loop(self, g):
+        try:
+            while getattr(self, "wall_dirty", False):
+                self.wall_dirty = False
+                await asyncio.sleep(8)
+                await self.update_wall(g)
+        except Exception:
+            log.exception("plates: wall update failed")
+
+    def wall_items(self, g):
+        """(staff, riders): [png path, name, label] each. Staff in role order, riders in the order plates were made."""
+        staff, riders = [], []
+        for uid, r in self.st["plates"].items():
+            m = g.get_member(int(uid))
+            p = self.cached(int(uid))
+            if not m or not p:
+                continue
+            name = wall_name(m)
+            rk = role_key(m) if self.is_staff(m) else None
+            label = "IMPOUNDED" if self.impounded(m.id) else (ROLE_LABEL[rk].upper() if rk else None)
+            (staff if rk else riders).append((self.ROLE_ORDER.index(rk) if rk else 0, str(p), name, label))
+        staff.sort(key=lambda t: (t[0], t[2].lower()))
+        return [list(t[1:]) for t in staff], [list(t[1:]) for t in riders]
+
+    async def draw_wall(self, spec: dict) -> bytes:
+        async with self.gate:
+            proc = await asyncio.create_subprocess_exec(sys.executable, "-m", "platekit.wall", cwd=str(HERE),
+                                                        stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE,
+                                                        stderr=asyncio.subprocess.PIPE)
+            img, err = await asyncio.wait_for(proc.communicate(json.dumps(spec).encode()), 90)
+        if proc.returncode or not img:
+            raise RuntimeError(f"wall render failed: {err.decode(errors='replace')[-400:]}")
+        return img
+
+    async def update_wall(self, g):
+        ch = self.wall_channel(g)
         if not ch:
             return
-        from PIL import Image
-        rows = [(int(u), self.cached(int(u))) for u in self.st["plates"] if g.get_member(int(u))]
-        rows = [(u, p) for u, p in rows if p]
-        if not rows:
-            return
-        tw, th, cols, gap = 400, 215, 4, 16
-        n = len(rows); h = ((n + cols - 1) // cols) * (th + gap) + gap
-        sheet = Image.new("RGB", (cols * (tw + gap) + gap, h), (22, 20, 28))
-        for i, (_, p) in enumerate(rows):
-            im = Image.open(p); im.thumbnail((tw, th))
-            sheet.paste(im, (gap + (i % cols) * (tw + gap), gap + (i // cols) * (th + gap)), im if im.mode == "RGBA" else None)
-        buf = io.BytesIO(); sheet.save(buf, "PNG", optimize=True); buf.seek(0)
-        f = discord.File(buf, filename="plate-wall.png")
-        text = f"🪪 **DPGS plates** · {n} so far · make yours with `/plate`"
-        try:
-            if self.st.get("wall"):
-                await ch.get_partial_message(self.st["wall"]).edit(content=text, attachments=[f])
-                return
-        except discord.HTTPException:
-            pass
-        msg = await ch.send(text, file=f)
-        self.st["wall"] = msg.id
+        for uid, r in self.st["plates"].items():            # make sure every plate has an image to show
+            m = g.get_member(int(uid))
+            if m and not self.cached(int(uid)):
+                await self.render(m, r)
+        staff, riders = self.wall_items(g)
+        updated = dt.datetime.now(UK).strftime("%-d %b %Y · %H:%M")
+        pages = [riders[i:i + self.PAGE] for i in range(0, len(riders), self.PAGE)] or [[]]
+        n = len(pages)
+        msgs = [("🔒 **Staff**", {"title": "STAFF", "accent": "staff", "items": staff[:self.PAGE],
+                                   "sub": f"{len(staff)} PLATE{'S' if len(staff) != 1 else ''}"})]
+        for k, pg in enumerate(pages):
+            sub = f"{len(riders)} PLATE{'S' if len(riders) != 1 else ''}" + (f" · PAGE {k + 1} OF {n}" if n > 1 else "")
+            msgs.append((f"🏍️ **Riders**{f' · page {k + 1}' if n > 1 else ''} · make yours with `/plate`",
+                         {"title": "RIDERS", "accent": "riders", "items": pg, "sub": sub}))
+        ids = self.st.get("wall_msgs") if isinstance(self.st.get("wall_msgs"), list) else []
+        new_ids = []
+        for k, (text, spec) in enumerate(msgs):
+            img = await self.draw_wall({**spec, "updated": updated})
+            f = discord.File(io.BytesIO(img), filename=f"plate-wall-{k}.jpg")
+            mid = ids[k] if k < len(ids) else None
+            try:
+                if mid:
+                    await ch.get_partial_message(mid).edit(content=text, attachments=[f])
+                    new_ids.append(mid)
+                    continue
+            except discord.HTTPException:
+                pass
+            sent = await ch.send(text, file=f, allowed_mentions=discord.AllowedMentions.none())
+            new_ids.append(sent.id)
+        for mid in ids[len(msgs):]:                           # fewer pages than before: remove the spare ones
+            try:
+                await ch.get_partial_message(mid).delete()
+            except discord.HTTPException:
+                pass
+        self.st["wall_msgs"] = new_ids
         self.save()
+        log.info("plates: wall updated (%s staff, %s riders)", len(staff), len(riders))
+
+    async def wall_visibility(self, g, mode: str):
+        """The wall is staff-only until plates open to everyone, then Verified members can see it (still read-only)."""
+        ch = self.wall_channel(g)
+        verified = discord.utils.get(g.roles, name="Verified")
+        if not ch or not verified:
+            return
+        try:
+            if mode == "everyone":
+                await ch.set_permissions(verified, view_channel=True, send_messages=False, add_reactions=False,
+                                         reason="Plates open to everyone")
+            else:
+                await ch.set_permissions(verified, overwrite=None, reason="Plates not open to everyone")
+        except discord.HTTPException:
+            log.exception("plates: couldn't change plate-wall visibility")

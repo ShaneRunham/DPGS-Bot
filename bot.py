@@ -135,6 +135,7 @@ class InspectBot(discord.Client):
         g = self.guild()
         if g:
             await self.suggestions.ensure_panel(g)
+            self.plates.schedule_wall(g)   # catch name/role changes made while the bot was off
             await self.trades.catch_up(g)
 
     async def on_interaction(self, interaction: discord.Interaction):
@@ -234,6 +235,8 @@ class InspectBot(discord.Client):
         if after.bot or after.guild != self.guild():
             return
         asyncio.create_task(self.modlog.on_member_update(before, after))
+        if before.roles != after.roles and self.plates.rec(after.id):   # staff role change: move their plate on the wall
+            self.plates.schedule_wall(after.guild)
         if welcome.verified(after) and not welcome.verified(before):
             await self.welcome.verified_now(after)  # their welcome licence turns VERIFIED
         if before.nick == after.nick:

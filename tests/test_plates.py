@@ -129,10 +129,49 @@ class Launch(unittest.TestCase):
         self.assertEqual(b.access(), "staff")
 
 
+class Wall(unittest.TestCase):
+    def test_staff_first_in_role_order_riders_after(self):
+        import tempfile
+        b = box()
+        tmp = Path(tempfile.mkdtemp())
+        ms = {1: member(1, "Rider", roles=[role("Verified", 1)]),
+              2: member(2, "Shane", roles=[role("Staff", 3)], staff=True),
+              3: member(3, "Show", roles=[role("Founder 👑", 9)], staff=True)}
+        g = NS(get_member=lambda u: ms.get(u))
+        for u in ms:
+            b.st["plates"][str(u)] = {"text": f"P{u}", "style": "classic"}
+            (tmp / f"{u}.png").write_bytes(b"x")
+        old = pm.CACHE; pm.CACHE = tmp
+        try:
+            staff, riders = b.wall_items(g)
+        finally:
+            pm.CACHE = old
+        self.assertEqual([s[1] for s in staff], ["Show", "Shane"])
+        self.assertEqual([s[2] for s in staff], ["FOUNDER", "STAFF"])
+        self.assertEqual([r[1] for r in riders], ["Rider"])
+
+    def test_wall_image_renders(self):
+        import json, subprocess, sys as _s
+        p = Path(__file__).resolve().parent.parent
+        b = box(); m = member(424243)
+        import asyncio
+        b.gate = asyncio.Semaphore(2)
+        asyncio.run(b.render(m, {"text": "WALL", "style": "navy"}))
+        spec = {"title": "RIDERS", "sub": "1 PLATE", "accent": "riders", "updated": "now",
+                "items": [[str(pm.CACHE / "424243.png"), "Wall", None]]}
+        out = subprocess.run([_s.executable, "-m", "platekit.wall"], input=json.dumps(spec).encode(), cwd=p, capture_output=True)
+        (pm.CACHE / "424243.png").unlink()
+        self.assertTrue(out.stdout[:2] == b"\xff\xd8", out.stderr[-300:])
+        empty = subprocess.run([_s.executable, "-m", "platekit.wall"], input=json.dumps({**spec, "items": []}).encode(), cwd=p,
+                               capture_output=True)
+        self.assertTrue(empty.stdout[:2] == b"\xff\xd8", empty.stderr[-300:])
+
+
 class Leaving(unittest.TestCase):
     def test_leaver_frees_text(self):
         b = box(); b.st["plates"]["7"] = {"text": "JAY", "style": "classic"}; b.st["impound"]["7"] = {"until": time.time() + 99}
-        b.on_member_left(NS(id=7))
+        b.schedule_wall = lambda g: None
+        b.on_member_left(NS(id=7, guild=None))
         self.assertIsNone(b.taken_by("JAY")); self.assertEqual(b.st["impound"], {})
 
 

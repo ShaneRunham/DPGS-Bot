@@ -84,7 +84,7 @@ class Access(unittest.TestCase):
     def test_spec_condition_only_for_member_styles(self):
         b = box(); m = member(9, roles=[role("Staff", 3)], staff=True)
         r = {"text": "BLACKI", "style": "carbon", "condition": "beat"}
-        self.assertEqual(b.spec(m, r)["condition"], "clean")
+        self.assertEqual(b.spec(m, r)["condition"], "beat")             # staff plates take a condition too now
         r["style"] = "classic"
         self.assertEqual(b.spec(m, r)["condition"], "beat")
 

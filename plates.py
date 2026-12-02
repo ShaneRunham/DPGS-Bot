@@ -5,7 +5,7 @@ member styles, Condition (Clean / Used / Beat-up). Only the plate's owner can us
 Rules: letters, numbers and spaces, up to 8; swears/slurs and other members' names refused; every plate text is unique
 (first come); the text can change once a week (the rest any time).
 Who gets what: 11 member styles for everyone; staff (Higher Ups and up) also get the staff styles and the Staff plate in
-their top role's colour; Sunset is Shane's alone, Bandana ShowTime's alone. Staff plates are always Clean.
+their top role's colour; Sunset is Shane's alone, Bandana ShowTime's alone. Every style takes a condition (staff too), except Impound.
 Reset: member menu › Apps › Reset plate (staff) frees the text (look kept, weekly limit waived).
 Impound: member menu › Apps › Impound plate (staff): 1, 3 or 7 days (or Release); the member can't change their plate
 meanwhile and it shows impounded; it goes back by itself (hourly tick in bot.py).
@@ -230,9 +230,9 @@ class Plates:
         imp = self.impounded(member.id)
         allowed = {k for k, _ in self.styles_for(member)}
         style = "impound" if imp else (r["style"] if r["style"] in allowed else "classic")
-        member_style = style in MEMBER_KEYS
+        worn = style != "impound"   # every plate can be Clean / Used / Beat-up (staff too, Shane 2026-12-02); Impound has its own look
         return {"text": r["text"], "style": style, "font": r.get("font", "classic"), "slogan": r.get("slogan"),
-                "condition": r.get("condition", "clean") if member_style else "clean", "month": month, "year": year,
+                "condition": r.get("condition", "clean") if worn else "clean", "month": month, "year": year,
                 "ink": self.ink(style, r)}
 
     @staticmethod
@@ -278,7 +278,7 @@ class Plates:
             cur = self.ink(r["style"], r) or "default"
             v.add_item(discord.ui.Select(custom_id=f"pl:ink:{uid}", placeholder="Colour", options=[
                 discord.SelectOption(label=lab, value=k, default=k == cur) for k, lab in inks]))
-        if r["style"] in MEMBER_KEYS:
+        if r["style"] != "impound":
             v.add_item(discord.ui.Select(custom_id=f"pl:cond:{uid}", placeholder="Condition", options=[
                 discord.SelectOption(label=lab, value=k, default=k == r.get("condition", "clean")) for k, lab in CONDITIONS]))
         return v

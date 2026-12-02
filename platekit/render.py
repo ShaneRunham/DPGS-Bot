@@ -12,7 +12,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import real  # noqa: E402
-import real3, real4, real5, real6, real7, real8, real9, real10  # noqa: E402,E401
+import real3, real4, real5, real6, real7, real8, real9, real10, sunset2  # noqa: E402,E401
 
 # style key -> drawing function. Staff role plates are "role:<key>".
 STYLES = {
@@ -23,7 +23,7 @@ STYLES = {
     "pink": real5.pink, "steel": real5.steel, "temptag": real5.temp_tag,
     "carbon": real3.carbon, "city": real4.city, "storm": real6.storm, "aurora": real6.aurora,
     "oilslick": real8.holo, "gold": real5.gold, "blackgold": real5.black_gold, "enforcement": real5.enforcement,
-    "impound": real4.impound, "sunset": real.us_sunset,
+    "impound": real4.impound, "sunset": lambda t: sunset2.sunset2(t, "a"),   # Shane's pick (golden hour)
     "bandana": lambda t: real9.bandana_y(t, header="YANKTON", gold=True, red=True),   # ShowTime's pick (option F)
     "kosmodo": real10.kosmodo,   # Wheelie bandit's own
 }

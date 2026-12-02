@@ -656,7 +656,8 @@ class Plates:
         try:
             if mode == "everyone":
                 await ch.set_permissions(verified, view_channel=True, send_messages=False, add_reactions=False,
-                                         reason="Plates open to everyone")
+                                         create_public_threads=False, create_private_threads=False,
+                                         send_messages_in_threads=False, reason="Plates open to everyone")
             else:
                 await ch.set_permissions(verified, overwrite=None, reason="Plates not open to everyone")
         except discord.HTTPException:

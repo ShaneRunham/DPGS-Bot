@@ -17,11 +17,12 @@ Two things it does besides reporting (2026-11-26):
 - Staff log: #staff-log with a thread per log (stafflog.py); mod log of deletes, edits, nicknames, kicks,
   bans and leaves (modlog.py, 2026-11-30).
 - Weekly summary: Sundays 18:55 a DM to Shane with the week's numbers (summary.py, SUMMARY=on).
-- Plates: /plate number plates with style/font/slogan/condition, staff impound (plates.py, platekit/, 2026-12-02).
+- Plates: /plate number plates (style, font, slogan, colour, condition), unique texts, staff Impound and Reset,
+  shown on /rider and on the read-only #plate-wall (plates.py, platekit/, 2026-12-02; /plateaccess opens it).
 - Rides: Who's riding? ride calls, ride recaps; garage and /rider profile (rides.py, garage.py, 2026-12-01).
 - Spam trap: non-staff posting in #trap are softbanned (messages wiped), logged (trap.py, 2026-11-30, TRAP=on).
-- Media: #media is photos/videos/clip links only, each post gets a thread, chat is removed, replies are moved
-  into the post's thread (media.py, 2026-11-30, MEDIA=on).
+- Media: #media is for bikes, clips and memes; posts get a 🔥 and a thread opens only when someone replies (the
+  reply is moved in); chat is removed; a how-it-works card is kept near the bottom (media.py, MEDIA=on, MEDIA_V3).
 - Activity check: monthly ✅ I'm active card, day-4 DM reminder, report in bot-testing (checkin.py, CHECKINS=on).
 - Strikes: rideout rules and a staff strike record, member menu > Apps > Give strike (strikes.py, 2026-11-28).
 - Backup: every Sunday 04:00 it saves the whole layout to backups/auto-*.json (snapshot.py), keeping 12.

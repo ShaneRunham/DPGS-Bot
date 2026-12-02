@@ -49,7 +49,8 @@ Screenshots from Discord on my phone. Members' names and pictures are blurred.
 | **Rides** | 🏍️ Start a ride: members press I'm in or Can't. Once enough riders join, it's "Ride's on" and links the voice channel. A recap is posted after everyone leaves voice. `/garage` and `/rider` profiles |
 | **Giveaways** | Form, preview, 🎉 Enter button, random winners when time's up. End now, reroll or cancel from the message menu |
 | **Suggestions** | A button opens a form (the idea plus *why*, at least 30 characters). Staff queue: Post, Bin, Duplicate or Pass to the game's moderator. Then a 👍/👎 vote, and after 7 days 🔥 Popular or 💤 |
-| **Media** | Photos, videos and clip links only. Each post gets a thread; chat is removed and replies are moved into the post's thread |
+| **Media** | Bikes, clips and memes. Posts get a 🔥; a thread opens only when someone replies (the reply is moved in). Chat is removed, and a how-it-works card stays near the bottom |
+| **Number plates** | `/plate` makes a one-of-a-kind plate with dropdowns for style, font, slogan, colour and condition (clean, used, beat-up). Drawn with Pillow and NumPy: stamped letters, bolts, rust, holo foil. Shown on `/rider` and a self-updating plate wall. Staff can impound or reset plates |
 | **Ping roles** | A card where members pick which announcements ping them |
 | **Activity check** | Monthly ✅ I'm active card, a DM reminder on day 4 and a report for staff. It never kicks anyone |
 | **Spam trap** | Posting in #trap gets a non-staff account softbanned: banned with its last hour of messages wiped, then unbanned at once. A hijacked account can come back once it's secured |
@@ -82,9 +83,10 @@ It started read-only, and the audit still changes nothing.
 
 `bot.py` starts it and wires everything up · `checks.py` the audit · `welcome.py` / `licence.py` the licences ·
 `nicknames.py` names · `levels.py` / `rankcard.py` levels · `trades2.py` / `traderank.py` trades ·
-`rides.py` / `garage.py` / `ridercard.py` rides and profiles · `giveaway.py` · `suggestions.py` · `media.py` ·
+`rides.py` / `garage.py` / `ridercard.py` rides and profiles · `plates.py` / `platekit/` number plates and the plate wall ·
+`giveaway.py` · `suggestions.py` · `media.py` ·
 `selfroles.py` · `checkin.py` · `trap.py` · `announce.py` · `strikes.py` · `stafflog.py` / `modlog.py` ·
 `summary.py` · `snapshot.py` backups · `cards.py` the house card style.
-`tests/` has 117 offline tests using fake server objects; my Forgejo CI runs them on every push.
+`tests/` has 144 offline tests using fake server objects; my Forgejo CI runs them on every push.
 
 Server, channel and member IDs, tokens and members' names are replaced before publishing.

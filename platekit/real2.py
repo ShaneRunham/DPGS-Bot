@@ -47,8 +47,11 @@ def stamp(base, text, ink, foot="EARN YOUR SPOT", foot_col=None, raised_extra=No
         raised = ImageChops.lighter(raised, raised_extra)
     if rim_col:
         base = paint(base, rim, rim_col)
-    if ink is not None:  # None = the caller already coloured the letters
-        base = paint(base, main, ink)
+    from real import ink_name, metal_ink
+    if ink is not None:
+        base = ink_name(base, main, ink)
+    else:  # the caller already made metal letters (Carbon, Oil Slick, Black & Gold): a colour tints the metal
+        base = metal_ink(base, main)
     base = apply_shade(base, emboss(raised, 10, 2.2), 120, 155, mask=raised)
     if extra_after:
         base = extra_after(base)

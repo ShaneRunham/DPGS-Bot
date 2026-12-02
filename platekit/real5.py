@@ -121,7 +121,8 @@ def temp_tag(text):
     d.text((W - u(60), u(120)), f"EXPIRES 12/31/{OPTS['year']}", font=font(OSW, 26, 600), fill=(40, 40, 40), anchor="rm")
     from real import name_mask
     main = name_mask(text, (120, 160, 1080, 430), 0.95)
-    paper = paint(paper, main, (24, 24, 26))
+    from real import ink_name
+    paper = ink_name(paper, main, (24, 24, 26))
     big = text_mask(OPTS["year"], font(OSW, 300, 700), (900, 436, 1080, 540), max_stretch=1.0)  # the big faint year mark
     paper = tint(paper, big, (196, 22, 34), 0.18)
     d = ImageDraw.Draw(paper); r = random.Random(4); x = u(60)

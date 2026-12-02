@@ -11,7 +11,22 @@ S = W / 1200               # design units are on a 1200-wide plate
 NOTO_JP = "/usr/share/fonts/google-noto-sans-cjk-vf-fonts/NotoSansCJK-VF.ttc"
 
 
-OPTS = {"slogan": None, "condition": "used", "font": "classic", "month": "DEC", "year": "26"}   # set per render: slogan text, "clean" | "used" | "beat"
+OPTS = {"slogan": None, "condition": "used", "font": "classic", "month": "DEC", "year": "26", "ink": None}
+INKS = {"white": (246, 246, 244), "black": (20, 20, 24), "gold": (242, 196, 40), "red": (214, 28, 40),
+        "pink": (255, 70, 160), "cyan": (40, 214, 240), "lime": (130, 230, 50), "orange": (255, 140, 30),
+        "purple": (150, 90, 240)}
+
+
+def ink_name(base, main, default):
+    """Paint the name: the style's own colour, or OPTS["ink"] with an automatic black/white outline for contrast."""
+    key = OPTS.get("ink")
+    if not key or key not in INKS:
+        return paint(base, main, default)
+    col = INKS[key]
+    lum = (0.3 * col[0] + 0.59 * col[1] + 0.11 * col[2]) / 255
+    edge = (16, 16, 20) if lum > 0.45 else (246, 246, 244)
+    base = paint(base, main.filter(ImageFilter.MaxFilter(15)), edge)
+    return paint(base, main, col)   # set per render: slogan text, "clean" | "used" | "beat"
 
 
 FONTS = {  # key: (file, variable axes, letter spacing, case: "upper" or "mixed")
@@ -40,6 +55,24 @@ def name_mask(text, box, stretch=0.9):
             k = room / (nat_w * 0.72); h = (box[3] - box[1]) * k; mid = (box[1] + box[3]) / 2
             box = (box[0], mid - h / 2, box[2], mid + h / 2)
     return text_mask(t, f, box, max_stretch=stretch, track=track)
+
+
+def metal_ink(base, main):
+    """For metal letters (chrome, brushed, gold leaf): tint the metal with OPTS["ink"], keeping its shine, and add the
+    same contrast outline as ink_name."""
+    key = OPTS.get("ink")
+    if not key or key not in INKS:
+        return base
+    col = np.array(INKS[key], np.float32)
+    lum = (0.3 * col[0] + 0.59 * col[1] + 0.11 * col[2]) / 255
+    ring = ImageChops.subtract(main.filter(ImageFilter.MaxFilter(15)), main)
+    base = paint(base, ring, (16, 16, 20) if lum > 0.45 else (246, 246, 244))
+    a = np.asarray(base, np.float32)
+    m = (np.asarray(main, np.float32) / 255)[..., None]
+    shade = a.mean(axis=2, keepdims=True) / 255                       # the metal's own light and dark
+    tinted = np.clip(col * (0.35 + 0.95 * shade) + 60 * np.clip(shade - 0.8, 0, 1) * 5, 0, 255)  # keep the hot highlights
+    a = a * (1 - m) + tinted * m
+    return Image.fromarray(a.clip(0, 255).astype(np.uint8))
 
 
 def slogan(default="EARN YOUR SPOT"):
@@ -419,6 +452,7 @@ def us_classic(text, plate=(18, 18, 20), ink=(242, 196, 40), header="DONTPANICGA
     footm = text_mask(foot, font("Oswald[wght].ttf", 100, 500), (390, 522, 810, 560), max_stretch=1.4, track=8)
     raised = ImageChops.lighter(ImageChops.lighter(head, main), ImageChops.lighter(rim, footm))
     base = paint(base, raised, ink)
+    base = ink_name(base, main, ink)
     base = apply_shade(base, emboss(raised, 10, 2.2), 140, 150, mask=raised)
     base = sheen(base, 0.05).convert("RGBA")
     sticker(base, 34, 36, 84, 66, (40, 120, 220), (255, 255, 255), month, "DPGS")
@@ -448,7 +482,7 @@ def us_modern(text, script="Dont Panic", foot=None, ink=(22, 34, 92), red=(196, 
     footm = text_mask(foot, font("Oswald[wght].ttf", 100, 500), (380, 532, 820, 566), max_stretch=1.5, track=8)
     base = paint(base, footm, red)
     raised = ImageChops.lighter(main, rim)
-    base = paint(base, main, ink)
+    base = ink_name(base, main, ink)
     base = apply_shade(base, emboss(raised, 10, 2.2), 110, 160, mask=raised)
     base = sheen(base, 0.10).convert("RGBA")
     sticker(base, 34, 36, 84, 66, (250, 200, 40), (30, 30, 30), OPTS["month"], "DPGS")
@@ -542,7 +576,7 @@ def us_sunset(text, script="Dont Panic", foot=None):
     footm = text_mask(foot, font("Oswald[wght].ttf", 100, 500), (400, 530, 800, 564), max_stretch=1.5, track=8)
     base = paint(base, footm, (255, 255, 255))
     raised = ImageChops.lighter(main, rim)
-    base = paint(base, main, (40, 16, 56))
+    base = ink_name(base, main, (40, 16, 56))
     base = apply_shade(base, emboss(raised, 10, 2.2), 110, 160, mask=raised)
     base = sheen(base, 0.10).convert("RGBA")
     sticker(base, 34, 36, 84, 66, (60, 200, 210), (20, 20, 30), OPTS["month"], "DPGS")

@@ -65,6 +65,26 @@ FONTS = [("classic", "Classic"), ("oldenglish", "Old English"), ("slab", "Slab")
          ("sport", "Sport")]
 SLOGANS = ["EARN YOUR SPOT", "DONT PANIC", "BIKE LIFE", "RIDE OR DIE", "DPGS FOR LIFE", "NO BRAKES", "FULL SEND"]
 CONDITIONS = [("clean", "Clean"), ("used", "Used"), ("beat", "Beat-up")]
+# Name colours (platekit real.INKS). Not offered yet: waiting on Shane's go (2026-12-02).
+INKS = [("default", "Default"), ("white", "White"), ("black", "Black"), ("gold", "Gold"), ("red", "Red"), ("pink", "Pink"),
+        ("cyan", "Cyan"), ("lime", "Lime"), ("orange", "Orange"), ("purple", "Purple")]
+LIGHT_PLATES = {"dontpanic", "racing", "yankton", "temptag", "city", "enforcement", "sunset", "steel"}
+DARK_PLATES = {"classic", "navy", "burgundy", "racinggreen", "blackout", "carbon", "storm", "aurora", "oilslick", "blackgold"}
+SAME_COLOUR = {"pink": {"pink", "red"}, "gold": {"gold"}, "burgundy": {"red"}, "bandana": {"red"},
+               "role:founder": {"red"}, "role:owner": {"cyan"}, "role:coowner": {"gold"}, "role:staff": {"purple"},
+               "role:higherups": {"lime"}}
+
+
+def inks_for(style: str) -> list[tuple[str, str]]:
+    """The name colours offered on a style: anything that would make the name hard to read is left out."""
+    if style == "impound":
+        return [("default", "Default")]
+    block = set(SAME_COLOUR.get(style, ()))
+    if style in LIGHT_PLATES:
+        block.add("white")
+    if style in DARK_PLATES or style.startswith("role:"):
+        block.add("black")
+    return [(k, lab) for k, lab in INKS if k not in block]
 MEMBER_KEYS = {k for k, _ in MEMBER_STYLES}
 
 # Refused anywhere in the text (after undoing look-alike digits and dropping spaces).

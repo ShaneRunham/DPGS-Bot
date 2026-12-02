@@ -33,7 +33,8 @@ real9.field2 = functools.lru_cache(maxsize=1)(real9.field2)
 
 def render(spec: dict, width: int = 1200) -> bytes:
     real.OPTS.update(font=spec.get("font", "classic"), condition=spec.get("condition", "clean"),
-                     slogan=spec.get("slogan"), month=spec.get("month", "DEC"), year=spec.get("year", "26"))
+                     slogan=spec.get("slogan"), month=spec.get("month", "DEC"), year=spec.get("year", "26"),
+                     ink=spec.get("ink"))
     style, text = spec["style"], spec["text"]
     if style.startswith("role:"):
         im = real4.staff(text, style[5:])

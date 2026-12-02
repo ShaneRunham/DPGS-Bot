@@ -149,6 +149,7 @@ class Wall(unittest.TestCase):
         self.assertEqual([s[1] for s in staff], ["Show", "Shane"])
         self.assertEqual([s[2] for s in staff], ["FOUNDER", "STAFF"])
         self.assertEqual([r[1] for r in riders], ["Rider"])
+        self.assertEqual(len(b.wall_looks["staff"]), 2)       # looks recorded for the redraw-only-on-change check
 
     def test_wall_image_renders(self):
         import json, subprocess, sys as _s

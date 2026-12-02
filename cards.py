@@ -88,7 +88,7 @@ MAP = {  # channel name after "・" -> what it's for; shown in the server's own 
     "activity-check": "Monthly check-in: press ✅ I'm active",
     "bike-life-news": "News from Bike Life Society",
     "main-chat": "General chat for the crew",
-    "media": "Photos, videos and clips: comments go in each post's thread",
+    "media": "Bikes, clips and memes: reply to a post to talk about it",
     "wall-of-shame": "The best fails and bails",
     "gta-vi-chat": "GTA VI talk, no story spoilers",
     "suggestions": "Ideas for DPGS and BLS: press the button",

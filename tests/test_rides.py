@@ -55,6 +55,26 @@ class Calls(unittest.TestCase):
         self.assertEqual(b.st["rides"]["1"]["status"], "expired")
 
 
+class Ending(unittest.TestCase):
+    def test_on_ride_greys_out_when_over(self):
+        b = box(); g = FakeGuild()
+        b.st["rides"]["1"] = {"n": 1, "by": 1, "made": 0, "start": time.time() - 3600, "in": [1, 2, 3], "cant": [],
+                              "status": "on", "channel": 5, "msg": 6}
+        asyncio.run(b.tick(g))
+        self.assertEqual(b.st["rides"]["1"]["status"], "done")
+        self.assertEqual(rm.call_embed(g, b.st["rides"]["1"]).author.name, "🏁 RIDE OVER")
+        self.assertIsNone(rm.call_view(b.st["rides"]["1"]))
+
+    def test_on_ride_with_live_session_stays(self):
+        b = box(); g = FakeGuild([member(1)])
+        b.st["rides"]["1"] = {"n": 1, "by": 1, "made": 0, "start": time.time() - 3600, "in": [1, 2, 3], "cant": [],
+                              "status": "on", "channel": 5, "msg": 6}
+        b.begin_session("ride:1", 5, 6, time.time() - 60, "x")
+        b.st["rides"]["1"]["in"] = [1]
+        asyncio.run(b.tick(g))
+        self.assertEqual(b.st["rides"]["1"]["status"], "on")
+
+
 class Recaps(unittest.TestCase):
     def test_counts_riders_after_vc_empties(self):
         b = box()

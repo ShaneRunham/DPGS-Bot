@@ -575,7 +575,7 @@ class Plates:
         try:
             while getattr(self, "wall_dirty", False):
                 self.wall_dirty = False
-                await asyncio.sleep(8)
+                await asyncio.sleep(15)
                 await self.update_wall(g)
         except Exception:
             log.exception("plates: wall update failed")
@@ -591,9 +591,11 @@ class Plates:
             name = wall_name(m)
             rk = role_key(m) if self.is_staff(m) else None
             label = "IMPOUNDED" if self.impounded(m.id) else (ROLE_LABEL[rk].upper() if rk else None)
-            (staff if rk else riders).append((self.ROLE_ORDER.index(rk) if rk else 0, str(p), name, label))
+            look = json.dumps(self.spec(m, r), sort_keys=True)                    # what the plate looks like right now
+            (staff if rk else riders).append((self.ROLE_ORDER.index(rk) if rk else 0, str(p), name, label, look))
         staff.sort(key=lambda t: (t[0], t[2].lower()))
-        return [list(t[1:]) for t in staff], [list(t[1:]) for t in riders]
+        self.wall_looks = {"staff": [t[2:] for t in staff], "riders": [t[2:] for t in riders]}
+        return [list(t[1:4]) for t in staff], [list(t[1:4]) for t in riders]
 
     async def draw_wall(self, spec: dict) -> bytes:
         async with self.gate:
@@ -625,7 +627,17 @@ class Plates:
                          {"title": "RIDERS", "accent": "riders", "items": pg, "sub": sub}))
         ids = self.st.get("wall_msgs") if isinstance(self.st.get("wall_msgs"), list) else []
         new_ids = []
+        import hashlib
+        sigs = self.st.get("wall_sigs") if isinstance(self.st.get("wall_sigs"), list) else []
+        new_sigs = []
         for k, (text, spec) in enumerate(msgs):
+            # a section is only redrawn when a plate, name or badge on it changed (dropdown spam = one redraw, one section)
+            part = self.wall_looks["staff"] if k == 0 else self.wall_looks["riders"][(k - 1) * self.PAGE:k * self.PAGE]
+            sig = hashlib.sha1(json.dumps([text, spec["sub"], part]).encode()).hexdigest()
+            new_sigs.append(sig)
+            if k < len(ids) and k < len(sigs) and sigs[k] == sig:
+                new_ids.append(ids[k])
+                continue
             img = await self.draw_wall({**spec, "updated": updated})
             f = discord.File(io.BytesIO(img), filename=f"plate-wall-{k}.jpg")
             mid = ids[k] if k < len(ids) else None
@@ -644,8 +656,10 @@ class Plates:
             except discord.HTTPException:
                 pass
         self.st["wall_msgs"] = new_ids
+        self.st["wall_sigs"] = new_sigs
         self.save()
-        log.info("plates: wall updated (%s staff, %s riders)", len(staff), len(riders))
+        changed = sum(1 for k, x in enumerate(new_sigs) if k >= len(sigs) or sigs[k] != x)
+        log.info("plates: wall checked (%s staff, %s riders), %s section(s) redrawn", len(staff), len(riders), changed)
 
     async def wall_visibility(self, g, mode: str):
         """The wall is staff-only until plates open to everyone, then Verified members can see it (still read-only)."""

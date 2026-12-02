@@ -5,6 +5,7 @@ when (now / 15 / 30 / 60 min); the bot pings @Rideouts with I'm in / Can't. At R
 pings the riders and links 🎙️・Main VC (2026-12-01: member rides aren't proper rideouts, so they stay in
 Main VC; Rideout VC is for staff rideouts). Unfilled calls expire EXPIRE_H hours after the start time. One call per
 member per hour; the caller or staff can cancel.
+A ride card greys out as 🏁 Ride over once its VC session ends (or MAX_H hours after the start).
 Recap: while a ride is on (a quick ride that filled, or an /announce rideout event that started) the bot notes who is in
 the ride's VC: Rideout VC for an event (everyone there), Main VC for a quick ride (only those who tapped I'm in). When the VC has been empty for EMPTY_MIN minutes (or the event ends) it replies under the ride post with who
 rode, how long, and a nudge to post clips in #📸・media. Each rider's ride count goes up (shown on /rider).
@@ -57,6 +58,10 @@ def call_embed(g, r: dict) -> discord.Embed:
     if r["status"] == "on":
         return cards.house(GREEN, "🏍️ RIDE'S ON", f"{who}'s ride · {when_label(r)}",
                            f"{where}**Riding ({len(r['in'])}):** {names(g, r['in'])}\n\n👉 Jump in {cards.ch(g, QUICK_VC)}")
+    if r["status"] == "done":
+        took = f" · {duration(r['ended'] - r['start'])}" if r.get("ended") and r["ended"] > r["start"] else ""
+        return cards.house(cards.GREY, "🏁 RIDE OVER", f"{who}'s ride{took}",
+                           f"{where}**Rode:** {names(g, r['in'])}")
     if r["status"] in ("expired", "cancelled"):
         return cards.house(cards.GREY, "🏍️ RIDE CALL", f"{who}'s ride · {'didn’t fill' if r['status'] == 'expired' else 'cancelled'}",
                            f"{where}**In:** {names(g, r['in'])}")
@@ -232,13 +237,19 @@ class Rides:
     async def tick(self, g: discord.Guild):
         now = time.time()
         for r in self.st["rides"].values():
-            if r["status"] == "open" and now > r["start"] + EXPIRE_H * 3600:
+            start = r.get("start", now)
+            ended = r["status"] == "on" and not self.st["sessions"].get(f"ride:{r['n']}") and now > start + 30 * 60
+            if ended or (r["status"] == "on" and now > start + MAX_H * 3600):   # ride's finished: grey the card
+                r["status"], r["ended"] = "done", r.get("ended") or now
+            elif r["status"] == "open" and now > r["start"] + EXPIRE_H * 3600:
                 r["status"] = "expired"
-                try:
-                    await g.get_channel(r["channel"]).get_partial_message(r["msg"]).edit(embed=call_embed(g, r), view=None)
-                except (discord.HTTPException, AttributeError):
-                    pass
-                self.save()
+            else:
+                continue
+            try:
+                await g.get_channel(r["channel"]).get_partial_message(r["msg"]).edit(embed=call_embed(g, r), view=None)
+            except (discord.HTTPException, AttributeError):
+                pass
+            self.save()
         for key, s in list(self.st["sessions"].items()):
             if now < s["start"]:
                 continue
@@ -250,6 +261,8 @@ class Rides:
             idle = now - (s["last_busy"] or s["start"])
             if idle >= EMPTY_MIN * 60 or now - s["start"] > MAX_H * 3600:
                 del self.st["sessions"][key]
+                if key.startswith("ride:") and key[5:] in self.st["rides"]:   # its card greys out on the next tick
+                    self.st["rides"][key[5:]]["ended"] = s["last_busy"] or now
                 if len(s["seen"]) >= 2:
                     await self.recap(g, s)
             self.save()

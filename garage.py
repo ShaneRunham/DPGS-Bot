@@ -1,7 +1,7 @@
 """Garage + rider profile (2026-12-01, Shane; rides-plan.md).
 
 /garage add|remove <bike> (free text, up to MAX per member), /garage view [member], /garage find <bike> (who owns one).
-/rider [member]: a licence-style card (ridercard.py) with level, trader rank, confirmed trades, rides joined (rides.py
+/rider [member]: a licence-style card (ridercard.py) with their /plate (if they have one), level, trader rank, confirmed trades, rides joined (rides.py
 recaps), server rank, battles (later), top bikes and "DPGS since". Everything answers privately; /rider has Share.
 State: garage.json (gitignored). Buttons: "rp:share:<uid>".
 """
@@ -115,10 +115,13 @@ class Garage:
         avatar = await member.display_avatar.replace(size=512, format="png").read()
         from ridercard import rider_card
         since = member.joined_at.strftime("%b %Y").upper() if member.joined_at else "?"
+        pl = getattr(bot, "plates", None)
+        path = pl.cached(member.id) if pl else None             # their latest /plate image (plates.py)
+        plate = path.read_bytes() if path else None
         return rider_card(avatar, lvmod.plain(member.display_name),
                           [("LEVEL", str(level), PINK), ("TRADER", trader, AMBER), ("TRADES", str(trades), INK),
                            ("RIDES", str(rides), GREEN), ("SERVER RANK", f"#{rank}", INK), ("BATTLES", "SOON", DIM)],
-                          shown, since)
+                          shown, since, plate)
 
     async def rider(self, interaction, member=None):
         member = member or interaction.user

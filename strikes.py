@@ -215,7 +215,7 @@ class Strikes:
         label, ping = step(count)
         ch = await stafflog.target(self.bot, g, "strikes")
         if ch:
-            hu = discord.utils.get(g.roles, name=STAFF_FLOOR)
+            hu = discord.utils.get(g.roles, name="Higher Ups")   # every Staff+ member holds it (Shane)
             text = f"🚨 {hu.mention if hu else 'Staff'}: **{member.display_name}** is on {count} strikes. **{label}.**" \
                 if ping else None
             msg = await ch.send(text, embed=card(s, g, count), view=log_view(s),

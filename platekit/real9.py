@@ -290,6 +290,73 @@ def bandana(text):
     return gold_bolts(out)
 
 
+def yankton_band(base, header, gold=False, red=False):
+    """The Yankton top band in black: white pinstripes, boxed month, big italic header, Rushmore print on the right."""
+    import real7
+    d = ImageDraw.Draw(base)
+    import real7
+    band_col = real7.RED if red else BLACK
+    d.rectangle((0, u(28), W, u(178)), fill=band_col)
+    for y0 in (40, 162):
+        d.rectangle((0, u(y0), W, u(y0 + 4)), fill=WHITE)
+    if red:  # a black edge so the red band stands apart from the red bandana print
+        d.rectangle((0, u(178), W, u(184)), fill=BLACK); d.rectangle((0, u(22), W, u(28)), fill=BLACK)
+    d.rectangle((u(34), u(72), u(204), u(146)), fill=WHITE)
+    base = paint(base, real7.italic(real7.bold_text(real.OPTS["month"], (58, 84, 172, 136), 120)), band_col)
+    hd = real7.italic(real7.bold_text(header, (262, 70, 868, 150), 200), 0.2)
+    if gold:
+        base = metal_on(base, hd, "gold")
+    else:
+        base = paint(base, hd, WHITE)
+    rm = real7.rushmore()                                     # the monument, printed in greys on the black band
+    m = Image.new("L", (W, H), 0); m.paste(rm, (u(925), u(58)))
+    v = np.asarray(m, np.float32) / 255
+    dark, light = ((np.array([84, 4, 10], np.float32), np.array([255, 170, 150], np.float32)) if red else
+                   (np.array([34, 32, 34], np.float32), np.array([226, 222, 214], np.float32)))
+    col = dark + (light - dark) * np.clip((v - 0.05) / 0.8, 0, 1)[..., None]
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    x0, x1, y0, y1 = u(925), u(925 + 240), u(58), u(58 + 112)
+    fade = (np.clip((xx - x0) / u(40), 0, 1) * np.clip((x1 - xx) / u(20), 0, 1)
+            * np.clip((yy - y0) / u(14), 0, 1) * np.clip((y1 - yy) / u(30), 0, 1))
+    alpha = np.clip(v * 12, 0, 1) * (0.97 if red else 0.88) * fade
+    a = np.asarray(base, np.float32); a = a * (1 - alpha[..., None]) + col * alpha[..., None]
+    return Image.fromarray(a.clip(0, 255).astype(np.uint8)), hd
+
+
+def bandana_y(text, header="YANKTON", gold=False, red=False):
+    """Bandana with the Yankton band on top (black) instead of the Old English header band."""
+    base = field2()
+    a = np.asarray(base, np.float32); a = a * 0.92 + np.array(RED, np.float32) * 0.08
+    base = Image.fromarray(a.clip(0, 255).astype(np.uint8))
+    base, hd = yankton_band(base, header, gold, red)
+    base = band_edges(base, 508, 586)
+    from real import slogan
+    ft = text_mask(slogan(), font("Oswald[wght].ttf", 100, 600), (420, 530, 780, 566), max_stretch=1.5, track=10)
+    pin = Image.new("L", (W, H), 0); pd = ImageDraw.Draw(pin)
+    for cx, cy, half, sc, wd in ((600, 560, 192, 120, 5),):
+        scroll(pd, u(cx - half), u(cy), -1, u(sc), u(wd))
+        scroll(pd, u(cx + half), u(cy), 1, u(sc), u(wd))
+    pin = pin.filter(ImageFilter.GaussianBlur(0.6))
+    for mk in (ft, pin):
+        base = metal_on(base, mk, "gold")
+    nm = name_mask(text, (150, 196, 1050, 486))
+    base = tint(base, nm.filter(ImageFilter.GaussianBlur(u(16))).point(lambda v: min(255, v * 2)), (16, 4, 4), 0.8)
+    base = tint(base, nm.filter(ImageFilter.MaxFilter(11)), BLACK, 1.0)
+    base = paint(base, nm, WHITE)
+    bevel = ImageChops.subtract(nm, nm.filter(ImageFilter.MinFilter(9)))
+    base = Image.composite(metal_field("silver"), base, bevel)
+    base = Image.composite(metal_field("gold"), base, rim_mask(14, 8, 24))
+    raised = ImageChops.lighter(ImageChops.lighter(nm, rim_mask(14, 8, 24)), ImageChops.lighter(hd, ft))
+    base = apply_shade(base, emboss(raised, 10, 2.2), 120, 155, mask=raised)
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    diag = xx * 0.5 + yy
+    refl = np.exp(-((diag - W * 0.36) / (W * 0.16)) ** 2) * 34 + np.exp(-((diag - W * 0.29) / (W * 0.01)) ** 2) * 18
+    a = np.asarray(base, np.float32) + refl[..., None]
+    base = Image.fromarray(a.clip(0, 255).astype(np.uint8)).convert("RGBA")
+    out = finish(base, "us", bolts=((175, 64), (1025, 64), (175, 536), (1025, 536)), wear=0.0, letters=nm)
+    return gold_bolts(out)
+
+
 if __name__ == "__main__":
     import real
     real.OPTS.update(condition="clean", font=sys.argv[2] if len(sys.argv) > 2 else "classic")

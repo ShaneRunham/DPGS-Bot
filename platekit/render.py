@@ -23,7 +23,8 @@ STYLES = {
     "pink": real5.pink, "steel": real5.steel, "temptag": real5.temp_tag,
     "carbon": real3.carbon, "city": real4.city, "storm": real6.storm, "aurora": real6.aurora,
     "oilslick": real8.holo, "gold": real5.gold, "blackgold": real5.black_gold, "enforcement": real5.enforcement,
-    "impound": real4.impound, "sunset": real.us_sunset, "bandana": real9.bandana,
+    "impound": real4.impound, "sunset": real.us_sunset,
+    "bandana": lambda t: real9.bandana_y(t, header="YANKTON", gold=True, red=True),   # ShowTime's pick (option F)
 }
 
 # the bandana print never changes: draw it once per render (Bandana uses it twice)

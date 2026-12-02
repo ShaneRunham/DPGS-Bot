@@ -57,7 +57,7 @@ STYLE_INFO = {  # the line under each option in the Style dropdown
     "carbon": "Carbon fibre, brushed metal letters", "city": "Night skyline, navy letters", "storm": "Storm clouds and lightning",
     "aurora": "Northern lights over mountains", "oilslick": "Gunmetal with an oil-slick shimmer", "gold": "Polished gold plate",
     "blackgold": "Gloss black, gold letters, gold crest", "enforcement": "Police-style blue checker bands",
-    "sunset": "Pink sunset, palms and skyline", "bandana": "Red bandana print, gold pinstripes",
+    "sunset": "Pink sunset, palms and skyline", "bandana": "Bandana print, red Yankton band, gold",
 }
 ROLE_LABEL = {"founder": "Founder", "owner": "Owner", "coowner": "Co-Owner", "staff": "Staff", "higherups": "Higher Ups"}
 FONTS = [("classic", "Classic"), ("oldenglish", "Old English"), ("slab", "Slab"), ("varsity", "Varsity"), ("western", "Western"),

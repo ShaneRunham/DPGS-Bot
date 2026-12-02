@@ -6,6 +6,7 @@ Rules: letters, numbers and spaces, up to 8; swears/slurs and other members' nam
 (first come); the text can change once a week (the rest any time).
 Who gets what: 11 member styles for everyone; staff (Higher Ups and up) also get the staff styles and the Staff plate in
 their top role's colour; Sunset is Shane's alone, Bandana ShowTime's alone. Staff plates are always Clean.
+Reset: member menu › Apps › Reset plate (staff) frees the text (look kept, weekly limit waived).
 Impound: member menu › Apps › Impound plate (staff): 1, 3 or 7 days (or Release); the member can't change their plate
 meanwhile and it shows impounded; it goes back by itself (hourly tick in bot.py).
 A member who leaves frees their plate text. Impounds DM the member and go in the 🛡️ Mod log.
@@ -319,6 +320,7 @@ class Plates:
                 return await interaction.response.send_message(why, ephemeral=True)
             if not r:
                 r = {"text": t, "style": "classic", "font": "classic", "slogan": None, "condition": "clean", "changed": time.time()}
+                r.update(self.st.get("kept", {}).pop(str(m.id), {}))   # after a staff reset: same look, new text
             elif r["text"] != t:
                 r["text"], r["changed"] = t, time.time()
             self.st["plates"][str(m.id)] = r
@@ -346,6 +348,8 @@ class Plates:
         try:
             if field == "imp":
                 return await self.apply_impound(interaction, int(uid), value) or True
+            if field in ("rst", "rstno"):
+                return await self.apply_reset(interaction, int(uid), field == "rst") or True
             if interaction.user.id != int(uid):
                 return await interaction.response.send_message("That's someone else's plate. Make your own with `/plate`.",
                                                                ephemeral=True) or True
@@ -385,6 +389,53 @@ class Plates:
             if not interaction.response.is_done():
                 await interaction.response.send_message("Something went wrong. Try again in a minute.", ephemeral=True)
         return True
+
+    async def reset_menu(self, interaction: discord.Interaction, member: discord.Member):
+        """Member menu › Apps › Reset plate (staff): free a plate text that copies or impersonates someone."""
+        if not self.is_staff(interaction.user):
+            return await interaction.response.send_message("Only staff can reset plates.", ephemeral=True)
+        r = self.rec(member.id)
+        if not r:
+            return await interaction.response.send_message(f"{member.display_name} hasn't made a plate yet.", ephemeral=True)
+        v = discord.ui.View(timeout=300)
+        v.add_item(discord.ui.Button(label="Reset plate", emoji="🔁", style=discord.ButtonStyle.danger, custom_id=f"pl:rst:{member.id}"))
+        v.add_item(discord.ui.Button(label="Cancel", custom_id=f"pl:rstno:{member.id}"))
+        await interaction.response.send_message(
+            f"Reset **{member.display_name}**'s plate **{r['text']}**?\nTheir text is wiped and **{r['text']}** is free for someone "
+            "else. They keep their style, font and colours, and can pick new text straight away.", view=v, ephemeral=True)
+
+    async def apply_reset(self, interaction: discord.Interaction, uid: int, confirm: bool):
+        if not self.is_staff(interaction.user):
+            return await interaction.response.send_message("Only staff can reset plates.", ephemeral=True)
+        if not confirm:
+            return await interaction.response.edit_message(content="Cancelled. Nothing changed.", view=None)
+        r = self.st["plates"].pop(str(uid), None)
+        member = interaction.guild.get_member(uid)
+        if not r:
+            return await interaction.response.edit_message(content="That plate's already gone.", view=None)
+        self.st.setdefault("kept", {})[str(uid)] = {k: r[k] for k in ("style", "font", "slogan", "condition", "ink") if k in r}
+        self.st["impound"].pop(str(uid), None)
+        (CACHE / f"{uid}.png").unlink(missing_ok=True)
+        self.save()
+        who = member.display_name if member else str(uid)
+        await interaction.response.edit_message(content=f"✅ Reset **{who}**'s plate. **{r['text']}** is free again.", view=None)
+        log.info("plates: %s reset %s's plate %s", interaction.user, who, r["text"])
+        if member:
+            bc = next((c.mention for c in interaction.guild.text_channels if c.name.endswith("bot-cmds")), "#bot-cmds")
+            try:
+                await member.send(f"🔁 **Staff reset your DPGS plate** (it was **{r['text']}**).\nPick a new one with `/plate` "
+                                  f"in {bc}. You can do it straight away, the weekly limit doesn't count this time.")
+            except discord.HTTPException:
+                pass
+        try:
+            import stafflog
+            ch = await stafflog.target(self.bot, interaction.guild, "mod")
+            if ch:
+                await ch.send(f"🔁 **Plate reset** · {member.mention if member else uid} (`{r['text']}`) by {interaction.user.mention}",
+                              allowed_mentions=discord.AllowedMentions.none())
+        except Exception:
+            log.exception("plates: couldn't log reset")
+        self.schedule_wall(interaction.guild)
 
     async def impound_menu(self, interaction: discord.Interaction, member: discord.Member):
         """Member menu › Apps › Impound plate (staff)."""

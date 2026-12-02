@@ -167,6 +167,41 @@ class Wall(unittest.TestCase):
         self.assertTrue(empty.stdout[:2] == b"\xff\xd8", empty.stderr[-300:])
 
 
+class Reset(unittest.TestCase):
+    def test_reset_frees_text_keeps_look_waives_limit(self):
+        import asyncio
+        b = box(); b.schedule_wall = lambda g: None; b.bot = None
+        b.st["plates"]["5"] = {"text": "RIPTIDE", "style": "pink", "font": "slab", "ink": "white", "changed": time.time()}
+        said = []
+        async def edit(content=None, view=None): said.append(content)
+        it = NS(user=member(1, staff=True), guild=NS(get_member=lambda u: None, text_channels=[]),
+                response=NS(edit_message=edit, send_message=edit))
+        asyncio.run(b.apply_reset(it, 5, True))
+        self.assertIsNone(b.taken_by("RIPTIDE"))
+        self.assertIn("free again", said[0])
+        self.assertEqual(b.st["kept"]["5"]["style"], "pink")
+        # their next /plate: new text straight away, same look
+        async def send(msg, **k): said.append(msg)
+        async def defer(**k): pass
+        got = []
+        async def render(m, r): got.append(dict(r)); return NS()
+        b.render = render; b.view = lambda m, r: None
+        it2 = NS(user=member(5, "Jay"), channel=NS(name="bot-cmds"), guild=FakeGuild(),
+                 response=NS(send_message=send, defer=defer), followup=NS(send=lambda *a, **k: asyncio.sleep(0)))
+        b.st["access"] = "everyone"
+        asyncio.run(b.command(it2, "JAYJAY"))
+        self.assertEqual(b.rec(5)["text"], "JAYJAY")
+        self.assertEqual(b.rec(5)["style"], "pink")
+        self.assertNotIn("5", b.st["kept"])
+
+    def test_members_cannot_reset(self):
+        import asyncio
+        b = box(); said = []
+        async def send(msg, **k): said.append(msg)
+        asyncio.run(b.reset_menu(NS(user=member(2), response=NS(send_message=send)), member(5)))
+        self.assertIn("Only staff", said[0])
+
+
 class Leaving(unittest.TestCase):
     def test_leaver_frees_text(self):
         b = box(); b.st["plates"]["7"] = {"text": "JAY", "style": "classic"}; b.st["impound"]["7"] = {"until": time.time() + 99}

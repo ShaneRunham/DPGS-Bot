@@ -542,6 +542,13 @@ async def plateaccess_cmd(interaction: discord.Interaction, mode: app_commands.C
     await bot.plates.set_access(interaction, mode.value)
 
 
+@bot.tree.context_menu(name="Reset plate")
+@app_commands.guild_only()
+async def reset_plate(interaction: discord.Interaction, member: discord.Member):
+    """Member menu > Apps > Reset plate (plates.py). Staff only: frees a plate text."""
+    await bot.plates.reset_menu(interaction, member)
+
+
 @bot.tree.context_menu(name="Impound plate")
 @app_commands.guild_only()
 async def impound_plate(interaction: discord.Interaction, member: discord.Member):

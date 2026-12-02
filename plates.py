@@ -39,6 +39,7 @@ FILE, CACHE = HERE / "plates.json", HERE / "plates_cache"
 CHANNELS = ("bot-cmds", "bot-testing")
 MAX_LEN, WEEK = 8, 7 * 86400
 SHANE = 000000000000000000
+BANDIT = 000000000000000000  # Wheelie bandit; Kosmodo is his alone (Shane, 2026-12-02)
 SHOWTIME = 000000000000000000  # Founder; Bandana is his alone (Shane, 2026-12-02)
 UK = ZoneInfo("Europe/London")
 log = logging.getLogger("inspect-bot.plates")
@@ -58,14 +59,18 @@ STYLE_INFO = {  # the line under each option in the Style dropdown
     "aurora": "Northern lights over mountains", "oilslick": "Gunmetal with an oil-slick shimmer", "gold": "Polished gold plate",
     "blackgold": "Gloss black, gold letters, gold crest", "enforcement": "Police-style blue checker bands",
     "sunset": "Pink sunset, palms and skyline", "bandana": "Bandana print, red Yankton band, gold",
+    "kosmodo": "Black JDM plate, cyan, dragon",
 }
 ROLE_LABEL = {"founder": "Founder", "owner": "Owner", "coowner": "Co-Owner", "staff": "Staff", "higherups": "Higher Ups"}
 FONTS = [("classic", "Classic"), ("oldenglish", "Old English"), ("slab", "Slab"), ("varsity", "Varsity"), ("western", "Western"),
          ("hotrod", "Hot Rod"), ("wanted", "Wanted"), ("woodtype", "Woodtype"), ("fatface", "Fatface"), ("comic", "Comic"),
          ("sport", "Sport")]
-SLOGANS = ["EARN YOUR SPOT", "DONT PANIC", "BIKE LIFE", "RIDE OR DIE", "DPGS FOR LIFE", "NO BRAKES", "FULL SEND"]
+SLOGANS = ["EARN YOUR SPOT", "DONT PANIC", "BIKE LIFE", "RIDE OR DIE", "DPGS FOR LIFE", "NO BRAKES", "FULL SEND",
+           # the owner's list (2026-12-02), exactly as given
+           "DON'T PANIC • JUST RIDE", "BUILT DIFFERENT • DPGS", "NO PANIC • ALL THROTTLE", "ONE CREW • ONE LEGACY",
+           "GANGERS NEVER FOLD", "NOT A TREND • A LIFESTYLE", "IN REVS WE TRUST", "BORN TO RIDE • DPGS"]
 CONDITIONS = [("clean", "Clean"), ("used", "Used"), ("beat", "Beat-up")]
-# Name colours (platekit real.INKS). Not offered yet: waiting on Shane's go (2026-12-02).
+# Name colours (platekit real.INKS), live 2026-12-02.
 INKS = [("default", "Default"), ("white", "White"), ("black", "Black"), ("gold", "Gold"), ("red", "Red"), ("pink", "Pink"),
         ("cyan", "Cyan"), ("lime", "Lime"), ("orange", "Orange"), ("purple", "Purple")]
 LIGHT_PLATES = {"dontpanic", "racing", "yankton", "temptag", "city", "enforcement", "sunset", "steel"}
@@ -77,8 +82,10 @@ SAME_COLOUR = {"pink": {"pink", "red"}, "gold": {"gold"}, "burgundy": {"red"}, "
 
 def inks_for(style: str) -> list[tuple[str, str]]:
     """The name colours offered on a style: anything that would make the name hard to read is left out."""
-    if style == "impound":
+    if style in ("impound",):
         return [("default", "Default")]
+    if style == "kosmodo":
+        return [(k, lab) for k, lab in INKS if k != "black"]
     block = set(SAME_COLOUR.get(style, ()))
     if style in LIGHT_PLATES:
         block.add("white")
@@ -178,6 +185,8 @@ class Plates:
             out.append(("sunset", "Sunset (yours only)"))
         if member.id == SHOWTIME:
             out.append(("bandana", "Bandana (yours only)"))
+        if member.id == BANDIT:
+            out.append(("kosmodo", "Kosmodo (yours only)"))
         return out
 
     def rec(self, uid: int) -> dict | None:
@@ -210,7 +219,14 @@ class Plates:
         style = "impound" if imp else (r["style"] if r["style"] in allowed else "classic")
         member_style = style in MEMBER_KEYS
         return {"text": r["text"], "style": style, "font": r.get("font", "classic"), "slogan": r.get("slogan"),
-                "condition": r.get("condition", "clean") if member_style else "clean", "month": month, "year": year}
+                "condition": r.get("condition", "clean") if member_style else "clean", "month": month, "year": year,
+                "ink": self.ink(style, r)}
+
+    @staticmethod
+    def ink(style: str, r: dict) -> str | None:
+        """The chosen name colour, if this style still offers it (None = the style's own colour)."""
+        k = r.get("ink") or "default"
+        return k if k != "default" and k in {c for c, _ in inks_for(style)} else None
 
     # --- rendering ---------------------------------------------------------------------------------
     async def render(self, member, r: dict) -> discord.File:
@@ -244,6 +260,11 @@ class Plates:
         v.add_item(discord.ui.Select(custom_id=f"pl:slogan:{uid}", placeholder="Slogan", options=[
             discord.SelectOption(label=s, value=str(i), default=s == (r.get("slogan") or SLOGANS[0]))
             for i, s in enumerate(SLOGANS)]))
+        inks = inks_for(r["style"])
+        if len(inks) > 1:
+            cur = self.ink(r["style"], r) or "default"
+            v.add_item(discord.ui.Select(custom_id=f"pl:ink:{uid}", placeholder="Colour", options=[
+                discord.SelectOption(label=lab, value=k, default=k == cur) for k, lab in inks]))
         if r["style"] in MEMBER_KEYS:
             v.add_item(discord.ui.Select(custom_id=f"pl:cond:{uid}", placeholder="Condition", options=[
                 discord.SelectOption(label=lab, value=k, default=k == r.get("condition", "clean")) for k, lab in CONDITIONS]))
@@ -328,6 +349,8 @@ class Plates:
                 r["font"] = value
             elif field == "slogan" and value.isdigit() and int(value) < len(SLOGANS):
                 r["slogan"] = SLOGANS[int(value)]
+            elif field == "ink" and value in {k for k, _ in inks_for(r["style"])}:
+                r["ink"] = value
             elif field == "cond" and value in {k for k, _ in CONDITIONS}:
                 r["condition"] = value
             else:

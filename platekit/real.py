@@ -164,6 +164,10 @@ def holes(style="us"):
         for cx in (u(175), W - u(175)):
             d.rounded_rectangle((cx - u(26), u(52), cx + u(26), u(76)), u(12), fill=255)
             d.ellipse((cx - u(12), H - u(76), cx + u(12), H - u(52)), fill=255)
+    elif style == "slots":  # four slots, top and bottom (Kosmodo)
+        for cx in (u(175), W - u(175)):
+            for cy in (u(64), H - u(64)):
+                d.rounded_rectangle((cx - u(30), cy - u(11), cx + u(30), cy + u(11)), u(11), fill=255)
     else:
         for cx in (u(300), W - u(300)):
             d.ellipse((cx - u(13), u(48), cx + u(13), u(74)), fill=255)

@@ -12,7 +12,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import real  # noqa: E402
-import real3, real4, real5, real6, real7, real8, real9  # noqa: E402,E401
+import real3, real4, real5, real6, real7, real8, real9, real10  # noqa: E402,E401
 
 # style key -> drawing function. Staff role plates are "role:<key>".
 STYLES = {
@@ -25,6 +25,7 @@ STYLES = {
     "oilslick": real8.holo, "gold": real5.gold, "blackgold": real5.black_gold, "enforcement": real5.enforcement,
     "impound": real4.impound, "sunset": real.us_sunset,
     "bandana": lambda t: real9.bandana_y(t, header="YANKTON", gold=True, red=True),   # ShowTime's pick (option F)
+    "kosmodo": real10.kosmodo,   # Wheelie bandit's own
 }
 
 # the bandana print never changes: draw it once per render (Bandana uses it twice)

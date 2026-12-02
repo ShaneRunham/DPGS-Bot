@@ -71,6 +71,15 @@ class Access(unittest.TestCase):
         self.assertIn("bandana", [k for k, _ in b.styles_for(member(pm.SHOWTIME))])
         self.assertNotIn("bandana", [k for k, _ in b.styles_for(member(1, guild=FakeGuild(owner_id=1)))])
         self.assertNotIn("impound", staff)
+        self.assertIn("kosmodo", [k for k, _ in b.styles_for(member(pm.BANDIT))])
+        self.assertNotIn("kosmodo", plain)
+
+    def test_ink_rules(self):
+        self.assertNotIn("white", [k for k, _ in pm.inks_for("dontpanic")])
+        self.assertNotIn("black", [k for k, _ in pm.inks_for("classic")])
+        self.assertEqual(pm.inks_for("impound"), [("default", "Default")])
+        self.assertIsNone(pm.Plates.ink("dontpanic", {"ink": "white"}))      # hidden colour falls back to the style's own
+        self.assertEqual(pm.Plates.ink("classic", {"ink": "cyan"}), "cyan")
 
     def test_spec_condition_only_for_member_styles(self):
         b = box(); m = member(9, roles=[role("Staff", 3)], staff=True)
@@ -140,7 +149,9 @@ class Render(unittest.TestCase):
         from platekit import render
         for spec in ({"text": "SHOWTIME", "style": "classic", "condition": "beat", "font": "western", "slogan": "RIDE OR DIE"},
                      {"text": "JAY", "style": "yankton", "condition": "used", "font": "oldenglish"},
-                     {"text": "BOSS", "style": "role:owner"}):
+                     {"text": "BOSS", "style": "role:owner"},
+                     {"text": "BANDIT", "style": "kosmodo", "ink": "pink"},
+                     {"text": "JAY", "style": "carbon", "ink": "gold", "slogan": "DON'T PANIC • JUST RIDE"}):
             png = render.render(spec, width=400)
             self.assertTrue(png.startswith(b"\x89PNG"), spec["style"])
 

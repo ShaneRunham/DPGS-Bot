@@ -44,6 +44,17 @@ MEMBER_STYLES = [("classic", "Classic Black"), ("navy", "Classic Navy"), ("dontp
                  ("pink", "DPGS Pink"), ("steel", "Bare Steel"), ("temptag", "Temp Tag")]
 STAFF_STYLES = [("carbon", "Carbon"), ("city", "City Night"), ("storm", "Storm"), ("aurora", "Aurora"),
                 ("oilslick", "Oil Slick"), ("gold", "Gold"), ("blackgold", "Black & Gold"), ("enforcement", "Enforcement")]
+STYLE_INFO = {  # the line under each option in the Style dropdown
+    "classic": "Black plate, gold letters", "navy": "Navy plate, gold letters", "dontpanic": "White plate, red script, navy letters",
+    "racing": "White plate, red and black stripes, checker band", "yankton": "Old enamel plate, red band, Rushmore",
+    "burgundy": "Burgundy plate, cream letters", "racinggreen": "Dark green plate, gold letters",
+    "blackout": "Matte black plate, gloss black letters", "pink": "DPGS pink plate, white letters",
+    "steel": "Raw brushed steel, black letters", "temptag": "Paper temporary plate taped in",
+    "carbon": "Carbon fibre, brushed metal letters", "city": "Night skyline, navy letters", "storm": "Storm clouds and lightning",
+    "aurora": "Northern lights over mountains", "oilslick": "Gunmetal with an oil-slick shimmer", "gold": "Polished gold plate",
+    "blackgold": "Gloss black, gold letters, gold crest", "enforcement": "Police-style blue checker bands",
+    "sunset": "Pink sunset, palms and skyline", "bandana": "Red bandana print, gold pinstripes",
+}
 ROLE_LABEL = {"founder": "Founder", "owner": "Owner", "coowner": "Co-Owner", "staff": "Staff", "higherups": "Higher Ups"}
 FONTS = [("classic", "Classic"), ("oldenglish", "Old English"), ("slab", "Slab"), ("varsity", "Varsity"), ("western", "Western"),
          ("hotrod", "Hot Rod"), ("wanted", "Wanted"), ("woodtype", "Woodtype"), ("fatface", "Fatface"), ("comic", "Comic"),
@@ -186,8 +197,14 @@ class Plates:
         styles = self.styles_for(member)
         if r["style"] not in {k for k, _ in styles}:
             r["style"] = "classic"
+        def info(k):
+            if k.startswith("role:"):
+                return "🔒 Staff only · your role's colour, gold trim"
+            if k in ("sunset", "bandana"):
+                return "⭐ " + STYLE_INFO[k]
+            return ("🔒 Staff only · " if k not in MEMBER_KEYS else "") + STYLE_INFO[k]
         v.add_item(discord.ui.Select(custom_id=f"pl:style:{uid}", placeholder="Style", options=[
-            discord.SelectOption(label=lab, value=k, default=k == r["style"]) for k, lab in styles]))
+            discord.SelectOption(label=lab, value=k, description=info(k)[:100], default=k == r["style"]) for k, lab in styles]))
         v.add_item(discord.ui.Select(custom_id=f"pl:font:{uid}", placeholder="Font", options=[
             discord.SelectOption(label=lab, value=k, default=k == r.get("font", "classic")) for k, lab in FONTS]))
         v.add_item(discord.ui.Select(custom_id=f"pl:slogan:{uid}", placeholder="Slogan", options=[

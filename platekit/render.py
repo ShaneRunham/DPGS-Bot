@@ -1,9 +1,11 @@
-"""Plate renderer entry point (2026-12-02). Runs in a worker process (plates.py), so the bot never blocks and each render
-gets its own OPTS. render(spec) -> PNG bytes. spec: text, style, font, slogan, condition, month, year."""
+"""Plate renderer (2026-12-02). plates.py runs it as its own program (`python -m platekit.render`, the spec as JSON on
+stdin, PNG bytes on stdout), so the bot never blocks and nothing in the bot is re-imported.
+render(spec) -> PNG bytes. spec: text, style, font, slogan, condition, month, year."""
 from __future__ import annotations
 
 import functools
 import io
+import json
 import sys
 from pathlib import Path
 
@@ -24,7 +26,7 @@ STYLES = {
     "impound": real4.impound, "sunset": real.us_sunset, "bandana": real9.bandana,
 }
 
-# the bandana print never changes, so draw it once per worker
+# the bandana print never changes: draw it once per render (Bandana uses it twice)
 real9.field2 = functools.lru_cache(maxsize=1)(real9.field2)
 
 
@@ -42,7 +44,5 @@ def render(spec: dict, width: int = 1200) -> bytes:
     return buf.getvalue()
 
 
-def warm() -> bool:
-    """Load fonts and modules in a fresh worker so the first real render is quick."""
-    render({"text": "DPGS", "style": "classic"}, width=200)
-    return True
+if __name__ == "__main__":
+    sys.stdout.buffer.write(render(json.load(sys.stdin)))

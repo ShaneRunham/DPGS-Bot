@@ -30,7 +30,6 @@ def box():
     b = pm.Plates.__new__(pm.Plates)
     b.st = {"plates": {}, "impound": {}}
     b.save = lambda: None
-    b.pool = None
     return b
 
 
@@ -100,6 +99,14 @@ class Ownership(unittest.TestCase):
 
 
 class Render(unittest.TestCase):
+    def test_render_through_the_bot_path(self):
+        import asyncio
+        b = box(); b.gate = asyncio.Semaphore(2)
+        m = member(424242)
+        f = asyncio.run(b.render(m, {"text": "TEST", "style": "navy", "font": "slab"}))
+        self.assertEqual(f.filename, "plate.png")
+        (pm.CACHE / "424242.png").unlink()
+
     def test_real_renders(self):
         from platekit import render
         for spec in ({"text": "SHOWTIME", "style": "classic", "condition": "beat", "font": "western", "slogan": "RIDE OR DIE"},

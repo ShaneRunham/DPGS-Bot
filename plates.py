@@ -9,19 +9,19 @@ their top role's colour; Sunset is Shane's alone, Bandana the server owner's alo
 Impound: member menu › Apps › Impound plate (staff): 1, 3 or 7 days (or Release); the member can't change their plate
 meanwhile and it shows impounded; it goes back by itself (hourly tick in bot.py).
 Plate wall (PLATE_WALL=<channel suffix> in .env; unset = off): one message there showing everyone's plates.
-Rendering runs in a worker process (platekit/render.py), 2-5 s a plate. State: plates.json (gitignored); the latest
+Rendering runs as a separate program (platekit/render.py), 2-5 s a plate, two at a time. State: plates.json (gitignored); the latest
 image of each plate is kept in plates_cache/ for /rider and the wall.
 """
 from __future__ import annotations
 
 import asyncio
-import concurrent.futures
 import datetime as dt
 import io
 import json
 import logging
 import os
 import re
+import sys
 import time
 import unicodedata
 from pathlib import Path
@@ -108,7 +108,7 @@ class Plates:
         self.bot = bot
         self.st = json.loads(FILE.read_text()) if FILE.exists() else {}
         self.st.setdefault("plates", {}); self.st.setdefault("impound", {})
-        self.pool: concurrent.futures.ProcessPoolExecutor | None = None
+        self.gate = asyncio.Semaphore(2)
         CACHE.mkdir(exist_ok=True)
 
     def save(self):
@@ -169,10 +169,13 @@ class Plates:
 
     # --- rendering ---------------------------------------------------------------------------------
     async def render(self, member, r: dict) -> discord.File:
-        if self.pool is None:
-            self.pool = concurrent.futures.ProcessPoolExecutor(max_workers=2)
-        from platekit import render as rmod
-        png = await asyncio.get_running_loop().run_in_executor(self.pool, rmod.render, self.spec(member, r))
+        async with self.gate:
+            proc = await asyncio.create_subprocess_exec(sys.executable, "-m", "platekit.render", cwd=str(HERE),
+                                                        stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE,
+                                                        stderr=asyncio.subprocess.PIPE)
+            png, err = await asyncio.wait_for(proc.communicate(json.dumps(self.spec(member, r)).encode()), 60)
+        if proc.returncode or not png.startswith(b"\x89PNG"):
+            raise RuntimeError(f"plate render failed: {err.decode(errors='replace')[-400:]}")
         (CACHE / f"{member.id}.png").write_bytes(png)
         return discord.File(io.BytesIO(png), filename="plate.png")
 

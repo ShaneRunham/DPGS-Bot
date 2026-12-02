@@ -32,7 +32,7 @@ import stafflog
 
 import traderank as tr
 from nicknames import roblox_username
-from suggestions import STAFF_FLOOR
+from suggestions import STAFF_FLOOR, TEMP_STAFF
 
 FILE = Path(__file__).resolve().parent / "trades2.json"
 CHAT, LOG = "trades-chat", "trade-log"
@@ -256,7 +256,7 @@ class Trades2:
         if not isinstance(member, discord.Member):
             return False
         floor = discord.utils.get(member.guild.roles, name=STAFF_FLOOR)
-        return member.guild_permissions.administrator or bool(floor and member.top_role >= floor)
+        return member.guild_permissions.administrator or bool(floor and member.top_role >= floor) or any(r.name == TEMP_STAFF for r in member.roles)
 
     def is_board(self, ch) -> bool:
         return isinstance(ch, discord.TextChannel) and (ch.name.endswith("・" + public_name()) or ch.name == public_name())

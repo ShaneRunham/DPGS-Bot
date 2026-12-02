@@ -34,7 +34,7 @@ from zoneinfo import ZoneInfo
 
 import discord
 
-from suggestions import STAFF_FLOOR
+from suggestions import STAFF_FLOOR, TEMP_STAFF
 
 HERE = Path(__file__).resolve().parent
 FILE, CACHE = HERE / "plates.json", HERE / "plates_cache"
@@ -185,7 +185,7 @@ class Plates:
     @staticmethod
     def is_staff(member) -> bool:
         floor = discord.utils.get(member.guild.roles, name=STAFF_FLOOR)
-        return member.guild_permissions.administrator or bool(floor and member.top_role >= floor)
+        return member.guild_permissions.administrator or bool(floor and member.top_role >= floor) or any(r.name == TEMP_STAFF for r in member.roles)
 
     def styles_for(self, member) -> list[tuple[str, str]]:
         out = list(MEMBER_STYLES)

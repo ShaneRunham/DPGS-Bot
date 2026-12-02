@@ -21,7 +21,7 @@ from pathlib import Path
 import discord
 
 import cards
-from suggestions import STAFF_FLOOR
+from suggestions import STAFF_FLOOR, TEMP_STAFF
 
 FILE = Path(__file__).resolve().parent / "rides.json"
 CHANNEL, VC, ROLE = "rideouts", "Rideout VC", "Rideouts"
@@ -136,7 +136,7 @@ class Rides:
 
     def is_staff(self, m) -> bool:
         floor = discord.utils.get(m.guild.roles, name=STAFF_FLOOR)
-        return m.guild_permissions.administrator or bool(floor and m.top_role >= floor)
+        return m.guild_permissions.administrator or bool(floor and m.top_role >= floor) or any(r.name == TEMP_STAFF for r in m.roles)
 
     def rides_of(self, uid: int) -> int:
         return self.st["count"].get(str(uid), 0)

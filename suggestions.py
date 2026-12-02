@@ -25,6 +25,7 @@ import cards
 
 FILE = Path(__file__).resolve().parent / "suggestions.json"
 PUBLIC, QUEUE, BLS = "suggestions", "suggestion-queue", "bls-suggestions"  # channel names end with these
+TEMP_STAFF = "🔑 Temp Staff"  # counts as staff while they hold it (tempstaff.py, Shane 2026-12-02)
 STAFF_FLOOR = "Staff"  # this role and every role above it count as staff (Higher Ups is a ping role only, 2026-12-02)
 MIN_DAYS, PER_DAY_SECS, VOTE_DAYS, POPULAR = 7, 86400, 7, 5
 MIN_WHY = 30
@@ -210,7 +211,7 @@ class Suggestions:
 
     def is_staff(self, member) -> bool:
         floor = discord.utils.get(member.guild.roles, name=STAFF_FLOOR)
-        return member.guild_permissions.administrator or bool(floor and member.top_role >= floor)
+        return member.guild_permissions.administrator or bool(floor and member.top_role >= floor) or any(r.name == TEMP_STAFF for r in member.roles)
 
     async def handle(self, interaction: discord.Interaction) -> bool:
         """Called for every interaction; True if it was one of ours."""

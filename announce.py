@@ -29,7 +29,7 @@ from zoneinfo import ZoneInfo
 
 import discord
 
-from suggestions import STAFF_FLOOR
+from suggestions import STAFF_FLOOR, TEMP_STAFF
 
 FILE = Path(__file__).resolve().parent / "announce.json"
 EMOJI = json.loads((Path(__file__).resolve().parent / "assets/brand/emoji/ids.json").read_text())
@@ -291,6 +291,7 @@ class Announce:
             return member.id in only
         floor = discord.utils.get(member.guild.roles, name=STAFF_FLOOR)
         return (member.guild_permissions.administrator or bool(floor and member.top_role >= floor)
+                or any(r.name == TEMP_STAFF for r in member.roles)
                 or any(r.name in ALSO_ALLOWED for r in member.roles))
 
     @staticmethod

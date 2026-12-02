@@ -15,7 +15,7 @@ import discord
 
 import stafflog
 
-from suggestions import STAFF_FLOOR
+from suggestions import STAFF_FLOOR, TEMP_STAFF
 
 CHANNEL = "trap"
 WIPE_SECONDS = 3600
@@ -39,7 +39,7 @@ def is_staff(member) -> bool:
     if not isinstance(member, discord.Member):
         return False
     floor = discord.utils.get(member.guild.roles, name=STAFF_FLOOR)
-    return member.guild_permissions.administrator or bool(floor and member.top_role >= floor)
+    return member.guild_permissions.administrator or bool(floor and member.top_role >= floor) or any(r.name == TEMP_STAFF for r in member.roles)
 
 
 def should_catch(message) -> bool:

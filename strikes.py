@@ -19,7 +19,7 @@ import discord
 
 import stafflog
 
-from suggestions import STAFF_FLOOR
+from suggestions import STAFF_FLOOR, TEMP_STAFF
 
 FILE = Path(__file__).resolve().parent / "strikes.json"
 LOG, RULES_CH = "strike-log", "rules"  # channel names end with these
@@ -170,7 +170,7 @@ class Strikes:
 
     def is_staff(self, member) -> bool:
         floor = discord.utils.get(member.guild.roles, name=STAFF_FLOOR)
-        return member.guild_permissions.administrator or bool(floor and member.top_role >= floor)
+        return member.guild_permissions.administrator or bool(floor and member.top_role >= floor) or any(r.name == TEMP_STAFF for r in member.roles)
 
     async def open_form(self, interaction: discord.Interaction, member: discord.Member):
         """The "⚠️ Give strike" app (member menu)."""

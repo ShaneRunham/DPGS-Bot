@@ -21,7 +21,7 @@ import discord
 import stafflog
 
 from cards import house
-from suggestions import STAFF_FLOOR
+from suggestions import STAFF_FLOOR, TEMP_STAFF
 
 FILE = Path(__file__).resolve().parent / "checkins.json"
 CHANNEL, REPORT = "activity-check", "bot-testing"  # renamed from bot-report 2026-11-30
@@ -120,7 +120,7 @@ class Checkins:
 
     def is_staff(self, member) -> bool:
         floor = discord.utils.get(member.guild.roles, name=STAFF_FLOOR)
-        return member.guild_permissions.administrator or bool(floor and member.top_role >= floor)
+        return member.guild_permissions.administrator or bool(floor and member.top_role >= floor) or any(r.name == TEMP_STAFF for r in member.roles)
 
     async def handle(self, interaction: discord.Interaction) -> bool:
         cid = (interaction.data or {}).get("custom_id", "") if interaction.type == discord.InteractionType.component else ""

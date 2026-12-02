@@ -17,6 +17,7 @@ Two things it does besides reporting (2026-11-26):
 - Staff log: #staff-log with a thread per log (stafflog.py); mod log of deletes, edits, nicknames, kicks,
   bans and leaves (modlog.py, 2026-11-30).
 - Weekly summary: Sundays 18:55 a DM to Shane with the week's numbers (summary.py, SUMMARY=on).
+- Temp staff: /tempstaff give|remove|list, a moderator role that comes off by itself (tempstaff.py, 2026-12-02).
 - Plates: /plate number plates (style, font, slogan, colour, condition), unique texts, staff Impound and Reset,
   shown on /rider and on the read-only #plate-wall (plates.py, platekit/, 2026-12-02; /plateaccess opens it).
 - Rides: Who's riding? ride calls, ride recaps; garage and /rider profile (rides.py, garage.py, 2026-12-01).
@@ -60,6 +61,7 @@ import summary
 import rides
 import garage
 import plates
+import tempstaff
 import welcome
 
 load_dotenv()
@@ -106,6 +108,7 @@ class InspectBot(discord.Client):
         self.rides = rides.Rides(self)
         self.garage = garage.Garage(self)
         self.plates = plates.Plates(self)
+        self.tempstaff = tempstaff.TempStaff(self)
         self.trap = trap.Trap(self, lambda g: next((c for c in g.text_channels if REPORT_CHANNEL in c.name), None))
         self.checkins = checkin.Checkins(self)
         self.announce = announce.Announce(self)
@@ -474,6 +477,7 @@ async def suggestion_tick():
             await bot.checkins.tick(g)
             await bot.media.tick(g)
             await bot.plates.tick(g)
+            await bot.tempstaff.tick(g)
         except Exception:
             log.exception("suggestions tick failed")
 
@@ -490,6 +494,29 @@ async def rank_cmd(interaction: discord.Interaction, member: discord.Member | No
 async def ride_cmd(interaction: discord.Interaction):
     """Who's riding? (rides.py)."""
     await bot.rides.start(interaction)
+
+
+tempstaff_cmd = app_commands.Group(name="tempstaff", description="Temporary moderator role (Staff and above)", guild_only=True,
+                                   default_permissions=discord.Permissions(manage_guild=True))
+
+
+@tempstaff_cmd.command(name="give", description="Make someone temp staff for a few days")
+@app_commands.describe(days="How long, 1-30 days")
+async def tempstaff_give(interaction: discord.Interaction, member: discord.Member, days: app_commands.Range[int, 1, 30]):
+    await bot.tempstaff.give(interaction, member, days)
+
+
+@tempstaff_cmd.command(name="remove", description="End someone's temp staff now")
+async def tempstaff_remove(interaction: discord.Interaction, member: discord.Member):
+    await bot.tempstaff.remove(interaction, member)
+
+
+@tempstaff_cmd.command(name="list", description="Who's temp staff, and until when")
+async def tempstaff_list(interaction: discord.Interaction):
+    await bot.tempstaff.show(interaction)
+
+
+bot.tree.add_command(tempstaff_cmd)
 
 
 garage_cmd = app_commands.Group(name="garage", description="Your bikes and quads", guild_only=True)

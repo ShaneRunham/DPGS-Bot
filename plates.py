@@ -191,7 +191,7 @@ class Plates:
         v.add_item(discord.ui.Select(custom_id=f"pl:font:{uid}", placeholder="Font", options=[
             discord.SelectOption(label=lab, value=k, default=k == r.get("font", "classic")) for k, lab in FONTS]))
         v.add_item(discord.ui.Select(custom_id=f"pl:slogan:{uid}", placeholder="Slogan", options=[
-            discord.SelectOption(label=s.title(), value=str(i), default=s == (r.get("slogan") or SLOGANS[0]))
+            discord.SelectOption(label=s, value=str(i), default=s == (r.get("slogan") or SLOGANS[0]))
             for i, s in enumerate(SLOGANS)]))
         if r["style"] in MEMBER_KEYS:
             v.add_item(discord.ui.Select(custom_id=f"pl:cond:{uid}", placeholder="Condition", options=[

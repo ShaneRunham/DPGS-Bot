@@ -382,6 +382,7 @@ async def cancel_rideout(interaction: discord.Interaction, message: discord.Mess
 
 @bot.tree.context_menu(name="Give strike")
 @app_commands.guild_only()
+@app_commands.default_permissions(moderate_members=True)  # staff only (Higher Ups have Timeout Members)
 async def give_strike(interaction: discord.Interaction, member: discord.Member):
     """Member menu > Apps > Give strike: a rideout strike (strikes.py). Higher Ups and above only."""
     await bot.strikes.open_form(interaction, member)
@@ -413,6 +414,7 @@ async def trades_cmd(interaction: discord.Interaction):
 
 @bot.tree.context_menu(name="Give strike")
 @app_commands.guild_only()
+@app_commands.default_permissions(moderate_members=True)  # staff only (Higher Ups have Timeout Members)
 async def give_strike_msg(interaction: discord.Interaction, message: discord.Message):
     """Message menu > Apps > Give strike: strikes the message's author (same form as the member menu)."""
     member = message.author if isinstance(message.author, discord.Member) else interaction.guild.get_member(message.author.id)
@@ -534,6 +536,7 @@ async def plate_cmd(interaction: discord.Interaction, text: str | None = None):
 
 @bot.tree.command(name="plateaccess", description="Who can use /plate (BlackiChan only)")
 @app_commands.guild_only()
+@app_commands.default_permissions(moderate_members=True)  # staff only (Higher Ups have Timeout Members)
 @app_commands.choices(mode=[app_commands.Choice(name="Closed (just me)", value="off"),
                             app_commands.Choice(name="Staff only", value="staff"),
                             app_commands.Choice(name="Everyone", value="everyone")])
@@ -544,6 +547,7 @@ async def plateaccess_cmd(interaction: discord.Interaction, mode: app_commands.C
 
 @bot.tree.context_menu(name="Reset plate")
 @app_commands.guild_only()
+@app_commands.default_permissions(moderate_members=True)  # staff only (Higher Ups have Timeout Members)
 async def reset_plate(interaction: discord.Interaction, member: discord.Member):
     """Member menu > Apps > Reset plate (plates.py). Staff only: frees a plate text."""
     await bot.plates.reset_menu(interaction, member)
@@ -551,6 +555,7 @@ async def reset_plate(interaction: discord.Interaction, member: discord.Member):
 
 @bot.tree.context_menu(name="Impound plate")
 @app_commands.guild_only()
+@app_commands.default_permissions(moderate_members=True)  # staff only (Higher Ups have Timeout Members)
 async def impound_plate(interaction: discord.Interaction, member: discord.Member):
     """Member menu > Apps > Impound plate (plates.py). Staff only."""
     await bot.plates.impound_menu(interaction, member)

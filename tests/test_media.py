@@ -51,20 +51,21 @@ class Names(unittest.TestCase):
     def test_mentions_become_names(self):
         msg = NS(mentions=[NS(id=5, display_name="❄️")], role_mentions=[NS(id=9, name="Rideouts")])
         c = md.names("https://vm.tiktok.com/x PROD BY <@5> for <@&9> <@!5>", msg)
-        self.assertEqual(md.thread_name(c, "clip", "ShowTime"), "PROD BY ❄️ for Rideouts ❄️ · ShowTime")
+        self.assertEqual(md.thread_name(c, "clip", "ShowTime"), "💬 PROD BY ❄️ for Rideouts ❄️ · ShowTime")
 
     def test_caption(self):
         self.assertEqual(md.thread_name("**Night run** on the R1 https://vm.tiktok.com/x\nmore", "clip", "Jay"),
-                         "Night run on the R1 · Jay")
+                         "💬 Night run on the R1 · Jay")
 
     def test_no_caption(self):
-        self.assertEqual(md.thread_name("", "video", "Jay"), "🎬 Video · Jay")
-        self.assertEqual(md.thread_name("https://youtu.be/x", "clip", "Jay"), "🎬 Clip · Jay")
-        self.assertEqual(md.thread_name("<@123> <:dpgs:1>", "photo", "Jay"), "📸 Photo · Jay")
-        self.assertEqual(md.thread_name("https://vm.tiktok.com/x PROD BY <@5>", "clip", "ShowTime"), "PROD BY · ShowTime")
+        self.assertEqual(md.thread_name("", "video", "Jay"), "💬 Jay's video")
+        self.assertEqual(md.thread_name("https://youtu.be/x", "clip", "Jay"), "💬 Jay's clip")
+        self.assertEqual(md.thread_name("<@123> <:dpgs:1>", "photo", "Jay"), "💬 Jay's photo")
+        self.assertEqual(md.thread_name("https://vm.tiktok.com/x PROD BY <@5>", "clip", "ShowTime"), "💬 PROD BY · ShowTime")
+        self.assertEqual(md.thread_name("", "photo", "𝕾𝖍𝖔𝖜𝕿𝖎𝖒𝖊♛"), "💬 ShowTime's photo")
 
     def test_roblox_suffix_dropped(self):
-        self.assertEqual(md.thread_name("", "video", "Jay (@RiderJay1)"), "🎬 Video · Jay")
+        self.assertEqual(md.thread_name("", "video", "Jay (@RiderJay1)"), "💬 Jay's video")
 
     def test_length(self):
         n = md.thread_name("x" * 200, "photo", "Jay")
@@ -109,3 +110,18 @@ class Cleanup(unittest.TestCase):
             os.environ.pop("MEDIA_CLEANUP_FROM", None)
             if old is not None:
                 os.environ["MEDIA_CLEANUP_FROM"] = old
+
+
+class V3(unittest.TestCase):
+    def test_v3_channels_from_env(self):
+        import os
+        os.environ["MEDIA_V3"] = "media-test"
+        self.assertEqual(md.v3_names(), ["media-test"])
+        os.environ["MEDIA_V3"] = ""
+        self.assertEqual(md.v3_names(), [])
+
+    def test_plain_names(self):
+        self.assertEqual(md.plain_name("🌇 BlackiChan69 🌆"), "BlackiChan69")
+        self.assertEqual(md.plain_name("rickyyy😎 (@Rigb1211)"), "rickyyy")
+        self.assertEqual(md.plain_name("❄️"), "❄️")
+

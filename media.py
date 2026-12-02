@@ -11,6 +11,11 @@ No state file: a thread made from a message has the message's id. Only new messa
 Off unless MEDIA=on. The bot needs in #📸・media: Manage Messages, Manage Webhooks, Create Public Threads,
 Send Messages in Threads.
 
+v3 (2026-12-02, Shane): in channels listed in MEDIA_V3 (.env, comma-separated name endings, e.g. "media-test,media")
+posts get NO thread up front: the bot reacts 🔥 (DPGS fire) instead, and a thread only opens when someone replies.
+Memes count as posts. A "how it works" card is kept near the bottom: reposted (old one deleted) once STICKY_AFTER
+posts have gone by and the channel has been quiet for QUIET seconds. State: media.json (gitignored).
+
 Thread cleanup (2026-12-01, Shane): a post's thread is deleted once nobody has written in it for QUIET_DAYS (7).
 The post itself stays. Only threads the bot made after MEDIA_CLEANUP_FROM (.env, ISO time; unset = off) count,
 so older threads are left alone. Checked hourly (bot.py). Needs Manage Threads in #📸・media.
@@ -20,18 +25,43 @@ from __future__ import annotations
 import datetime as dt
 import logging
 import os
+import asyncio
+import json
 import re
 import time
+import unicodedata
+from pathlib import Path
 from urllib.parse import urlparse
 
 import discord
 
 CHANNEL, CHAT = "media", "main-chat"
+FIRE = "<:dpgs_fire:000000000000000000>"
+STICKY_AFTER, QUIET = 15, 600
+STATE = Path(__file__).resolve().parent / "media.json"
+TILES = ["<:dpgs_1:000000000000000000>", "<:dpgs_2:000000000000000000>", "<:dpgs_3:000000000000000000>",
+         "<:dpgs_4:000000000000000000>", "<:dpgs_5:000000000000000000>"]
 HOOK, BURST = "DPGS Media", 120
 CLIPS = ("tiktok.com", "youtube.com", "youtu.be", "medal.tv", "streamable.com", "outplayed.tv", "instagram.com",
          "kick.com")
 GIFS = ("klipy.com", "tenor.com", "giphy.com")
 log = logging.getLogger("inspect-bot.media")
+
+
+def v3_names() -> list[str]:
+    return [n.strip() for n in os.environ.get("MEDIA_V3", "").split(",") if n.strip()]
+
+
+def is_v3(ch) -> bool:
+    return isinstance(ch, discord.TextChannel) and any(ch.name.endswith(n) for n in v3_names())
+
+
+def plain_name(name: str) -> str:
+    """Fancy Unicode letters to plain, emoji and the " (@roblox)" tail dropped: "𝕾𝖍𝖔𝖜𝕿𝖎𝖒𝖊♛" -> "ShowTime"."""
+    raw = re.sub(r"\s*\(@[^)]*\)\s*$", "", name or "")
+    s = "".join(ch for ch in unicodedata.normalize("NFKC", raw) if ch.isascii() and (ch.isalnum() or ch in " -_.'!&"))
+    s = re.sub(r"\s+", " ", s).strip(" -_.'")
+    return s if len(s.replace(" ", "")) >= 2 else (raw.strip() or "Someone")
 
 
 def enabled() -> bool:  # read when used: bot.py loads .env after importing this module
@@ -106,14 +136,16 @@ def grouped(what: str, content: str, since_last: float) -> bool:
 
 
 def thread_name(content: str, what: str, author: str) -> str:
-    """The caption, else "🎬 Video"; then " · author"."""
-    text = caption(content) or {"photo": "📸 Photo", "video": "🎬 Video", "clip": "🎬 Clip"}[what]
-    author = re.sub(r"\s*\(@[^)]*\)\s*$", "", author) or author  # "Jay (@RiderJay1)" -> "Jay"
+    """ "💬 caption · Name", or "💬 Name's photo" when there's no caption. Names in plain letters."""
+    author = plain_name(author)
+    cap = caption(content)
+    if not cap:
+        return f"💬 {author}'s {'meme' if what == 'gif' else what}"[:100]
     tail = f" · {author}"
-    room = 100 - len(tail)
-    if len(text) > room:
-        text = text[:room - 1].rstrip(" ,") + "…"
-    return text + tail
+    room = 100 - len(tail) - 2
+    if len(cap) > room:
+        cap = cap[:room - 1].rstrip(" ,") + "…"
+    return f"💬 {cap}{tail}"
 
 
 def chat_note(member: discord.Member, chat) -> str:
@@ -144,6 +176,9 @@ class Media:
         self.bot = bot
         self.last: dict[int, float] = {}  # member id -> when their last threaded post was (for BURST)
         self.hooks: dict[int, discord.Webhook] = {}
+        self.st = json.loads(STATE.read_text()) if STATE.exists() else {}
+        self.st.setdefault("card", {}); self.st.setdefault("since", {})
+        self.timers: dict[int, asyncio.Task] = {}
 
     @staticmethod
     def channel(g: discord.Guild, suffix: str):
@@ -151,7 +186,7 @@ class Media:
 
     @staticmethod
     def is_media(ch) -> bool:
-        return isinstance(ch, discord.TextChannel) and (ch.name.endswith("・" + CHANNEL) or ch.name == CHANNEL)
+        return isinstance(ch, discord.TextChannel) and (ch.name.endswith("・" + CHANNEL) or ch.name == CHANNEL or is_v3(ch))
 
     async def hook(self, ch: discord.TextChannel) -> discord.Webhook:
         if ch.id not in self.hooks:
@@ -174,6 +209,8 @@ class Media:
                 return
             if what == "chat":
                 await self.remove_chat(message)
+            elif is_v3(message.channel):
+                await self.new_post_v3(message)
             elif what != "gif":
                 await self.new_post(message, content, what)
         except Exception:
@@ -190,6 +227,58 @@ class Media:
         await thread.send(STARTER)
         log.info("media: %s posted %s", m.display_name, name)
 
+    async def new_post_v3(self, message: discord.Message):
+        """No thread up front: a 🔥 so the post doesn't look ignored, and the sticky card counter."""
+        try:
+            await message.add_reaction(discord.PartialEmoji.from_str(FIRE))
+        except discord.HTTPException as e:
+            log.warning("media: couldn't react: %s", e)
+        ch = message.channel; key = str(ch.id)
+        self.st["since"][key] = self.st["since"].get(key, 0) + 1
+        self.save()
+        old = self.timers.get(ch.id)
+        if old and not old.done():
+            old.cancel()
+        self.timers[ch.id] = asyncio.get_running_loop().create_task(self._sticky_later(ch))
+        log.info("media: %s posted in #%s", message.author.display_name, ch.name)
+
+    async def _sticky_later(self, ch):
+        try:
+            await asyncio.sleep(QUIET)
+            if self.st["since"].get(str(ch.id), 0) >= STICKY_AFTER:
+                await self.post_card(ch)
+        except asyncio.CancelledError:
+            pass
+        except Exception:
+            log.exception("media: sticky card failed")
+
+    def card(self, g) -> discord.Embed:
+        import cards
+        chat = self.channel(g, CHAT)
+        return cards.house(cards.PINK, "📸 MEDIA", "Bikes, clips and memes",
+                           f"{TILES[0]} **Post** a photo, video, clip link or meme\n"
+                           f"{TILES[1]} **Add a caption** to say what it is\n"
+                           f"{TILES[2]} **Reply to a post** to talk about it: it opens a thread\n"
+                           f"{TILES[3]} **React** {FIRE} to show some love\n"
+                           f"{TILES[4]} **Chatting?** Do it in a post's thread or in {chat.mention if chat else '#main-chat'}",
+                           footer="DPGS · Chat typed here is moved or removed")
+
+    async def post_card(self, ch):
+        """Post the card at the bottom and delete the previous one."""
+        key = str(ch.id); old = self.st["card"].get(key)
+        msg = await ch.send(embed=self.card(ch.guild), allowed_mentions=discord.AllowedMentions.none())
+        if old:
+            try:
+                await ch.get_partial_message(old).delete()
+            except discord.HTTPException:
+                pass
+        self.st["card"][key] = msg.id; self.st["since"][key] = 0
+        self.save()
+        log.info("media: card refreshed in #%s", ch.name)
+
+    def save(self):
+        tmp = STATE.with_suffix(".tmp"); tmp.write_text(json.dumps(self.st)); tmp.replace(STATE)
+
     async def move_reply(self, message: discord.Message, ref: int) -> bool:
         """Into the replied-to post's thread (opened now for an older post). False if it isn't a media post."""
         g, ch = message.guild, message.channel
@@ -204,7 +293,7 @@ class Media:
                     return False
                 content, files, stickers = parts(target)
                 what = kind(content, files, stickers)
-                if what in ("chat", "gif") or target.author.bot:
+                if what == "chat" or (what == "gif" and not is_v3(ch)) or target.author.bot:
                     return False
                 thread = await target.create_thread(name=thread_name(content, what, target.author.display_name),
                                                     auto_archive_duration=4320, reason="Media post (reply)")
@@ -218,7 +307,14 @@ class Media:
         return True
 
     async def tick(self, g: discord.Guild):
-        """Hourly: delete the bot's media threads that have been quiet for QUIET_DAYS (the posts stay)."""
+        """Hourly: a v3 channel with no card gets one; delete the bot's media threads quiet for QUIET_DAYS."""
+        if enabled():
+            for ch in g.text_channels:
+                if is_v3(ch) and str(ch.id) not in self.st["card"]:
+                    try:
+                        await self.post_card(ch)
+                    except discord.HTTPException:
+                        log.exception("media: couldn't post card in #%s", ch.name)
         start = cleanup_from()
         ch = self.channel(g, CHANNEL)
         if not enabled() or not start or not ch:

@@ -138,7 +138,7 @@ def trades(g) -> discord.Embed:
                         "**Offers go in the thread** the bot opens on your post, or in DMs.",
                         "**Traded?** Press 🤝 and the other person confirms. **✅ All gone** closes it. "
                         "Posting again replaces your last post, so that's your bump."]),
-                 [("Rules", "Bikes and quads only · one post an hour · screenshots welcome\n"
+                 [("Rules", "Bikes and quads only · one post every 15 minutes · screenshots welcome\n"
                             f"Chat goes in {ch(g, 'trades-chat')}\n"
                             "**No cross trading.** Robux, real money or other games = BLS trade ban, even just asking\n"
                             "Always use the **in-game trade pop-up**. Never hand a bike over first\n"

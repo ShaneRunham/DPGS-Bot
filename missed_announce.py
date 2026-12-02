@@ -1,0 +1,47 @@
+"""One-off (Shane, 2026-12-02): post "Things You Might've Missed" as Shane via the DPGS Announce webhook, no @everyone.
+Run by the user timer missed-announce.timer on 2026-12-05 15:00 UK. Writes missed_announce.done so it never posts twice,
+and DMs Shane the link (or the error)."""
+import json
+import sys
+import urllib.request
+from pathlib import Path
+
+import plates_launch as L
+
+HERE = Path(__file__).resolve().parent
+DONE = HERE / "missed_announce.done"
+
+
+def dm(text):
+    ch = L.api("POST", "/users/@me/channels", {"recipient_id": L.SHANE})["id"]
+    L.api("POST", f"/channels/{ch}/messages", {"content": text, "allowed_mentions": {"parse": []}})
+
+
+def main():
+    if DONE.exists():
+        print("already posted"); return
+    plates = len(json.loads((HERE / "plates.json").read_text())["plates"])
+    text = (HERE / "missed-announce.md").read_text().strip().replace("{PLATES}", str(plates))
+    m = L.api("GET", f"/guilds/{L.G}/members/{L.SHANE}"); u = m["user"]
+    name = (m.get("nick") or u.get("global_name") or u["username"])[:80]
+    av = (f"https://cdn.discordapp.com/guilds/{L.G}/users/{L.SHANE}/avatars/{m['avatar']}.png?size=256" if m.get("avatar")
+          else f"https://cdn.discordapp.com/avatars/{L.SHANE}/{u['avatar']}.png?size=256")
+    hook = next(w for w in L.api("GET", f"/channels/{L.ANN}/webhooks") if w["id"] == L.HOOK_ID)
+    req = urllib.request.Request(f"https://discord.com/api/v10/webhooks/{L.HOOK_ID}/{hook['token']}?wait=true", method="POST",
+                                 headers={"Content-Type": "application/json", "User-Agent": "DiscordBot (dpgs, 1)"},
+                                 data=json.dumps({"content": text, "username": name, "avatar_url": av,
+                                                  "allowed_mentions": {"parse": []}}).encode())
+    msg = json.load(urllib.request.urlopen(req))
+    DONE.write_text(msg["id"])
+    dm(f"📢 Posted **Things You Might've Missed**: https://discord.com/channels/{L.G}/{L.ANN}/{msg['id']}")
+    print("posted", msg["id"])
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception as e:
+        try:
+            dm(f"⚠️ The scheduled announcement failed: `{e}`. Nothing was posted.")
+        finally:
+            sys.exit(1)

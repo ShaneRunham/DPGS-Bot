@@ -1,4 +1,4 @@
-"""One-off (Shane, 2026-12-02): post "Things You Might've Missed" as Shane via the DPGS Announce webhook, no @everyone.
+"""One-off (Shane, 2026-12-02): post "Things You Might've Missed" as Shane via the DPGS Announce webhook, with @everyone (Shane).
 Run by the user timer missed-announce.timer on 2026-12-05 15:00 UK. Writes missed_announce.done so it never posts twice,
 and DMs Shane the link (or the error)."""
 import json
@@ -30,7 +30,7 @@ def main():
     req = urllib.request.Request(f"https://discord.com/api/v10/webhooks/{L.HOOK_ID}/{hook['token']}?wait=true", method="POST",
                                  headers={"Content-Type": "application/json", "User-Agent": "DiscordBot (dpgs, 1)"},
                                  data=json.dumps({"content": text, "username": name, "avatar_url": av,
-                                                  "allowed_mentions": {"parse": []}}).encode())
+                                                  "allowed_mentions": {"parse": ["everyone"]}}).encode())
     msg = json.load(urllib.request.urlopen(req))
     DONE.write_text(msg["id"])
     dm(f"📢 Posted **Things You Might've Missed**: https://discord.com/channels/{L.G}/{L.ANN}/{msg['id']}")

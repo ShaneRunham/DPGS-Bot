@@ -1,0 +1,475 @@
+"""/plate: DPGS number plates (2026-12-02, Shane; designs in platekit/, drafts in plate-draft/).
+
+/plate <text> in #🤖・bot-cmds (or bot-testing) posts your plate publicly with dropdowns: Style, Font, Slogan and, for
+member styles, Condition (Clean / Used / Beat-up). Only the plate's owner can use its dropdowns.
+Rules: letters, numbers and spaces, up to 8; swears/slurs and other members' names refused; every plate text is unique
+(first come); the text can change once a week (the rest any time).
+Who gets what: 11 member styles for everyone; staff (Higher Ups and up) also get the staff styles and the Staff plate in
+their top role's colour; Sunset is Shane's alone, Bandana ShowTime's alone. Staff plates are always Clean.
+Impound: member menu › Apps › Impound plate (staff): 1, 3 or 7 days (or Release); the member can't change their plate
+meanwhile and it shows impounded; it goes back by itself (hourly tick in bot.py).
+A member who leaves frees their plate text. Impounds DM the member and go in the 🛡️ Mod log.
+Who can use /plate: /plateaccess (Shane only) sets off (just Shane) / staff (Higher Ups and up) / everyone; default from
+PLATES in .env. Members without a plate get a blank Temp Tag on their /rider card (blank_plate).
+Plate wall (PLATE_WALL=<channel suffix> in .env; unset = off): one message there showing everyone's plates.
+Rendering runs as a separate program (platekit/render.py), 2-5 s a plate, two at a time. State: plates.json (gitignored); the latest
+image of each plate is kept in plates_cache/ for /rider and the wall.
+"""
+from __future__ import annotations
+
+import asyncio
+import datetime as dt
+import io
+import json
+import logging
+import os
+import re
+import sys
+import time
+import unicodedata
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+import discord
+
+from suggestions import STAFF_FLOOR
+
+HERE = Path(__file__).resolve().parent
+FILE, CACHE = HERE / "plates.json", HERE / "plates_cache"
+CHANNELS = ("bot-cmds", "bot-testing")
+MAX_LEN, WEEK = 8, 7 * 86400
+SHANE = 000000000000000000
+SHOWTIME = 000000000000000000  # Founder; Bandana is his alone (Shane, 2026-12-02)
+UK = ZoneInfo("Europe/London")
+log = logging.getLogger("inspect-bot.plates")
+
+MEMBER_STYLES = [("classic", "Classic Black"), ("navy", "Classic Navy"), ("dontpanic", "Dont Panic"), ("racing", "Racing"),
+                 ("yankton", "Yankton"), ("burgundy", "Burgundy"), ("racinggreen", "Racing Green"), ("blackout", "Blackout"),
+                 ("pink", "DPGS Pink"), ("steel", "Bare Steel"), ("temptag", "Temp Tag")]
+STAFF_STYLES = [("carbon", "Carbon"), ("city", "City Night"), ("storm", "Storm"), ("aurora", "Aurora"),
+                ("oilslick", "Oil Slick"), ("gold", "Gold"), ("blackgold", "Black & Gold"), ("enforcement", "Enforcement")]
+STYLE_INFO = {  # the line under each option in the Style dropdown
+    "classic": "Black plate, gold letters", "navy": "Navy plate, gold letters", "dontpanic": "White plate, red script, navy letters",
+    "racing": "White plate, red and black stripes, checker band", "yankton": "Old enamel plate, red band, Rushmore",
+    "burgundy": "Burgundy plate, cream letters", "racinggreen": "Dark green plate, gold letters",
+    "blackout": "Matte black plate, gloss black letters", "pink": "DPGS pink plate, white letters",
+    "steel": "Raw brushed steel, black letters", "temptag": "Paper temporary plate taped in",
+    "carbon": "Carbon fibre, brushed metal letters", "city": "Night skyline, navy letters", "storm": "Storm clouds and lightning",
+    "aurora": "Northern lights over mountains", "oilslick": "Gunmetal with an oil-slick shimmer", "gold": "Polished gold plate",
+    "blackgold": "Gloss black, gold letters, gold crest", "enforcement": "Police-style blue checker bands",
+    "sunset": "Pink sunset, palms and skyline", "bandana": "Bandana print, red Yankton band, gold",
+}
+ROLE_LABEL = {"founder": "Founder", "owner": "Owner", "coowner": "Co-Owner", "staff": "Staff", "higherups": "Higher Ups"}
+FONTS = [("classic", "Classic"), ("oldenglish", "Old English"), ("slab", "Slab"), ("varsity", "Varsity"), ("western", "Western"),
+         ("hotrod", "Hot Rod"), ("wanted", "Wanted"), ("woodtype", "Woodtype"), ("fatface", "Fatface"), ("comic", "Comic"),
+         ("sport", "Sport")]
+SLOGANS = ["EARN YOUR SPOT", "DONT PANIC", "BIKE LIFE", "RIDE OR DIE", "DPGS FOR LIFE", "NO BRAKES", "FULL SEND"]
+CONDITIONS = [("clean", "Clean"), ("used", "Used"), ("beat", "Beat-up")]
+MEMBER_KEYS = {k for k, _ in MEMBER_STYLES}
+
+# Refused anywhere in the text (after undoing look-alike digits and dropping spaces).
+BLOCKED = ("fuck", "fuk", "shit", "cunt", "bitch", "nigg", "nigr", "fag", "retard", "whore", "slut", "dick", "cock",
+           "pussy", "twat", "wank", "porn", "rape", "nazi", "hitler", "kkk", "paedo", "pedo", "chink", "spic", "kike",
+           "tranny", "coon", "penis", "vagina", "anal", "cum", "jizz", "milf", "sex", "nonce", "paki", "gook", "wetback")
+LOOKALIKE = str.maketrans("013457@$!", "oieastasi")
+# Ordinary words that happen to contain a blocked bit: cut out before checking (GRAPE, ESSEX, COCOON, SCUMBAG…).
+ALLOWED_WORDS = ("grape", "drape", "scrape", "essex", "sussex", "wessex", "middlesex", "canal", "analog", "banal", "spicy",
+                 "spice", "despicable", "cocoon", "raccoon", "tycoon", "peacock", "cockney", "cockpit", "hancock", "scum",
+                 "cucumber", "document", "cumbria", "pakistan", "shitake", "dickens", "sexton", "penistone")
+
+
+def clean_text(raw: str) -> str:
+    """Upper case, single spaces, accents dropped."""
+    s = unicodedata.normalize("NFKD", raw or "").encode("ascii", "ignore").decode()
+    return re.sub(r"\s+", " ", s).strip().upper()
+
+
+def squash(s: str) -> str:
+    return re.sub(r"[^a-z0-9]", "", s.lower().translate(LOOKALIKE))
+
+
+def text_problem(text: str) -> str | None:
+    """Why this plate text isn't allowed, or None."""
+    if not text:
+        return "Type what goes on your plate, e.g. `/plate BLACKI`."
+    if len(text) > MAX_LEN:
+        return f"Plates fit {MAX_LEN} characters at most (yours is {len(text)})."
+    if not re.fullmatch(r"[A-Z0-9 ]+", text):
+        return "Letters, numbers and spaces only."
+    if not text.replace(" ", ""):
+        return "A plate needs at least one letter or number."
+    flat = squash(text)
+    for w in ALLOWED_WORDS:
+        flat = flat.replace(w.replace(" ", ""), "")
+    if any(b in flat for b in BLOCKED):
+        return "That one's not going on a DPGS plate. Pick something else."
+    return None
+
+
+def role_key(member) -> str | None:
+    """The member's highest DPGS staff role as a plate colour key."""
+    best = None
+    for r in getattr(member, "roles", []):
+        n = r.name.lower().strip()
+        key = ("founder" if n.startswith("founder") else "coowner" if n.startswith("co-owner") or n.startswith("co owner")
+               else "owner" if n.startswith("owner") else "staff" if n == "staff" else "higherups" if n.startswith("higher ups")
+               else None)
+        if key and (best is None or r.position > best[1]):
+            best = (key, r.position)
+    return best[0] if best else None
+
+
+ACCESS = ("off", "staff", "everyone")
+
+
+def now_month_year() -> tuple[str, str]:
+    n = dt.datetime.now(UK)
+    return n.strftime("%b").upper(), n.strftime("%y")
+
+
+class Plates:
+    def __init__(self, bot):
+        self.bot = bot
+        self.st = json.loads(FILE.read_text()) if FILE.exists() else {}
+        self.st.setdefault("plates", {}); self.st.setdefault("impound", {})
+        self.gate = asyncio.Semaphore(2)
+        self.busy: set[int] = set()   # people whose plate is being drawn right now
+        CACHE.mkdir(exist_ok=True)
+
+    def save(self):
+        tmp = FILE.with_suffix(".tmp")
+        tmp.write_text(json.dumps(self.st, indent=1))
+        tmp.replace(FILE)
+
+    # --- who gets what ---------------------------------------------------------------------------
+    @staticmethod
+    def is_staff(member) -> bool:
+        floor = discord.utils.get(member.guild.roles, name=STAFF_FLOOR)
+        return member.guild_permissions.administrator or bool(floor and member.top_role >= floor)
+
+    def styles_for(self, member) -> list[tuple[str, str]]:
+        out = list(MEMBER_STYLES)
+        if self.is_staff(member):
+            rk = role_key(member)
+            if rk:
+                out.append((f"role:{rk}", f"{ROLE_LABEL[rk]} (your role)"))
+            out += STAFF_STYLES
+        if member.id == SHANE:
+            out.append(("sunset", "Sunset (yours only)"))
+        if member.id == SHOWTIME:
+            out.append(("bandana", "Bandana (yours only)"))
+        return out
+
+    def rec(self, uid: int) -> dict | None:
+        return self.st["plates"].get(str(uid))
+
+    def impounded(self, uid: int) -> dict | None:
+        i = self.st["impound"].get(str(uid))
+        return i if i and i["until"] > time.time() else None
+
+    def taken_by(self, text: str) -> int | None:
+        for uid, r in self.st["plates"].items():
+            if r["text"] == text:
+                return int(uid)
+        return None
+
+    def name_clash(self, member, text: str) -> bool:
+        """The text is another member's name (display or username)."""
+        t = squash(text)
+        if len(t) < 3:
+            return False
+        for m in member.guild.members:
+            if m.id != member.id and not m.bot and t in (squash(m.display_name), squash(m.name)):
+                return True
+        return False
+
+    def spec(self, member, r: dict) -> dict:
+        month, year = now_month_year()
+        imp = self.impounded(member.id)
+        allowed = {k for k, _ in self.styles_for(member)}
+        style = "impound" if imp else (r["style"] if r["style"] in allowed else "classic")
+        member_style = style in MEMBER_KEYS
+        return {"text": r["text"], "style": style, "font": r.get("font", "classic"), "slogan": r.get("slogan"),
+                "condition": r.get("condition", "clean") if member_style else "clean", "month": month, "year": year}
+
+    # --- rendering ---------------------------------------------------------------------------------
+    async def render(self, member, r: dict) -> discord.File:
+        async with self.gate:
+            proc = await asyncio.create_subprocess_exec(sys.executable, "-m", "platekit.render", cwd=str(HERE),
+                                                        stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE,
+                                                        stderr=asyncio.subprocess.PIPE)
+            png, err = await asyncio.wait_for(proc.communicate(json.dumps(self.spec(member, r)).encode()), 60)
+        if proc.returncode or not png.startswith(b"\x89PNG"):
+            raise RuntimeError(f"plate render failed: {err.decode(errors='replace')[-400:]}")
+        (CACHE / f"{member.id}.png").write_bytes(png)
+        return discord.File(io.BytesIO(png), filename="plate.png")
+
+    def view(self, member, r: dict) -> discord.ui.View | None:
+        if self.impounded(member.id):
+            return None
+        uid, v = member.id, discord.ui.View(timeout=None)
+        styles = self.styles_for(member)
+        if r["style"] not in {k for k, _ in styles}:
+            r["style"] = "classic"
+        def info(k):
+            if k.startswith("role:"):
+                return "🔒 Staff only · your role's colour, gold trim"
+            if k in ("sunset", "bandana"):
+                return "⭐ " + STYLE_INFO[k]
+            return ("🔒 Staff only · " if k not in MEMBER_KEYS else "") + STYLE_INFO[k]
+        v.add_item(discord.ui.Select(custom_id=f"pl:style:{uid}", placeholder="Style", options=[
+            discord.SelectOption(label=lab, value=k, description=info(k)[:100], default=k == r["style"]) for k, lab in styles]))
+        v.add_item(discord.ui.Select(custom_id=f"pl:font:{uid}", placeholder="Font", options=[
+            discord.SelectOption(label=lab, value=k, default=k == r.get("font", "classic")) for k, lab in FONTS]))
+        v.add_item(discord.ui.Select(custom_id=f"pl:slogan:{uid}", placeholder="Slogan", options=[
+            discord.SelectOption(label=s, value=str(i), default=s == (r.get("slogan") or SLOGANS[0]))
+            for i, s in enumerate(SLOGANS)]))
+        if r["style"] in MEMBER_KEYS:
+            v.add_item(discord.ui.Select(custom_id=f"pl:cond:{uid}", placeholder="Condition", options=[
+                discord.SelectOption(label=lab, value=k, default=k == r.get("condition", "clean")) for k, lab in CONDITIONS]))
+        return v
+
+    def caption(self, member) -> str:
+        imp = self.impounded(member.id)
+        if imp:
+            return f"🚨 {member.mention}'s plate is **impounded** until <t:{int(imp['until'])}:f>."
+        return f"🪪 {member.mention}'s plate"
+
+    # --- /plate ------------------------------------------------------------------------------------
+    async def command(self, interaction: discord.Interaction, text: str | None):
+        m, ch = interaction.user, interaction.channel
+        mode = self.access()
+        if m.id != SHANE and (mode == "off" or (mode == "staff" and not self.is_staff(m))):
+            return await interaction.response.send_message("🪪 Plates aren't open yet. Keep an eye on announcements!",
+                                                           ephemeral=True)
+        if not any(getattr(ch, "name", "").endswith(c) for c in CHANNELS) and not self.is_staff(m):
+            where = next((c.mention for c in interaction.guild.text_channels if c.name.endswith("bot-cmds")), "#bot-cmds")
+            return await interaction.response.send_message(f"Plates are made in {where}.", ephemeral=True)
+        r = self.rec(m.id)
+        if text is None:
+            if not r:
+                return await interaction.response.send_message("You haven't got a plate yet. Make one: `/plate BLACKI`.",
+                                                               ephemeral=True)
+        else:
+            t = clean_text(text)
+            why = text_problem(t)
+            if not why and self.name_clash(m, t):
+                why = "That's another member's name. Pick something of your own."
+            owner = self.taken_by(t)
+            if not why and owner and owner != m.id:
+                why = "Someone's already got that plate. Plates are one of a kind, so pick another."
+            if not why and self.impounded(m.id):
+                why = "Your plate's impounded. You can change it once it's released."
+            if not why and r and r["text"] != t and time.time() - r.get("changed", 0) < WEEK:
+                why = f"You can change your plate text once a week. Next change <t:{int(r['changed'] + WEEK)}:R>."
+            if why:
+                return await interaction.response.send_message(why, ephemeral=True)
+            if not r:
+                r = {"text": t, "style": "classic", "font": "classic", "slogan": None, "condition": "clean", "changed": time.time()}
+            elif r["text"] != t:
+                r["text"], r["changed"] = t, time.time()
+            self.st["plates"][str(m.id)] = r
+            self.save()
+        await interaction.response.defer(thinking=True)
+        try:
+            f = await self.render(m, r)
+            await interaction.followup.send(self.caption(m), file=f, view=self.view(m, r),
+                                            allowed_mentions=discord.AllowedMentions.none())
+            log.info("plates: %s -> %s", m, r["text"])
+        except Exception:
+            log.exception("plates: render failed for %s", m)
+            await interaction.followup.send("Couldn't draw your plate just now. Try again in a minute.", ephemeral=True)
+        await self.update_wall(interaction.guild)
+
+    # --- dropdowns and impound -------------------------------------------------------------------------
+    async def handle(self, interaction: discord.Interaction) -> bool:
+        if interaction.type != discord.InteractionType.component:
+            return False
+        cid = (interaction.data or {}).get("custom_id", "")
+        if not cid.startswith("pl:"):
+            return False
+        _, field, uid = cid.split(":")
+        value = ((interaction.data or {}).get("values") or [""])[0]
+        try:
+            if field == "imp":
+                return await self.apply_impound(interaction, int(uid), value) or True
+            if interaction.user.id != int(uid):
+                return await interaction.response.send_message("That's someone else's plate. Make your own with `/plate`.",
+                                                               ephemeral=True) or True
+            m, r = interaction.user, self.rec(int(uid))
+            if m.id in self.busy:
+                return await interaction.response.send_message("Still drawing your last change, give it a second.",
+                                                               ephemeral=True) or True
+            if not r or self.impounded(m.id):
+                return await interaction.response.send_message("You can't change this plate right now.", ephemeral=True) or True
+            if field == "style" and value in {k for k, _ in self.styles_for(m)}:
+                r["style"] = value
+            elif field == "font" and value in {k for k, _ in FONTS}:
+                r["font"] = value
+            elif field == "slogan" and value.isdigit() and int(value) < len(SLOGANS):
+                r["slogan"] = SLOGANS[int(value)]
+            elif field == "cond" and value in {k for k, _ in CONDITIONS}:
+                r["condition"] = value
+            else:
+                return await interaction.response.send_message("That option isn't available to you.", ephemeral=True) or True
+            self.save()
+            await interaction.response.defer()
+            self.busy.add(m.id)
+            try:
+                f = await self.render(m, r)
+            finally:
+                self.busy.discard(m.id)
+            await interaction.edit_original_response(content=self.caption(m), attachments=[f], view=self.view(m, r))
+            await self.update_wall(interaction.guild)
+        except Exception:
+            log.exception("plates: %s failed", cid)
+            if not interaction.response.is_done():
+                await interaction.response.send_message("Something went wrong. Try again in a minute.", ephemeral=True)
+        return True
+
+    async def impound_menu(self, interaction: discord.Interaction, member: discord.Member):
+        """Member menu › Apps › Impound plate (staff)."""
+        if not self.is_staff(interaction.user):
+            return await interaction.response.send_message("Only staff can impound plates.", ephemeral=True)
+        if not self.rec(member.id):
+            return await interaction.response.send_message(f"{member.display_name} hasn't made a plate yet.", ephemeral=True)
+        v = discord.ui.View(timeout=300)
+        opts = [discord.SelectOption(label=f"{d} day{'s' if d > 1 else ''}", value=str(d)) for d in (1, 3, 7)]
+        if self.impounded(member.id):
+            opts.append(discord.SelectOption(label="Release now", value="0"))
+        v.add_item(discord.ui.Select(custom_id=f"pl:imp:{member.id}", placeholder="Impound for…", options=opts))
+        await interaction.response.send_message(f"Impound **{member.display_name}**'s plate?", view=v, ephemeral=True)
+
+    async def apply_impound(self, interaction: discord.Interaction, uid: int, value: str):
+        if not self.is_staff(interaction.user):
+            return await interaction.response.send_message("Only staff can impound plates.", ephemeral=True)
+        member = interaction.guild.get_member(uid)
+        if not member or not self.rec(uid):
+            return await interaction.response.edit_message(content="They've no plate (or left).", view=None)
+        if value == "0":
+            self.st["impound"].pop(str(uid), None)
+            msg = f"✅ Released **{member.display_name}**'s plate."
+        else:
+            until = time.time() + int(value) * 86400
+            self.st["impound"][str(uid)] = {"until": until, "by": interaction.user.id}
+            msg = f"🚨 Impounded **{member.display_name}**'s plate until <t:{int(until)}:f>."
+        self.save()
+        await interaction.response.edit_message(content=msg, view=None)
+        f = await self.render(member, self.rec(uid))   # also refreshes the cached image for /rider and the wall
+        await self.tell_impound(interaction.guild, interaction.user, member, value, f)
+        await self.update_wall(interaction.guild)
+        log.info("plates: %s set impound %s on %s", interaction.user, value, member)
+
+    async def tell_impound(self, g, staff, member, value: str, f: discord.File):
+        """DM the member and note it in the staff Mod log."""
+        released = value == "0"
+        until = self.st["impound"].get(str(member.id), {}).get("until", 0)
+        try:
+            if released:
+                await member.send("✅ Your DPGS plate has been released. You can change it again with `/plate`.")
+            else:
+                await member.send(f"🚨 Your DPGS plate has been **impounded** by staff until <t:{int(until)}:f>. "
+                                  "You can't change it until then.", file=f)
+        except discord.HTTPException:
+            pass  # DMs closed
+        try:
+            import stafflog
+            ch = await stafflog.target(self.bot, g, "mod")
+            if ch:
+                what = "released" if released else f"impounded for {value} day{'s' if value != '1' else ''}"
+                await ch.send(f"🚨 **Plate {what}** · {member.mention} (`{self.rec(member.id)['text']}`) by {staff.mention}",
+                              allowed_mentions=discord.AllowedMentions.none())
+        except Exception:
+            log.exception("plates: couldn't log impound")
+
+    def on_member_left(self, member):
+        """A member who leaves gives up their plate text (and any impound)."""
+        if self.st["plates"].pop(str(member.id), None) is not None:
+            self.st["impound"].pop(str(member.id), None)
+            (CACHE / f"{member.id}.png").unlink(missing_ok=True)
+            self.save()
+            log.info("plates: %s left, plate freed", member)
+
+    async def tick(self, g: discord.Guild):
+        """Hourly: release plates whose impound has run out."""
+        gone = [u for u, i in self.st["impound"].items() if i["until"] <= time.time()]
+        for u in gone:
+            del self.st["impound"][u]
+            m = g.get_member(int(u))
+            if m and self.rec(int(u)):
+                await self.render(m, self.rec(int(u)))
+        if gone:
+            self.save()
+            await self.update_wall(g)
+
+    def access(self) -> str:
+        """off / staff / everyone. Set with /plateaccess; until then from PLATES in .env (on = everyone)."""
+        mode = self.st.get("access") or {"on": "everyone"}.get(os.environ.get("PLATES", "off"), os.environ.get("PLATES", "off"))
+        return mode if mode in ACCESS else "off"
+
+    async def set_access(self, interaction: discord.Interaction, mode: str):
+        if interaction.user.id != SHANE:
+            return await interaction.response.send_message("Only BlackiChan can change that.", ephemeral=True)
+        self.st["access"] = mode
+        self.save()
+        say = {"off": "🔒 Plates are **closed** (only you can use `/plate`).",
+               "staff": "🔓 Plates are open for **staff only** (Higher Ups and up).",
+               "everyone": "🟢 Plates are open for **everyone**."}[mode]
+        await interaction.response.send_message(say, ephemeral=True)
+        log.info("plates: access set to %s", mode)
+
+    async def blank_plate(self) -> bytes | None:
+        """A blank Temp Tag for /rider cards of members with no plate yet (redrawn each month for the expiry year)."""
+        month, year = now_month_year()
+        p = CACHE / f"_blank-{month}{year}.png"
+        if not p.exists():
+            try:
+                async with self.gate:
+                    proc = await asyncio.create_subprocess_exec(sys.executable, "-m", "platekit.render", cwd=str(HERE),
+                                                                stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE,
+                                                                stderr=asyncio.subprocess.PIPE)
+                    spec = {"text": "", "style": "temptag", "condition": "clean", "month": month, "year": year}
+                    png, _ = await asyncio.wait_for(proc.communicate(json.dumps(spec).encode()), 60)
+                if not png.startswith(b"\x89PNG"):
+                    return None
+                p.write_bytes(png)
+            except Exception:
+                log.exception("plates: blank plate failed")
+                return None
+        return p.read_bytes()
+
+    def cached(self, uid: int) -> Path | None:
+        p = CACHE / f"{uid}.png"
+        return p if p.exists() else None
+
+    # --- plate wall (off unless PLATE_WALL is set) -------------------------------------------------------
+    async def update_wall(self, g: discord.Guild | None):
+        name = os.environ.get("PLATE_WALL", "").strip()
+        if not g or not name:
+            return
+        ch = next((c for c in g.text_channels if c.name.endswith(name)), None)
+        if not ch:
+            return
+        from PIL import Image
+        rows = [(int(u), self.cached(int(u))) for u in self.st["plates"] if g.get_member(int(u))]
+        rows = [(u, p) for u, p in rows if p]
+        if not rows:
+            return
+        tw, th, cols, gap = 400, 215, 4, 16
+        n = len(rows); h = ((n + cols - 1) // cols) * (th + gap) + gap
+        sheet = Image.new("RGB", (cols * (tw + gap) + gap, h), (22, 20, 28))
+        for i, (_, p) in enumerate(rows):
+            im = Image.open(p); im.thumbnail((tw, th))
+            sheet.paste(im, (gap + (i % cols) * (tw + gap), gap + (i // cols) * (th + gap)), im if im.mode == "RGBA" else None)
+        buf = io.BytesIO(); sheet.save(buf, "PNG", optimize=True); buf.seek(0)
+        f = discord.File(buf, filename="plate-wall.png")
+        text = f"🪪 **DPGS plates** · {n} so far · make yours with `/plate`"
+        try:
+            if self.st.get("wall"):
+                await ch.get_partial_message(self.st["wall"]).edit(content=text, attachments=[f])
+                return
+        except discord.HTTPException:
+            pass
+        msg = await ch.send(text, file=f)
+        self.st["wall"] = msg.id
+        self.save()

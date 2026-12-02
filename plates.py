@@ -9,6 +9,7 @@ their top role's colour; Sunset is Shane's alone, Bandana ShowTime's alone. Staf
 Impound: member menu › Apps › Impound plate (staff): 1, 3 or 7 days (or Release); the member can't change their plate
 meanwhile and it shows impounded; it goes back by itself (hourly tick in bot.py).
 A member who leaves frees their plate text. Impounds DM the member and go in the 🛡️ Mod log.
+Off until launch: PLATES=on in .env opens /plate to everyone; until then only Shane can use it (testing).
 Plate wall (PLATE_WALL=<channel suffix> in .env; unset = off): one message there showing everyone's plates.
 Rendering runs as a separate program (platekit/render.py), 2-5 s a plate, two at a time. State: plates.json (gitignored); the latest
 image of each plate is kept in plates_cache/ for /rider and the wall.
@@ -115,6 +116,11 @@ def role_key(member) -> str | None:
         if key and (best is None or r.position > best[1]):
             best = (key, r.position)
     return best[0] if best else None
+
+
+def opened() -> bool:
+    """Read when used: bot.py loads .env after importing this module."""
+    return os.environ.get("PLATES", "off") == "on"
 
 
 def now_month_year() -> tuple[str, str]:
@@ -233,6 +239,9 @@ class Plates:
     # --- /plate ------------------------------------------------------------------------------------
     async def command(self, interaction: discord.Interaction, text: str | None):
         m, ch = interaction.user, interaction.channel
+        if not opened() and m.id != SHANE:
+            return await interaction.response.send_message("🪪 Plates aren't open yet. Keep an eye on announcements!",
+                                                           ephemeral=True)
         if not any(getattr(ch, "name", "").endswith(c) for c in CHANNELS) and not self.is_staff(m):
             where = next((c.mention for c in interaction.guild.text_channels if c.name.endswith("bot-cmds")), "#bot-cmds")
             return await interaction.response.send_message(f"Plates are made in {where}.", ephemeral=True)

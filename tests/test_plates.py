@@ -104,6 +104,18 @@ class Ownership(unittest.TestCase):
         self.assertEqual(b.st["impound"], {})
 
 
+class Launch(unittest.TestCase):
+    def test_closed_until_plates_on(self):
+        import asyncio, os
+        b = box(); said = []
+        async def send(msg, **k): said.append(msg)
+        it = NS(user=member(5), channel=NS(name="bot-cmds"), response=NS(send_message=send))
+        os.environ["PLATES"] = "off"
+        asyncio.run(b.command(it, "TEST"))
+        self.assertIn("aren't open", said[0])
+        self.assertEqual(b.st["plates"], {})
+
+
 class Leaving(unittest.TestCase):
     def test_leaver_frees_text(self):
         b = box(); b.st["plates"]["7"] = {"text": "JAY", "style": "classic"}; b.st["impound"]["7"] = {"until": time.time() + 99}

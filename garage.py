@@ -131,7 +131,8 @@ class Garage:
         if member.id == interaction.user.id:
             v = discord.ui.View()
             v.add_item(discord.ui.Button(label="Share", emoji="📣", custom_id=f"rp:share:{member.id}"))
-        await interaction.followup.send(file=discord.File(io.BytesIO(png), "rider.png"), view=v, ephemeral=True)
+        kw = {"view": v} if v else {}   # no Share button on someone else's card (None isn't allowed)
+        await interaction.followup.send(file=discord.File(io.BytesIO(png), "rider.png"), ephemeral=True, **kw)
 
     async def handle(self, interaction: discord.Interaction) -> bool:
         cid = (interaction.data or {}).get("custom_id", "") if interaction.type == discord.InteractionType.component else ""

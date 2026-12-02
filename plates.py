@@ -8,6 +8,7 @@ Who gets what: 11 member styles for everyone; staff (Higher Ups and up) also get
 their top role's colour; Sunset is Shane's alone, Bandana the server owner's alone. Staff plates are always Clean.
 Impound: member menu › Apps › Impound plate (staff): 1, 3 or 7 days (or Release); the member can't change their plate
 meanwhile and it shows impounded; it goes back by itself (hourly tick in bot.py).
+A member who leaves frees their plate text. Impounds DM the member and go in the 🛡️ Mod log.
 Plate wall (PLATE_WALL=<channel suffix> in .env; unset = off): one message there showing everyone's plates.
 Rendering runs as a separate program (platekit/render.py), 2-5 s a plate, two at a time. State: plates.json (gitignored); the latest
 image of each plate is kept in plates_cache/ for /rider and the wall.
@@ -68,6 +69,10 @@ BLOCKED = ("fuck", "fuk", "shit", "cunt", "bitch", "nigg", "nigr", "fag", "retar
            "pussy", "twat", "wank", "porn", "rape", "nazi", "hitler", "kkk", "paedo", "pedo", "chink", "spic", "kike",
            "tranny", "coon", "penis", "vagina", "anal", "cum", "jizz", "milf", "sex", "nonce", "paki", "gook", "wetback")
 LOOKALIKE = str.maketrans("013457@$!", "oieastasi")
+# Ordinary words that happen to contain a blocked bit: cut out before checking (GRAPE, ESSEX, COCOON, SCUMBAG…).
+ALLOWED_WORDS = ("grape", "drape", "scrape", "essex", "sussex", "wessex", "middlesex", "canal", "analog", "banal", "spicy",
+                 "spice", "despicable", "cocoon", "raccoon", "tycoon", "peacock", "cockney", "cockpit", "hancock", "scum",
+                 "cucumber", "document", "cumbria", "pakistan", "shitake", "dickens", "sexton", "penistone")
 
 
 def clean_text(raw: str) -> str:
@@ -91,6 +96,8 @@ def text_problem(text: str) -> str | None:
     if not text.replace(" ", ""):
         return "A plate needs at least one letter or number."
     flat = squash(text)
+    for w in ALLOWED_WORDS:
+        flat = flat.replace(w.replace(" ", ""), "")
     if any(b in flat for b in BLOCKED):
         return "That one's not going on a DPGS plate. Pick something else."
     return None
@@ -120,6 +127,7 @@ class Plates:
         self.st = json.loads(FILE.read_text()) if FILE.exists() else {}
         self.st.setdefault("plates", {}); self.st.setdefault("impound", {})
         self.gate = asyncio.Semaphore(2)
+        self.busy: set[int] = set()   # people whose plate is being drawn right now
         CACHE.mkdir(exist_ok=True)
 
     def save(self):
@@ -279,6 +287,9 @@ class Plates:
                 return await interaction.response.send_message("That's someone else's plate. Make your own with `/plate`.",
                                                                ephemeral=True) or True
             m, r = interaction.user, self.rec(int(uid))
+            if m.id in self.busy:
+                return await interaction.response.send_message("Still drawing your last change, give it a second.",
+                                                               ephemeral=True) or True
             if not r or self.impounded(m.id):
                 return await interaction.response.send_message("You can't change this plate right now.", ephemeral=True) or True
             if field == "style" and value in {k for k, _ in self.styles_for(m)}:
@@ -293,7 +304,11 @@ class Plates:
                 return await interaction.response.send_message("That option isn't available to you.", ephemeral=True) or True
             self.save()
             await interaction.response.defer()
-            f = await self.render(m, r)
+            self.busy.add(m.id)
+            try:
+                f = await self.render(m, r)
+            finally:
+                self.busy.discard(m.id)
             await interaction.edit_original_response(content=self.caption(m), attachments=[f], view=self.view(m, r))
             await self.update_wall(interaction.guild)
         except Exception:
@@ -330,9 +345,40 @@ class Plates:
             msg = f"🚨 Impounded **{member.display_name}**'s plate until <t:{int(until)}:f>."
         self.save()
         await interaction.response.edit_message(content=msg, view=None)
-        await self.render(member, self.rec(uid))   # refresh the cached image for /rider and the wall
+        f = await self.render(member, self.rec(uid))   # also refreshes the cached image for /rider and the wall
+        await self.tell_impound(interaction.guild, interaction.user, member, value, f)
         await self.update_wall(interaction.guild)
         log.info("plates: %s set impound %s on %s", interaction.user, value, member)
+
+    async def tell_impound(self, g, staff, member, value: str, f: discord.File):
+        """DM the member and note it in the staff Mod log."""
+        released = value == "0"
+        until = self.st["impound"].get(str(member.id), {}).get("until", 0)
+        try:
+            if released:
+                await member.send("✅ Your DPGS plate has been released. You can change it again with `/plate`.")
+            else:
+                await member.send(f"🚨 Your DPGS plate has been **impounded** by staff until <t:{int(until)}:f>. "
+                                  "You can't change it until then.", file=f)
+        except discord.HTTPException:
+            pass  # DMs closed
+        try:
+            import stafflog
+            ch = await stafflog.target(self.bot, g, "mod")
+            if ch:
+                what = "released" if released else f"impounded for {value} day{'s' if value != '1' else ''}"
+                await ch.send(f"🚨 **Plate {what}** · {member.mention} (`{self.rec(member.id)['text']}`) by {staff.mention}",
+                              allowed_mentions=discord.AllowedMentions.none())
+        except Exception:
+            log.exception("plates: couldn't log impound")
+
+    def on_member_left(self, member):
+        """A member who leaves gives up their plate text (and any impound)."""
+        if self.st["plates"].pop(str(member.id), None) is not None:
+            self.st["impound"].pop(str(member.id), None)
+            (CACHE / f"{member.id}.png").unlink(missing_ok=True)
+            self.save()
+            log.info("plates: %s left, plate freed", member)
 
     async def tick(self, g: discord.Guild):
         """Hourly: release plates whose impound has run out."""

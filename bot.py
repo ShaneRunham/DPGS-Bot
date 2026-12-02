@@ -160,6 +160,7 @@ class InspectBot(discord.Client):
             if not member.bot:
                 await self.welcome.left(member)  # REVOKED licence in arrivals
                 await self.trades.on_member_left(member)
+                self.plates.on_member_left(member)
 
     # --- activity -------------------------------------------------------------
     def saw(self, member):

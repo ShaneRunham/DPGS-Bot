@@ -30,6 +30,7 @@ def box():
     b = pm.Plates.__new__(pm.Plates)
     b.st = {"plates": {}, "impound": {}}
     b.save = lambda: None
+    b.busy = set()
     return b
 
 
@@ -46,6 +47,10 @@ class Text(unittest.TestCase):
         for bad in ("SH1T", "FUCK", "N1GG4", "D I C K"):
             self.assertIsNotNone(pm.text_problem(pm.clean_text(bad)), bad)
         self.assertIsNone(pm.text_problem("SHOWTIME"))
+        for ok in ("GRAPE", "ESSEX", "CANAL", "SPICY", "COCOON", "RACCOON", "PEACOCK", "SCUMBAG"):
+            self.assertIsNone(pm.text_problem(ok), ok)
+        self.assertIsNotNone(pm.text_problem("SEXY"))
+        self.assertIsNotNone(pm.text_problem("GRAPECUM"))
 
 
 class Access(unittest.TestCase):
@@ -96,6 +101,13 @@ class Ownership(unittest.TestCase):
         self.assertFalse(b.impounded(5))
         asyncio.run(b.tick(NS(get_member=lambda u: None)))
         self.assertEqual(b.st["impound"], {})
+
+
+class Leaving(unittest.TestCase):
+    def test_leaver_frees_text(self):
+        b = box(); b.st["plates"]["7"] = {"text": "JAY", "style": "classic"}; b.st["impound"]["7"] = {"until": time.time() + 99}
+        b.on_member_left(NS(id=7))
+        self.assertIsNone(b.taken_by("JAY")); self.assertEqual(b.st["impound"], {})
 
 
 class Render(unittest.TestCase):

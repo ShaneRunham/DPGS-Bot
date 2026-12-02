@@ -1,0 +1,48 @@
+"""Plate renderer entry point (2026-12-02). Runs in a worker process (plates.py), so the bot never blocks and each render
+gets its own OPTS. render(spec) -> PNG bytes. spec: text, style, font, slogan, condition, month, year."""
+from __future__ import annotations
+
+import functools
+import io
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import real  # noqa: E402
+import real3, real4, real5, real6, real7, real8, real9  # noqa: E402,E401
+
+# style key -> drawing function. Staff role plates are "role:<key>".
+STYLES = {
+    "classic": lambda t: real.us_classic(t),
+    "navy": lambda t: real.us_classic(t, plate=(22, 36, 84), ink=(246, 200, 60)),
+    "dontpanic": real.us_modern, "racing": real3.racing, "yankton": real7.heartland,
+    "burgundy": real5.burgundy, "racinggreen": real5.racing_green, "blackout": real5.blackout,
+    "pink": real5.pink, "steel": real5.steel, "temptag": real5.temp_tag,
+    "carbon": real3.carbon, "city": real4.city, "storm": real6.storm, "aurora": real6.aurora,
+    "oilslick": real8.holo, "gold": real5.gold, "blackgold": real5.black_gold, "enforcement": real5.enforcement,
+    "impound": real4.impound, "sunset": real.us_sunset, "bandana": real9.bandana,
+}
+
+# the bandana print never changes, so draw it once per worker
+real9.field2 = functools.lru_cache(maxsize=1)(real9.field2)
+
+
+def render(spec: dict, width: int = 1200) -> bytes:
+    real.OPTS.update(font=spec.get("font", "classic"), condition=spec.get("condition", "clean"),
+                     slogan=spec.get("slogan"), month=spec.get("month", "DEC"), year=spec.get("year", "26"))
+    style, text = spec["style"], spec["text"]
+    if style.startswith("role:"):
+        im = real4.staff(text, style[5:])
+    else:
+        im = STYLES[style](text)
+    im = im.resize((width, int(im.height * width / im.width)), real.Image.LANCZOS)
+    buf = io.BytesIO()
+    im.save(buf, "PNG", optimize=True)
+    return buf.getvalue()
+
+
+def warm() -> bool:
+    """Load fonts and modules in a fresh worker so the first real render is quick."""
+    render({"text": "DPGS", "style": "classic"}, width=200)
+    return True

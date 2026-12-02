@@ -1,0 +1,113 @@
+"""Offline tests for plates.py (and a few real renders through platekit)."""
+import sys
+import time
+import unittest
+from pathlib import Path
+from types import SimpleNamespace as NS
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import plates as pm  # noqa: E402
+
+
+def role(name, pos):
+    return NS(name=name, position=pos)
+
+
+class FakeGuild:
+    def __init__(self, owner_id=1, members=()):
+        self.owner_id, self.members = owner_id, list(members)
+        self.roles = []  # no staff floor role: staff = the administrator flag
+
+
+def member(uid, name="rider", roles=(), staff=False, guild=None):
+    g = guild or FakeGuild()
+    m = NS(id=uid, display_name=name, name=name.lower(), bot=False, roles=list(roles), guild=g,
+           guild_permissions=NS(administrator=staff), top_role=role("x", 0))
+    return m
+
+
+def box():
+    b = pm.Plates.__new__(pm.Plates)
+    b.st = {"plates": {}, "impound": {}}
+    b.save = lambda: None
+    b.pool = None
+    return b
+
+
+class Text(unittest.TestCase):
+    def test_clean_and_rules(self):
+        self.assertEqual(pm.clean_text("  blacki  69 "), "BLACKI 69")
+        self.assertEqual(pm.clean_text("José"), "JOSE")
+        self.assertIsNone(pm.text_problem("BLACKI"))
+        self.assertIn("8", pm.text_problem("TOOLONGNAME"))
+        self.assertIn("Letters", pm.text_problem("HI!"))
+        self.assertIsNotNone(pm.text_problem(""))
+
+    def test_filter_catches_lookalikes(self):
+        for bad in ("SH1T", "FUCK", "N1GG4", "D I C K"):
+            self.assertIsNotNone(pm.text_problem(pm.clean_text(bad)), bad)
+        self.assertIsNone(pm.text_problem("SHOWTIME"))
+
+
+class Access(unittest.TestCase):
+    def test_role_key_picks_highest(self):
+        m = member(5, roles=[role("Staff", 3), role("Owner 🌐", 9), role("Co-Owner", 8)])
+        self.assertEqual(pm.role_key(m), "owner")
+        self.assertEqual(pm.role_key(member(6, roles=[role("Co-Owner", 8)])), "coowner")
+        self.assertIsNone(pm.role_key(member(7, roles=[role("Certi Rider", 2)])))
+
+    def test_styles_by_person(self):
+        b = box()
+        plain = [k for k, _ in b.styles_for(member(9))]
+        self.assertEqual(len(plain), 11)
+        self.assertNotIn("carbon", plain)
+        staff = [k for k, _ in b.styles_for(member(9, roles=[role("Staff", 3)], staff=True))]
+        self.assertIn("carbon", staff); self.assertIn("role:staff", staff); self.assertNotIn("sunset", staff)
+        self.assertIn("sunset", [k for k, _ in b.styles_for(member(pm.SHANE, staff=True))])
+        self.assertIn("bandana", [k for k, _ in b.styles_for(member(1, guild=FakeGuild(owner_id=1)))])
+        self.assertNotIn("impound", staff)
+
+    def test_spec_condition_only_for_member_styles(self):
+        b = box(); m = member(9, roles=[role("Staff", 3)], staff=True)
+        r = {"text": "BLACKI", "style": "carbon", "condition": "beat"}
+        self.assertEqual(b.spec(m, r)["condition"], "clean")
+        r["style"] = "classic"
+        self.assertEqual(b.spec(m, r)["condition"], "beat")
+
+    def test_lost_staff_falls_back(self):
+        b = box()
+        self.assertEqual(b.spec(member(9), {"text": "A", "style": "gold"})["style"], "classic")
+
+
+class Ownership(unittest.TestCase):
+    def test_unique_and_name_clash(self):
+        b = box(); b.st["plates"]["2"] = {"text": "BLACKI", "style": "classic"}
+        self.assertEqual(b.taken_by("BLACKI"), 2)
+        self.assertIsNone(b.taken_by("JAY"))
+        g = FakeGuild(members=[member(3, "Riptide")])
+        self.assertTrue(b.name_clash(member(4, "me", guild=g), "RIPTIDE"))
+        self.assertFalse(b.name_clash(member(3, "Riptide", guild=g), "RIPTIDE"))
+
+    def test_impound_and_expiry(self):
+        import asyncio
+        b = box(); b.st["impound"]["5"] = {"until": time.time() + 60, "by": 1}
+        self.assertTrue(b.impounded(5))
+        self.assertEqual(b.spec(member(5), {"text": "A", "style": "classic"})["style"], "impound")
+        b.st["impound"]["5"]["until"] = time.time() - 1
+        self.assertFalse(b.impounded(5))
+        asyncio.run(b.tick(NS(get_member=lambda u: None)))
+        self.assertEqual(b.st["impound"], {})
+
+
+class Render(unittest.TestCase):
+    def test_real_renders(self):
+        from platekit import render
+        for spec in ({"text": "SHOWTIME", "style": "classic", "condition": "beat", "font": "western", "slogan": "RIDE OR DIE"},
+                     {"text": "JAY", "style": "yankton", "condition": "used", "font": "oldenglish"},
+                     {"text": "BOSS", "style": "role:owner"}):
+            png = render.render(spec, width=400)
+            self.assertTrue(png.startswith(b"\x89PNG"), spec["style"])
+
+
+if __name__ == "__main__":
+    unittest.main()

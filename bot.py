@@ -17,6 +17,7 @@ Two things it does besides reporting (2026-11-26):
 - Staff log: #staff-log with a thread per log (stafflog.py); mod log of deletes, edits, nicknames, kicks,
   bans and leaves (modlog.py, 2026-11-30).
 - Weekly summary: Sundays 18:55 a DM to Shane with the week's numbers (summary.py, SUMMARY=on).
+- Plates: /plate number plates with style/font/slogan/condition, staff impound (plates.py, platekit/, 2026-12-02).
 - Rides: Who's riding? ride calls, ride recaps; garage and /rider profile (rides.py, garage.py, 2026-12-01).
 - Spam trap: non-staff posting in #trap are softbanned (messages wiped), logged (trap.py, 2026-11-30, TRAP=on).
 - Media: #media is photos/videos/clip links only, each post gets a thread, chat is removed, replies are moved
@@ -57,6 +58,7 @@ import modlog
 import summary
 import rides
 import garage
+import plates
 import welcome
 
 load_dotenv()
@@ -102,6 +104,7 @@ class InspectBot(discord.Client):
         self.summary = summary.Summary(self)
         self.rides = rides.Rides(self)
         self.garage = garage.Garage(self)
+        self.plates = plates.Plates(self)
         self.trap = trap.Trap(self, lambda g: next((c for c in g.text_channels if REPORT_CHANNEL in c.name), None))
         self.checkins = checkin.Checkins(self)
         self.announce = announce.Announce(self)
@@ -136,7 +139,7 @@ class InspectBot(discord.Client):
 
     async def on_interaction(self, interaction: discord.Interaction):
         for box in (self.suggestions, self.strikes, self.trades, self.checkins, self.announce, self.selfroles,
-                    self.giveaways, self.levels, self.rides, self.garage):  # buttons and forms of each feature
+                    self.giveaways, self.levels, self.rides, self.garage, self.plates):  # buttons and forms of each feature
             if await box.handle(interaction):
                 return  # commands go to the tree
 
@@ -462,6 +465,7 @@ async def suggestion_tick():
             await bot.trades.tick(g)
             await bot.checkins.tick(g)
             await bot.media.tick(g)
+            await bot.plates.tick(g)
         except Exception:
             log.exception("suggestions tick failed")
 
@@ -514,6 +518,21 @@ async def garage_find_ac(interaction: discord.Interaction, current: str):
 
 
 bot.tree.add_command(garage_cmd)
+
+
+@bot.tree.command(name="plate", description="Make your DPGS number plate, or show the one you've got")
+@app_commands.guild_only()
+@app_commands.describe(text="What goes on it: up to 8 letters, numbers and spaces")
+async def plate_cmd(interaction: discord.Interaction, text: str | None = None):
+    """Number plates (plates.py)."""
+    await bot.plates.command(interaction, text)
+
+
+@bot.tree.context_menu(name="Impound plate")
+@app_commands.guild_only()
+async def impound_plate(interaction: discord.Interaction, member: discord.Member):
+    """Member menu > Apps > Impound plate (plates.py). Staff only."""
+    await bot.plates.impound_menu(interaction, member)
 
 
 @bot.tree.command(name="rider", description="A rider's DPGS profile card (only you see it)")

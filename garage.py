@@ -117,7 +117,7 @@ class Garage:
         since = member.joined_at.strftime("%b %Y").upper() if member.joined_at else "?"
         pl = getattr(bot, "plates", None)
         path = pl.cached(member.id) if pl else None             # their latest /plate image (plates.py)
-        plate = path.read_bytes() if path else None
+        plate = path.read_bytes() if path else (await pl.blank_plate() if pl else None)   # none yet: blank Temp Tag
         return rider_card(avatar, lvmod.plain(member.display_name),
                           [("LEVEL", str(level), PINK), ("TRADER", trader, AMBER), ("TRADES", str(trades), INK),
                            ("RIDES", str(rides), GREEN), ("SERVER RANK", f"#{rank}", INK), ("BATTLES", "SOON", DIM)],

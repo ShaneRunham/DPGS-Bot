@@ -114,6 +114,10 @@ class Launch(unittest.TestCase):
         asyncio.run(b.command(it, "TEST"))
         self.assertIn("aren't open", said[0])
         self.assertEqual(b.st["plates"], {})
+        b.st["access"] = "staff"                      # staff-only stage: a member is still turned away
+        asyncio.run(b.command(it, "TEST"))
+        self.assertIn("aren't open", said[1])
+        self.assertEqual(b.access(), "staff")
 
 
 class Leaving(unittest.TestCase):

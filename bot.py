@@ -529,6 +529,16 @@ async def plate_cmd(interaction: discord.Interaction, text: str | None = None):
     await bot.plates.command(interaction, text)
 
 
+@bot.tree.command(name="plateaccess", description="Who can use /plate (BlackiChan only)")
+@app_commands.guild_only()
+@app_commands.choices(mode=[app_commands.Choice(name="Closed (just me)", value="off"),
+                            app_commands.Choice(name="Staff only", value="staff"),
+                            app_commands.Choice(name="Everyone", value="everyone")])
+async def plateaccess_cmd(interaction: discord.Interaction, mode: app_commands.Choice[str]):
+    """Open /plate in stages (plates.py)."""
+    await bot.plates.set_access(interaction, mode.value)
+
+
 @bot.tree.context_menu(name="Impound plate")
 @app_commands.guild_only()
 async def impound_plate(interaction: discord.Interaction, member: discord.Member):

@@ -9,7 +9,8 @@ their top role's colour; Sunset is Shane's alone, Bandana ShowTime's alone. Staf
 Impound: member menu › Apps › Impound plate (staff): 1, 3 or 7 days (or Release); the member can't change their plate
 meanwhile and it shows impounded; it goes back by itself (hourly tick in bot.py).
 A member who leaves frees their plate text. Impounds DM the member and go in the 🛡️ Mod log.
-Off until launch: PLATES=on in .env opens /plate to everyone; until then only Shane can use it (testing).
+Who can use /plate: /plateaccess (Shane only) sets off (just Shane) / staff (Higher Ups and up) / everyone; default from
+PLATES in .env. Members without a plate get a blank Temp Tag on their /rider card (blank_plate).
 Plate wall (PLATE_WALL=<channel suffix> in .env; unset = off): one message there showing everyone's plates.
 Rendering runs as a separate program (platekit/render.py), 2-5 s a plate, two at a time. State: plates.json (gitignored); the latest
 image of each plate is kept in plates_cache/ for /rider and the wall.
@@ -118,9 +119,7 @@ def role_key(member) -> str | None:
     return best[0] if best else None
 
 
-def opened() -> bool:
-    """Read when used: bot.py loads .env after importing this module."""
-    return os.environ.get("PLATES", "off") == "on"
+ACCESS = ("off", "staff", "everyone")
 
 
 def now_month_year() -> tuple[str, str]:
@@ -239,7 +238,8 @@ class Plates:
     # --- /plate ------------------------------------------------------------------------------------
     async def command(self, interaction: discord.Interaction, text: str | None):
         m, ch = interaction.user, interaction.channel
-        if not opened() and m.id != SHANE:
+        mode = self.access()
+        if m.id != SHANE and (mode == "off" or (mode == "staff" and not self.is_staff(m))):
             return await interaction.response.send_message("🪪 Plates aren't open yet. Keep an eye on announcements!",
                                                            ephemeral=True)
         if not any(getattr(ch, "name", "").endswith(c) for c in CHANNELS) and not self.is_staff(m):
@@ -401,6 +401,42 @@ class Plates:
         if gone:
             self.save()
             await self.update_wall(g)
+
+    def access(self) -> str:
+        """off / staff / everyone. Set with /plateaccess; until then from PLATES in .env (on = everyone)."""
+        mode = self.st.get("access") or {"on": "everyone"}.get(os.environ.get("PLATES", "off"), os.environ.get("PLATES", "off"))
+        return mode if mode in ACCESS else "off"
+
+    async def set_access(self, interaction: discord.Interaction, mode: str):
+        if interaction.user.id != SHANE:
+            return await interaction.response.send_message("Only BlackiChan can change that.", ephemeral=True)
+        self.st["access"] = mode
+        self.save()
+        say = {"off": "🔒 Plates are **closed** (only you can use `/plate`).",
+               "staff": "🔓 Plates are open for **staff only** (Higher Ups and up).",
+               "everyone": "🟢 Plates are open for **everyone**."}[mode]
+        await interaction.response.send_message(say, ephemeral=True)
+        log.info("plates: access set to %s", mode)
+
+    async def blank_plate(self) -> bytes | None:
+        """A blank Temp Tag for /rider cards of members with no plate yet (redrawn each month for the expiry year)."""
+        month, year = now_month_year()
+        p = CACHE / f"_blank-{month}{year}.png"
+        if not p.exists():
+            try:
+                async with self.gate:
+                    proc = await asyncio.create_subprocess_exec(sys.executable, "-m", "platekit.render", cwd=str(HERE),
+                                                                stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE,
+                                                                stderr=asyncio.subprocess.PIPE)
+                    spec = {"text": "", "style": "temptag", "condition": "clean", "month": month, "year": year}
+                    png, _ = await asyncio.wait_for(proc.communicate(json.dumps(spec).encode()), 60)
+                if not png.startswith(b"\x89PNG"):
+                    return None
+                p.write_bytes(png)
+            except Exception:
+                log.exception("plates: blank plate failed")
+                return None
+        return p.read_bytes()
 
     def cached(self, uid: int) -> Path | None:
         p = CACHE / f"{uid}.png"

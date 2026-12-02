@@ -362,7 +362,11 @@ class Plates:
                 f = await self.render(m, r)
             finally:
                 self.busy.discard(m.id)
-            await interaction.edit_original_response(content=self.caption(m), attachments=[f], view=self.view(m, r))
+            try:
+                await interaction.edit_original_response(content=self.caption(m), attachments=[f], view=self.view(m, r))
+            except discord.NotFound:  # the plate message was deleted while it was drawing: post it fresh
+                await interaction.followup.send(self.caption(m), file=await self.render(m, r), view=self.view(m, r),
+                                                allowed_mentions=discord.AllowedMentions.none())
             await self.update_wall(interaction.guild)
         except Exception:
             log.exception("plates: %s failed", cid)

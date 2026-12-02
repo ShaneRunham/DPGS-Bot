@@ -68,7 +68,8 @@ class Access(unittest.TestCase):
         staff = [k for k, _ in b.styles_for(member(9, roles=[role("Staff", 3)], staff=True))]
         self.assertIn("carbon", staff); self.assertIn("role:staff", staff); self.assertNotIn("sunset", staff)
         self.assertIn("sunset", [k for k, _ in b.styles_for(member(pm.SHANE, staff=True))])
-        self.assertIn("bandana", [k for k, _ in b.styles_for(member(1, guild=FakeGuild(owner_id=1)))])
+        self.assertIn("bandana", [k for k, _ in b.styles_for(member(pm.SHOWTIME))])
+        self.assertNotIn("bandana", [k for k, _ in b.styles_for(member(1, guild=FakeGuild(owner_id=1)))])
         self.assertNotIn("impound", staff)
 
     def test_spec_condition_only_for_member_styles(self):

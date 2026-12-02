@@ -5,7 +5,7 @@ member styles, Condition (Clean / Used / Beat-up). Only the plate's owner can us
 Rules: letters, numbers and spaces, up to 8; swears/slurs and other members' names refused; every plate text is unique
 (first come); the text can change once a week (the rest any time).
 Who gets what: 11 member styles for everyone; staff (Higher Ups and up) also get the staff styles and the Staff plate in
-their top role's colour; Sunset is Shane's alone, Bandana the server owner's alone. Staff plates are always Clean.
+their top role's colour; Sunset is Shane's alone, Bandana ShowTime's alone. Staff plates are always Clean.
 Impound: member menu › Apps › Impound plate (staff): 1, 3 or 7 days (or Release); the member can't change their plate
 meanwhile and it shows impounded; it goes back by itself (hourly tick in bot.py).
 A member who leaves frees their plate text. Impounds DM the member and go in the 🛡️ Mod log.
@@ -37,6 +37,7 @@ FILE, CACHE = HERE / "plates.json", HERE / "plates_cache"
 CHANNELS = ("bot-cmds", "bot-testing")
 MAX_LEN, WEEK = 8, 7 * 86400
 SHANE = 000000000000000000
+SHOWTIME = 000000000000000000  # Founder; Bandana is his alone (Shane, 2026-12-02)
 UK = ZoneInfo("Europe/London")
 log = logging.getLogger("inspect-bot.plates")
 
@@ -150,7 +151,7 @@ class Plates:
             out += STAFF_STYLES
         if member.id == SHANE:
             out.append(("sunset", "Sunset (yours only)"))
-        if member.id == member.guild.owner_id:
+        if member.id == SHOWTIME:
             out.append(("bandana", "Bandana (yours only)"))
         return out
 

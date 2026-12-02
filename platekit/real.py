@@ -26,7 +26,26 @@ def ink_name(base, main, default):
     lum = (0.3 * col[0] + 0.59 * col[1] + 0.11 * col[2]) / 255
     edge = (16, 16, 20) if lum > 0.45 else (246, 246, 244)
     base = paint(base, main.filter(ImageFilter.MaxFilter(15)), edge)
-    return paint(base, main, col)   # set per render: slogan text, "clean" | "used" | "beat"
+    if key == "gold":
+        return paint_gold(base, main)
+    return paint(base, main, col)
+
+
+def paint_gold(base, main):
+    """Polished gold leaf (Shane picked option A, 2026-12-02): a reflection down each letter - bright top, a dark
+    band with a sharp shine line in the middle, warm lower half - so it reads as metal, not flat yellow."""
+    bb = main.getbbox()
+    if not bb:
+        return base
+    y = np.clip((np.arange(H, dtype=np.float32)[:, None] - bb[1]) / max(1, bb[3] - bb[1]), 0, 1)
+    stops = [(0.0, (255, 236, 160)), (0.28, (236, 186, 72)), (0.48, (150, 96, 22)), (0.54, (255, 222, 130)),
+             (0.8, (204, 146, 46)), (1.0, (122, 78, 18))]
+    col = np.zeros((H, 1, 3), np.float32)
+    for (p0, c0), (p1, c1) in zip(stops, stops[1:]):
+        f = np.clip((y - p0) / (p1 - p0), 0, 1)[..., None]; sel = ((y >= p0) & (y <= p1))[..., None]
+        col = np.where(sel, np.array(c0, np.float32) + (np.array(c1, np.float32) - np.array(c0, np.float32)) * f, col)
+    gold = Image.fromarray(np.broadcast_to(col, (H, W, 3)).astype(np.uint8))
+    return Image.composite(gold, base, main)   # set per render: slogan text, "clean" | "used" | "beat"
 
 
 FONTS = {  # key: (file, variable axes, letter spacing, case: "upper" or "mixed")

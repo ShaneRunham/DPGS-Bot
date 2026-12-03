@@ -13,6 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import real  # noqa: E402
 import real3, real4, real5, real6, real7, real8, real9, real10, sunset2  # noqa: E402,E401
+import real11, real12, real14  # noqa: E402,E401  (UK, bike, trade, Christmas jumper: 2026-12-05)
 
 # style key -> drawing function. Staff role plates are "role:<key>".
 STYLES = {
@@ -26,6 +27,8 @@ STYLES = {
     "impound": real4.impound, "sunset": lambda t: sunset2.sunset2(t, "a"),   # Shane's pick (golden hour)
     "bandana": lambda t: real9.bandana_y(t, header="YANKTON", gold=True, red=True),   # ShowTime's pick (option F)
     "kosmodo": real10.kosmodo,   # Wheelie bandit's own
+    "ukrear": real11.uk_rear, "ukfront": real11.uk_front, "ukbike": real12.uk_bike, "usbike": real12.us_bike,
+    "trade": real12.trade, "jumper": real14.jumper,
 }
 
 # the bandana print never changes: draw it once, keep it in assets/, and load it after that (2026-12-03: Bandana
@@ -53,6 +56,8 @@ def render(spec: dict, width: int = 1200) -> bytes:
     style, text = spec["style"], spec["text"]
     if style.startswith("role:"):
         im = real4.staff(text, style[5:])
+    elif style == "trade":
+        im = real12.trade(text, rank=spec.get("rank"))
     else:
         im = STYLES[style](text)
     im = im.resize((width, int(im.height * width / im.width)), real.Image.LANCZOS)

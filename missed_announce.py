@@ -4,6 +4,7 @@ and DMs Shane the link (or the error)."""
 import json
 import sys
 import urllib.request
+import uuid
 from pathlib import Path
 
 import plates_launch as L
@@ -27,10 +28,17 @@ def main():
     av = (f"https://cdn.discordapp.com/guilds/{L.G}/users/{L.SHANE}/avatars/{m['avatar']}.png?size=256" if m.get("avatar")
           else f"https://cdn.discordapp.com/avatars/{L.SHANE}/{u['avatar']}.png?size=256")
     hook = next(w for w in L.api("GET", f"/channels/{L.ANN}/webhooks") if w["id"] == L.HOOK_ID)
+    payload = {"content": text, "username": name, "avatar_url": av, "allowed_mentions": {"parse": ["everyone"]}}
+    img = HERE / "assets" / "new-plates-announce.png"   # the new plates, launching at the same moment (plates.NEW_AT)
+    b = uuid.uuid4().hex
+    payload["attachments"] = [{"id": 0, "filename": "new-plates.png"}]
+    body = (f'--{b}\r\nContent-Disposition: form-data; name="payload_json"\r\nContent-Type: application/json\r\n\r\n'.encode()
+            + json.dumps(payload).encode() + b"\r\n"
+            + f'--{b}\r\nContent-Disposition: form-data; name="files[0]"; filename="new-plates.png"\r\nContent-Type: image/png\r\n\r\n'.encode()
+            + img.read_bytes() + f"\r\n--{b}--\r\n".encode())
     req = urllib.request.Request(f"https://discord.com/api/v10/webhooks/{L.HOOK_ID}/{hook['token']}?wait=true", method="POST",
-                                 headers={"Content-Type": "application/json", "User-Agent": "DiscordBot (dpgs, 1)"},
-                                 data=json.dumps({"content": text, "username": name, "avatar_url": av,
-                                                  "allowed_mentions": {"parse": ["everyone"]}}).encode())
+                                 headers={"Content-Type": f"multipart/form-data; boundary={b}", "User-Agent": "DiscordBot (dpgs, 1)"},
+                                 data=body)
     msg = json.load(urllib.request.urlopen(req))
     DONE.write_text(msg["id"])
     dm(f"📢 Posted **Things You Might've Missed**: https://discord.com/channels/{L.G}/{L.ANN}/{msg['id']}")

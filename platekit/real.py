@@ -187,6 +187,8 @@ def holes(style="us"):
         for cx in (u(175), W - u(175)):
             for cy in (u(64), H - u(64)):
                 d.rounded_rectangle((cx - u(30), cy - u(11), cx + u(30), cy + u(11)), u(11), fill=255)
+    elif style == "none":  # UK acrylic: the screw caps cover their own holes
+        pass
     else:
         for cx in (u(300), W - u(300)):
             d.ellipse((cx - u(13), u(48), cx + u(13), u(74)), fill=255)

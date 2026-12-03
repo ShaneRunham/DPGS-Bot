@@ -3,7 +3,7 @@
 
 A lot's been added lately. Here's what you can do in DPGS right now:
 
-- <:dpgs_1:000000000000000000> **/plate** your own one-of-a-kind number plate. Only {PLATES} riders have one so far, grab your name <a:dpgs_eyes_a:000000000000000000>
+- <:dpgs_1:000000000000000000> **/plate** your own one-of-a-kind number plate. **New today:** UK plates, bike plates, a Trade plate that shows your trader rank and a Christmas Jumper 🎄 (pics below). Only {PLATES} riders have one so far, grab your name <a:dpgs_eyes_a:000000000000000000>
 - <:dpgs_2:000000000000000000> **/garage add** your BLS bikes and quads, then **/garage find** to see who owns what before you trade
 - <:dpgs_3:000000000000000000> **Got a bike to swap?** Post it in <#000000000000000000>, offers go in the thread. Press **🤝** when it's done and it counts on your **/rider** card
 - <:dpgs_4:000000000000000000> **Fancy a ride?** Tap **🏍️ Start a ride** in <#000000000000000000>. 3 riders and it's on

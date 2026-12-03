@@ -49,6 +49,11 @@ log = logging.getLogger("inspect-bot.plates")
 MEMBER_STYLES = [("classic", "Classic Black"), ("navy", "Classic Navy"), ("dontpanic", "Dont Panic"), ("racing", "Racing"),
                  ("yankton", "Yankton"), ("burgundy", "Burgundy"), ("racinggreen", "Racing Green"), ("blackout", "Blackout"),
                  ("pink", "DPGS Pink"), ("steel", "Bare Steel"), ("temptag", "Temp Tag")]
+# New designs (2026-12-03, Shane): open to everyone at NEW_AT, the moment the "Things You Might've Missed" announcement
+# posts (missed-announce.timer). Before that only Shane sees them, as a preview.
+NEW_STYLES = [("ukrear", "UK Yellow"), ("ukfront", "UK White"), ("ukbike", "UK Bike"), ("usbike", "US Bike"),
+              ("trade", "Trade Plate"), ("jumper", "Christmas Jumper")]
+NEW_AT = dt.datetime(2026, 12, 5, 15, 0, tzinfo=ZoneInfo("Europe/London")).timestamp()
 STAFF_STYLES = [("carbon", "Carbon"), ("city", "City Night"), ("storm", "Storm"), ("aurora", "Aurora"),
                 ("oilslick", "Oil Slick"), ("gold", "Gold"), ("blackgold", "Black & Gold"), ("enforcement", "Enforcement")]
 STYLE_INFO = {  # the line under each option in the Style dropdown
@@ -62,6 +67,9 @@ STYLE_INFO = {  # the line under each option in the Style dropdown
     "blackgold": "Gloss black, gold letters, gold crest", "enforcement": "Police-style blue checker bands",
     "sunset": "Pink sunset, palms and skyline", "bandana": "Bandana print, red Yankton band, gold",
     "kosmodo": "Black JDM plate, cyan, dragon",
+    "ukrear": "UK rear plate, yellow, 4D letters", "ukfront": "UK front plate, white, 4D letters",
+    "ukbike": "UK bike plate, yellow, name on two lines", "usbike": "US motorcycle plate, black and gold",
+    "trade": "Red-on-white trade plate, shows your trader rank", "jumper": "Knitted Christmas jumper, reindeer and trees",
 }
 ROLE_LABEL = {"founder": "Founder", "owner": "Owner", "coowner": "Co-Owner", "staff": "Staff", "higherups": "Higher Ups"}
 FONTS = [("classic", "Classic"), ("oldenglish", "Old English"), ("slab", "Slab"), ("varsity", "Varsity"), ("western", "Western"),
@@ -75,9 +83,9 @@ CONDITIONS = [("clean", "Clean"), ("used", "Used"), ("beat", "Beat-up")]
 # Name colours (platekit real.INKS), live 2026-12-02.
 INKS = [("default", "Default"), ("white", "White"), ("black", "Black"), ("gold", "Gold"), ("red", "Red"), ("pink", "Pink"),
         ("cyan", "Cyan"), ("lime", "Lime"), ("orange", "Orange"), ("purple", "Purple")]
-LIGHT_PLATES = {"dontpanic", "racing", "yankton", "temptag", "city", "enforcement", "sunset", "steel"}
-DARK_PLATES = {"classic", "navy", "burgundy", "racinggreen", "blackout", "carbon", "storm", "aurora", "oilslick", "blackgold"}
-SAME_COLOUR = {"pink": {"pink", "red"}, "gold": {"gold"}, "burgundy": {"red"}, "bandana": {"red"},
+LIGHT_PLATES = {"ukfront", "trade", "dontpanic", "racing", "yankton", "temptag", "city", "enforcement", "sunset", "steel"}
+DARK_PLATES = {"usbike", "classic", "navy", "burgundy", "racinggreen", "blackout", "carbon", "storm", "aurora", "oilslick", "blackgold"}
+SAME_COLOUR = {"trade": {"red"}, "jumper": {"red"}, "pink": {"pink", "red"}, "gold": {"gold"}, "burgundy": {"red"}, "bandana": {"red"},
                "role:founder": {"red"}, "role:owner": {"cyan"}, "role:coowner": {"gold"}, "role:staff": {"purple"},
                "role:higherups": {"lime"}}
 
@@ -94,12 +102,13 @@ def inks_for(style: str) -> list[tuple[str, str]]:
     if style in DARK_PLATES or style.startswith("role:"):
         block.add("black")
     return [(k, lab) for k, lab in INKS if k not in block]
-MEMBER_KEYS = {k for k, _ in MEMBER_STYLES}
+MEMBER_KEYS = {k for k, _ in MEMBER_STYLES + NEW_STYLES}
 # Grouped Style menu (2026-12-03, Shane): one menu that shows a group at a time, with jumps to the other groups, so
 # there's room for more designs than Discord's 25 options. A style not listed here lands in "designs".
 # PLATE_GROUPS in .env: "shane" = only Shane sees it (preview), "everyone", anything else = the old single list.
 GROUPS = [("classic", "🎨", "Classic colours", ["classic", "navy", "burgundy", "racinggreen", "blackout", "steel"]),
-          ("designs", "🖼️", "Designs", ["dontpanic", "racing", "yankton", "pink", "temptag"]),
+          ("designs", "🖼️", "Designs", ["dontpanic", "racing", "yankton", "pink", "temptag", "jumper"]),
+          ("uk", "🇬🇧", "UK & Bike", ["ukrear", "ukfront", "ukbike", "usbike", "trade"]),
           ("staff", "⭐", "Staff specials", [k for k, _ in STAFF_STYLES]),
           ("yours", "🔑", "Yours", ["sunset", "bandana", "kosmodo"])]   # + the role plate
 
@@ -203,6 +212,8 @@ class Plates:
 
     def styles_for(self, member) -> list[tuple[str, str]]:
         out = list(MEMBER_STYLES)
+        if time.time() >= NEW_AT or member.id == SHANE:
+            out += NEW_STYLES
         if self.is_staff(member):
             rk = role_key(member)
             if rk:
@@ -247,7 +258,21 @@ class Plates:
         worn = style != "impound"   # every plate can be Clean / Used / Beat-up (staff too, Shane 2026-12-02); Impound has its own look
         return {"text": r["text"], "style": style, "font": r.get("font", "classic"), "slogan": r.get("slogan"),
                 "condition": r.get("condition", "clean") if worn else "clean", "month": month, "year": year,
-                "ink": self.ink(style, r)}
+                "ink": self.ink(style, r), "rank": self.trade_rank(member) if style == "trade" else None}
+
+    def trade_rank(self, member) -> str | None:
+        """"PRO TRADER · 25 TRADES" for the Trade plate's corner, or None (it shows a licence number instead)."""
+        tr_ = getattr(self.bot, "trades", None)
+        try:
+            held = [x for x in tr_.tier_roles(member.guild) if x and x in member.roles] if tr_ else []
+            if not held:
+                return None
+            emo, _, rest = held[-1].name.partition(" ")
+            label = rest if rest and not emo.isalnum() else held[-1].name
+            return f"{label.upper()} · {tr_.stats(member.id)[0]} TRADES"
+        except Exception:
+            log.exception("plates: trade rank")
+            return None
 
     @staticmethod
     def ink(style: str, r: dict) -> str | None:

@@ -18,6 +18,7 @@ Two things it does besides reporting (2026-11-26):
   bans and leaves (modlog.py, 2026-11-30).
 - Weekly summary: Sundays 18:55 a DM to Shane with the week's numbers (summary.py, SUMMARY=on).
 - Temp staff: /tempstaff give|remove|list, a moderator role that comes off by itself (tempstaff.py, 2026-12-02).
+- Live BLS player count in a locked voice channel's name under #trap, every 10 min (blscount.py, BLS_COUNT=on, 2026-12-03).
 - Plates: /plate number plates (style, font, slogan, colour, condition), unique texts, staff Impound and Reset,
   shown on /rider and on the read-only #plate-wall (plates.py, platekit/, 2026-12-02; /plateaccess opens it).
 - Rides: Who's riding? ride calls, ride recaps; garage and /rider profile (rides.py, garage.py, 2026-12-01).
@@ -62,6 +63,7 @@ import rides
 import garage
 import plates
 import tempstaff
+import blscount
 import welcome
 
 load_dotenv()
@@ -109,6 +111,7 @@ class InspectBot(discord.Client):
         self.garage = garage.Garage(self)
         self.plates = plates.Plates(self)
         self.tempstaff = tempstaff.TempStaff(self)
+        self.blscount = blscount.BLSCount(self)
         self.trap = trap.Trap(self, lambda g: next((c for c in g.text_channels if REPORT_CHANNEL in c.name), None))
         self.checkins = checkin.Checkins(self)
         self.announce = announce.Announce(self)
@@ -134,6 +137,8 @@ class InspectBot(discord.Client):
             giveaway_tick.start()
         if not levels_tick.is_running():
             levels_tick.start()
+        if not bls_count_tick.is_running():
+            bls_count_tick.start()
         await self.set_up()
         await self.show_status()
         g = self.guild()
@@ -480,6 +485,17 @@ async def suggestion_tick():
             await bot.tempstaff.tick(g)
         except Exception:
             log.exception("suggestions tick failed")
+
+
+@tasks.loop(minutes=10)
+async def bls_count_tick():
+    """Live BLS player count in the channel name (blscount.py)."""
+    g = bot.guild()
+    if g:
+        try:
+            await bot.blscount.tick(g)
+        except Exception:
+            log.exception("BLS count tick failed")
 
 
 @bot.tree.command(name="rank", description="Your Rider Level card (only you see it)")

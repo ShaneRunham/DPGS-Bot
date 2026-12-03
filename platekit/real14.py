@@ -235,7 +235,7 @@ def knit_finish(face):
     shape = real.plate_shape(30)
     n = np.asarray(Image.fromarray((rng.random((H // 2, W // 2)) * 255).astype(np.uint8)).resize((W, H), Image.BICUBIC), np.float32)
     edge = np.asarray(shape.filter(ImageFilter.GaussianBlur(2.5)), np.float32)
-    alpha = np.clip((edge - 128) * 0.06 * (0.7 + n / 255 * 0.6) * 4 + 128, 0, 255) * (edge > 10)
+    alpha = np.clip((edge - 128) * (1.6 + n / 255 * 1.6) + 128, 0, 255) * (edge > 10)   # solid inside, fuzzy at the edge
     alpha = Image.fromarray(alpha.clip(0, 255).astype(np.uint8))
     face = face.convert("RGBA"); face.putalpha(alpha)
     pad = u(50)

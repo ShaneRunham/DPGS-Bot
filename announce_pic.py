@@ -1,6 +1,6 @@
 import sys; sys.path.insert(0, '.')  # run from platekit/: announce_pic.py OUT.png ["OUT NOW"]
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont, ImageEnhance, ImageFilter
+from PIL import Image, ImageDraw, ImageFont, ImageFilter
 from real import OPTS
 import real11, real12, real14
 OPTS.update(condition="clean", ink=None, font="classic", slogan=None)
@@ -14,10 +14,6 @@ def fit(lab, im):
     im = im.crop(im.getchannel("A").getbbox())
     k = min(tw / im.width, (rowh if lab == "UK Bike" else th) / im.height)
     im = im.resize((int(im.width * k), int(im.height * k)), Image.LANCZOS)
-    if lab == "Christmas Jumper":
-        a = im.getchannel("A"); rgb = ImageEnhance.Brightness(im.convert("RGB")).enhance(1.12)
-        rgb = ImageEnhance.Contrast(ImageEnhance.Color(rgb).enhance(1.18)).enhance(1.06)
-        im = rgb.convert("RGBA"); im.putalpha(a)
     return im
 tiles = [(l, fit(l, i)) for l, i in items]
 TOP, LBL, GAPY = 300, 80, 20

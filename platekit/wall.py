@@ -44,7 +44,7 @@ def crop_plate(f, w):
 
 def wall(title, sub, accent, items, updated, cols=3):
     tw, g, pad = 520, 26, 40
-    ph = crop_plate(items[0][0], tw - 36).height if items else 280
+    ph = (tw - 36) // 2                     # one box for every plate (car plates are 2:1), whatever is first
     tile_h = 18 + ph + 74
     rows = max(1, (len(items) + cols - 1) // cols)
     W = cols * tw + (cols - 1) * g + 2 * pad; H = 150 + rows * (tile_h + g) + pad - g + 50
@@ -67,12 +67,12 @@ def wall(title, sub, accent, items, updated, cols=3):
         rc = ROLE_COL.get(role) if role else None
         s = glass(s, (x, y, x + tw - 1, y + tile_h - 1), 24, (255, 255, 255, 12), (rc + (140,)) if rc else (255, 255, 255, 34))
         im = crop_plate(f, tw - 36)
-        if im.height > ph:                                    # taller (Impound's hanging tag): fit the same box
+        if im.height > ph:                                    # taller (Impound's tag, bike plates, clips): fit the same box
             im = im.resize((im.width * ph // im.height, ph), Image.LANCZOS)
-        ox = (tw - 36 - im.width) // 2
+        ox, oy = (tw - 36 - im.width) // 2, (ph - im.height) // 2   # centred in the box
         sh = Image.new("RGBA", im.size, (0, 0, 0, 0)); sh.putalpha(im.getchannel("A").point(lambda v: v * 140 // 255))
-        lay = Image.new("RGBA", s.size, (0, 0, 0, 0)); lay.alpha_composite(sh, (x + 22 + ox, y + 26)); s = Image.alpha_composite(s, lay.filter(ImageFilter.GaussianBlur(10)))
-        s.alpha_composite(im, (x + 18 + ox, y + 18)); d = ImageDraw.Draw(s)
+        lay = Image.new("RGBA", s.size, (0, 0, 0, 0)); lay.alpha_composite(sh, (x + 22 + ox, y + 26 + oy)); s = Image.alpha_composite(s, lay.filter(ImageFilter.GaussianBlur(10)))
+        s.alpha_composite(im, (x + 18 + ox, y + 18 + oy)); d = ImageDraw.Draw(s)
         ny = y + 18 + ph + 34
         nf = F(38, 600)
         name = who

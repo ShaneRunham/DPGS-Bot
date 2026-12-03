@@ -231,5 +231,54 @@ class Render(unittest.TestCase):
             self.assertTrue(png.startswith(b"\x89PNG"), spec["style"])
 
 
+class ClearMenus(unittest.TestCase):
+    """PLATE_CLEAR (2026-12-03): plainer wording, same values and order as the old menus."""
+    def views(self, m, r, mode):
+        import os
+        old = os.environ.get("PLATE_CLEAR"); os.environ["PLATE_CLEAR"] = mode
+        try:
+            b = box(); b.showing = {}
+            return b.view(m, dict(r))
+        finally:
+            os.environ.pop("PLATE_CLEAR") if old is None else os.environ.__setitem__("PLATE_CLEAR", old)
+
+    def test_same_values_new_words(self):
+        import os
+        os.environ.setdefault("PLATE_GROUPS", "everyone")
+        m = member(7, "Jay")
+        r = {"text": "JAY", "style": "classic", "font": "slab", "slogan": "FULL SEND", "condition": "used", "ink": "red"}
+        old, new = self.views(m, r, "off"), self.views(m, r, "everyone")
+        self.assertEqual(len(old.children), len(new.children))
+        for a, b in zip(old.children, new.children):
+            self.assertEqual(a.custom_id, b.custom_id)
+            self.assertEqual([o.value for o in a.options], [o.value for o in b.options])
+            self.assertLessEqual(len(b.options), 25)
+            picked = [o for o in b.options if o.default]
+            self.assertEqual(len(picked), 1)
+            self.assertIn(": ", picked[0].label)                       # "Font: Slab"
+            self.assertTrue(all(o.emoji for o in b.options))
+        labels = {c.custom_id.split(":")[1]: [o.label for o in c.options if o.default][0] for c in new.children}
+        self.assertEqual(labels["font"], "Font: Slab")
+        self.assertEqual(labels["slogan"], "Slogan: FULL SEND")
+        self.assertEqual(labels["ink"], "Letters: Red")
+        self.assertEqual(labels["cond"], "Wear: Used")
+        self.assertTrue(labels["style"].startswith("Design: "))
+        self.assertTrue(any(o.label.startswith("Show more designs: ") for o in new.children[0].options))
+
+    def test_only_shane_in_preview(self):
+        r = {"text": "JAY", "style": "classic", "font": "classic", "slogan": None, "condition": "clean"}
+        rider = self.views(member(7, "Jay"), r, "shane")
+        shane = self.views(member(pm.SHANE, "Shane", staff=True), r, "shane")
+        self.assertFalse(any(": " in o.label for c in rider.children for o in c.options if o.default))
+        self.assertTrue(all(": " in [o for o in c.options if o.default][0].label for c in shane.children))
+
+    def test_role_plate_and_kosmodo(self):
+        m = member(9, "Boss", staff=True)
+        for style in ("kosmodo", "sunset"):
+            v = self.views(m, {"text": "BOSS", "style": style, "font": "classic", "slogan": None, "condition": "clean"}, "everyone")
+            for c in v.children:
+                self.assertEqual(sum(o.default for o in c.options), 1, (style, c.custom_id))
+
+
 if __name__ == "__main__":
     unittest.main()

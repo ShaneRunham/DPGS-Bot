@@ -80,6 +80,14 @@ SLOGANS = ["EARN YOUR SPOT", "DONT PANIC", "BIKE LIFE", "RIDE OR DIE", "DPGS FOR
            "DON'T PANIC • JUST RIDE", "BUILT DIFFERENT • DPGS", "NO PANIC • ALL THROTTLE", "ONE CREW • ONE LEGACY",
            "GANGERS NEVER FOLD", "NOT A TREND • A LIFESTYLE", "IN REVS WE TRUST", "BORN TO RIDE • DPGS"]
 CONDITIONS = [("clean", "Clean"), ("used", "Used"), ("beat", "Beat-up")]
+# Clearer menus (2026-12-03, Shane: "a few simpletons in the server"). Same options and order, plainer words: the picked
+# option carries its menu's name ("Font: Slab"), every option has its menu's emoji, short descriptions, and a how-to line
+# under the plate. PLATE_CLEAR in .env: "shane" = only Shane (preview), "everyone", anything else = the old wording.
+FONT_DESC = {"classic": "Tall and clean, like a real plate", "oldenglish": "Gothic, old-school tattoo style", "slab": "Thick and chunky",
+             "varsity": "College jacket letters", "western": "Wild West saloon", "hotrod": "Flowing 50s script",
+             "wanted": "Wanted-poster letters", "woodtype": "Old printed poster", "fatface": "Fancy and bold", "comic": "Comic book",
+             "sport": "Fast and slanted"}
+WEAR_DESC = {"clean": "Brand new, shiny", "used": "A few scratches and road dirt", "beat": "Rusty, dented and scuffed"}
 # Name colours (platekit real.INKS), live 2026-12-02.
 INKS = [("default", "Default"), ("white", "White"), ("black", "Black"), ("gold", "Gold"), ("red", "Red"), ("pink", "Pink"),
         ("cyan", "Cyan"), ("lime", "Lime"), ("orange", "Orange"), ("purple", "Purple")]
@@ -297,7 +305,12 @@ class Plates:
         mode = os.environ.get("PLATE_GROUPS", "off")
         return mode == "everyone" or (mode == "shane" and member.id == SHANE)
 
-    def style_group_menu(self, uid: int, styles: list[tuple[str, str]], current: str) -> discord.ui.Select:
+    @staticmethod
+    def clear(member) -> bool:
+        mode = os.environ.get("PLATE_CLEAR", "off")
+        return mode == "everyone" or (mode == "shane" and member.id == SHANE)
+
+    def style_group_menu(self, uid: int, styles: list[tuple[str, str]], current: str, clear: bool = False) -> discord.ui.Select:
         """One group's designs, then a jump to each other group this member has designs in."""
         have = {}
         for k, lab in styles:
@@ -308,13 +321,24 @@ class Plates:
         def desc(k):
             return "🔒 Staff only · your role's colour, gold trim" if k.startswith("role:") else STYLE_INFO[k]
         name = next(n for g, _, n, _ in GROUPS if g == show)
-        opts = [discord.SelectOption(label=lab.replace(" (yours only)", ""), value=k, description=desc(k)[:100],
-                                     default=k == current) for k, lab in have[show]]
+        if clear:
+            opts = [discord.SelectOption(label=("Design: " if k == current else "") + lab.replace(" (yours only)", ""), value=k,
+                                         description=desc(k)[:100], emoji="🏍️", default=k == current) for k, lab in have[show]]
+        else:
+            opts = [discord.SelectOption(label=lab.replace(" (yours only)", ""), value=k, description=desc(k)[:100],
+                                         default=k == current) for k, lab in have[show]]
         for g, emo, n, _ in GROUPS:
             if g != show and g in have:
-                opts.append(discord.SelectOption(label=f"➜ {n}", value=f"group:{g}", emoji=emo,
-                                                 description=f"{len(have[g])} more designs"))
-        return discord.ui.Select(custom_id=f"pl:style:{uid}", placeholder=f"Style · {name}", options=opts[:25])
+                if clear:
+                    labs = [lab.replace(" (yours only)", "") for _, lab in have[g]]
+                    more = ", ".join(labs[:3]) + (f" and {len(labs) - 3} more" if len(labs) > 3 else "")
+                    opts.append(discord.SelectOption(label=f"Show more designs: {n}", value=f"group:{g}", emoji="📂",
+                                                     description=more[:100]))
+                else:
+                    opts.append(discord.SelectOption(label=f"➜ {n}", value=f"group:{g}", emoji=emo,
+                                                     description=f"{len(have[g])} more designs"))
+        ph = f"🏍️ Design · {name}" if clear else f"Style · {name}"
+        return discord.ui.Select(custom_id=f"pl:style:{uid}", placeholder=ph, options=opts[:25])
 
     def view(self, member, r: dict) -> discord.ui.View | None:
         if self.impounded(member.id):
@@ -329,6 +353,8 @@ class Plates:
             if k in ("sunset", "bandana"):
                 return "⭐ " + STYLE_INFO[k]
             return ("🔒 Staff only · " if k not in MEMBER_KEYS else "") + STYLE_INFO[k]
+        if self.clear(member):
+            return self.clear_view(member, r, styles, info)
         if self.grouped(member):
             v.add_item(self.style_group_menu(uid, styles, r["style"]))
         else:
@@ -350,10 +376,43 @@ class Plates:
                 discord.SelectOption(label=lab, value=k, default=k == r.get("condition", "clean")) for k, lab in CONDITIONS]))
         return v
 
+    def clear_view(self, member, r: dict, styles, info) -> discord.ui.View:
+        """The same five menus with plainer wording (PLATE_CLEAR). Values and order are unchanged, so handle() is too."""
+        uid, v = member.id, discord.ui.View(timeout=None)
+        def o(prefix, emoji, lab, k, cur, desc=None):
+            return discord.SelectOption(label=((prefix + ": ") if k == cur else "") + lab, value=k, emoji=emoji,
+                                        description=desc[:100] if desc else None, default=k == cur)
+        if self.grouped(member):
+            v.add_item(self.style_group_menu(uid, styles, r["style"], clear=True))
+        else:
+            v.add_item(discord.ui.Select(custom_id=f"pl:style:{uid}", placeholder="🏍️ Design (pick your plate)", options=[
+                o("Design", "🏍️", lab, k, r["style"], info(k)) for k, lab in styles][:25]))
+        cur = r.get("font", "classic")
+        v.add_item(discord.ui.Select(custom_id=f"pl:font:{uid}", placeholder="🔤 Font (letter style)", options=[
+            o("Font", "🔤", lab, k, cur, FONT_DESC.get(k)) for k, lab in FONTS]))
+        if not r["style"].startswith("role:"):   # role plates print the role (STAFF, OWNER...) where the slogan goes
+            cur = str(SLOGANS.index(r["slogan"])) if r.get("slogan") in SLOGANS else "0"
+            v.add_item(discord.ui.Select(custom_id=f"pl:slogan:{uid}", placeholder="💬 Slogan (small print at the bottom)", options=[
+                o("Slogan", "💬", s, str(i), cur) for i, s in enumerate(SLOGANS)]))
+        inks = inks_for(r["style"])
+        if len(inks) > 1:
+            cur = self.ink(r["style"], r) or "default"
+            v.add_item(discord.ui.Select(custom_id=f"pl:ink:{uid}", placeholder="🎨 Letters (colour of your name)", options=[
+                o("Letters", "🎨", "Plate's own colour" if k == "default" else lab, k, cur,
+                  "Whatever colour the design comes with" if k == "default" else None) for k, lab in inks]))
+        if r["style"] != "impound":
+            cur = r.get("condition", "clean")
+            v.add_item(discord.ui.Select(custom_id=f"pl:cond:{uid}", placeholder="🧽 Wear (how worn it looks)", options=[
+                o("Wear", "🧽", lab, k, cur, WEAR_DESC.get(k)) for k, lab in CONDITIONS]))
+        return v
+
     def caption(self, member) -> str:
         imp = self.impounded(member.id)
         if imp:
             return f"🚨 {member.mention}'s plate is **impounded** until <t:{int(imp['until'])}:f>."
+        if self.clear(member):
+            return (f"🪪 {member.mention}'s plate\n-# Change anything with the menus below and your plate updates straight away. "
+                    "Only you can change it.")
         return f"🪪 {member.mention}'s plate"
 
     # --- /plate ------------------------------------------------------------------------------------

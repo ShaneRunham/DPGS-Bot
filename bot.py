@@ -28,6 +28,7 @@ Two things it does besides reporting (2026-11-26):
 - Activity check: monthly ✅ I'm active card, day-4 DM reminder, report in bot-testing (checkin.py, CHECKINS=on).
 - Strikes: rideout rules and a staff strike record, member menu > Apps > Give strike (strikes.py, 2026-11-28).
 - Help desk: /help answers questions from handbook.py, no AI (helpdesk.py, 2026-12-03, HELP_DESK=off|shane|on).
+- Purge: /purge <1-1000> [member], staff bulk delete with a confirm, pinned and 14+ day old kept, logged (purge.py, 2026-12-03, PURGE=off|shane|on).
 - Backup: every Sunday 04:00 it saves the whole layout to backups/auto-*.json (snapshot.py), keeping 12.
 It changes nothing else: no roles or channels; the only messages it removes are in #trades (trades2.py) and #media
 (media.py)."""
@@ -64,6 +65,7 @@ import summary
 import rides
 import garage
 import plates
+import purge
 import tempstaff
 import blscount
 import welcome
@@ -121,6 +123,7 @@ class InspectBot(discord.Client):
         self.selfroles = selfroles.SelfRoles()
         self.giveaways = giveaway.Giveaways(self, self.announce.allowed)
         self.helpdesk = helpdesk.HelpDesk(self)
+        self.purge = purge.Purge(self)
         self.welcome = welcome.Welcome(os.environ.get("WELCOME_CARDS", "off") == "on")
 
     def guild(self) -> discord.Guild | None:
@@ -156,7 +159,7 @@ class InspectBot(discord.Client):
 
     async def on_interaction(self, interaction: discord.Interaction):
         for box in (self.suggestions, self.strikes, self.trades, self.checkins, self.announce, self.selfroles,
-                    self.giveaways, self.levels, self.rides, self.garage, self.plates, self.helpdesk):  # buttons and forms of each feature
+                    self.giveaways, self.levels, self.rides, self.garage, self.plates, self.helpdesk, self.purge):  # buttons and forms of each feature
             if await box.handle(interaction):
                 return  # commands go to the tree
 
@@ -213,6 +216,12 @@ class InspectBot(discord.Client):
         if g and payload.guild_id == g.id:
             await self.trades.on_post_deleted(g, payload.message_id)
             asyncio.create_task(self.modlog.on_delete(payload))
+
+    async def on_raw_bulk_message_delete(self, payload: discord.RawBulkMessageDeleteEvent):
+        g = self.guild()   # /purge and other bulk deletes: close any trade listings they removed
+        if g and payload.guild_id == g.id:
+            for mid in payload.message_ids:
+                await self.trades.on_post_deleted(g, mid)
 
     async def on_message_edit(self, before, after):
         if after.guild == self.guild():
@@ -453,6 +462,16 @@ async def move_to_trades_chat(interaction: discord.Interaction, message: discord
 async def remove_listing(interaction: discord.Interaction, message: discord.Message):
     """Message menu > Apps: staff remove a trade post with a reason (DMed, logged in #trade-log)."""
     await bot.trades.open_remove(interaction, message)
+
+
+@bot.tree.command(name="purge", description="Delete recent messages here, up to 1000 (staff; you confirm first)")
+@app_commands.describe(amount="How many, 1-1000", member="Only this member's messages")
+@app_commands.default_permissions(manage_messages=True)   # Co-Owners and up + Temp Staff
+@app_commands.guild_only()
+async def purge_cmd(interaction: discord.Interaction, amount: app_commands.Range[int, 1, purge.MAX],
+                    member: discord.Member | None = None):
+    """Bulk delete (purge.py)."""
+    await bot.purge.start(interaction, amount, member)
 
 
 if helpdesk.mode() == "on":   # not registered in preview, so members never see /help before Shane's go

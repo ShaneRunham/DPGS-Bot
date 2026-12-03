@@ -1,4 +1,4 @@
-"""One-off (Shane, 2026-12-03): post the plates heads-up in #staff-talk as the bot on 2026-12-04 15:00 UK, a day before the
+"""One-off (Shane, 2026-12-03): post the plates heads-up in #staff-talk as the bot on 2026-12-03 15:00 UK (moved from 12-04 by Shane), two days before the
 new plates and the announcement go live. Run by staff-headsup.timer; writes staff_headsup.done so it never posts twice and
 DMs Shane the link (or the error). No pings."""
 import json

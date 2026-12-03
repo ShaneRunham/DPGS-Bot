@@ -1,6 +1,6 @@
-## 🪪 Heads-up: new plates go live tomorrow, 3pm
+## 🪪 Heads-up: new plates go live Saturday, 3pm
 
-**Tomorrow (Saturday) at 3pm** the "Things You Might've Missed" announcement posts in <#000000000000000000> with an everyone ping, and **6 new plate designs** open in `/plate` at the same moment (<t:1796482800:F>, <t:1796482800:R>):
+**This Saturday at 3pm** the "Things You Might've Missed" announcement posts in <#000000000000000000> with an everyone ping, and **6 new plate designs** open in `/plate` at the same moment (<t:1796482800:F>, <t:1796482800:R>):
 - **UK Yellow**, **UK White**, **UK Bike**, **US Bike** (new 🇬🇧 **UK & Bike** group in the Style menu)
 - **Trade Plate**: shows the member's trader rank in the corner. No rank = a licence number instead
 - **Christmas Jumper** (in **Designs**)

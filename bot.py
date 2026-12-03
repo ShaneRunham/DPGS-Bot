@@ -120,7 +120,7 @@ class InspectBot(discord.Client):
         self.trap = trap.Trap(self, lambda g: next((c for c in g.text_channels if REPORT_CHANNEL in c.name), None))
         self.checkins = checkin.Checkins(self)
         self.announce = announce.Announce(self)
-        self.selfroles = selfroles.SelfRoles()
+        self.selfroles = selfroles.SelfRoles(self.guild)
         self.giveaways = giveaway.Giveaways(self, self.announce.allowed)
         self.helpdesk = helpdesk.HelpDesk(self)
         self.purge = purge.Purge(self)
@@ -266,6 +266,7 @@ class InspectBot(discord.Client):
             self.plates.schedule_wall(after.guild)
         if welcome.verified(after) and not welcome.verified(before):
             await self.welcome.verified_now(after)  # their welcome licence turns VERIFIED
+            await self.selfroles.verified_dm(after)  # PING_DM=on: pick-your-pings card in their DMs
         if before.nick == after.nick:
             return
         if not nicknames.SUFFIX.search(after.display_name):

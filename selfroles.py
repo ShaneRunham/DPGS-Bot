@@ -7,6 +7,7 @@ Buttons carry their own ids ("sr:<key>"), so the card keeps working after a rest
 from __future__ import annotations
 
 import logging
+import os
 
 import discord
 
@@ -47,13 +48,47 @@ def view() -> discord.ui.View:
     return v
 
 
+def verified_card(member) -> discord.Embed:
+    """DMed when someone verifies (PING_DM=on, 2026-12-03): pick pings while they're paying attention."""
+    e = discord.Embed(colour=PINK, title=f"You're in, {member.display_name} 🏍️",
+                      description="You're verified, so the whole server is open now.\n\n"
+                                  "**Pick what you want to be pinged for.** No ping = you'll miss rides and giveaways. "
+                                  "Tap again to turn one off. You can change these any time in 🔔・roles.\n\n" +
+                                  "\n".join(f"{emo} **{name}** · {what}" for name, emo, what in ROLES.values()))
+    e.set_author(name="🔔 PICK YOUR PINGS")
+    e.set_thumbnail(url=LOGO_URL)
+    e.set_footer(text="DPGS · Earn your spot", icon_url=LOGO_URL)
+    return e
+
+
+def ping_dm() -> str:
+    return os.environ.get("PING_DM", "off")
+
+
 class SelfRoles:
+    def __init__(self, guild_fn=None):
+        self.guild_fn = guild_fn   # buttons pressed in a DM have no guild: use the bot's one server
+
+    async def verified_dm(self, member):
+        """They just got Verified and have no ping roles yet: DM the pick-your-pings card (PING_DM=on)."""
+        if ping_dm() != "on" or any(find(member.guild, k) in member.roles for k in ROLES):
+            return
+        try:
+            await member.send(embed=verified_card(member), view=view())
+        except discord.HTTPException:
+            pass   # DMs closed: the welcome card and #roles still cover it
+
     async def handle(self, interaction: discord.Interaction) -> bool:
         cid = (interaction.data or {}).get("custom_id", "") if interaction.type == discord.InteractionType.component else ""
         if not cid.startswith("sr:") or cid[3:] not in ROLES:
             return False
-        m, key = interaction.user, cid[3:]
-        role = find(interaction.guild, key)
+        key = cid[3:]
+        g = interaction.guild or (self.guild_fn() if self.guild_fn else None)
+        m = g.get_member(interaction.user.id) if g else None
+        if m is None:
+            await interaction.response.send_message("You need to be in the DPGS server for that.", ephemeral=True)
+            return True
+        role = find(g, key)
         await interaction.response.defer(ephemeral=True)  # role changes can take over Discord's 3-second limit
         try:
             if not any(r.name == "Verified" for r in m.roles):

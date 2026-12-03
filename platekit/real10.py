@@ -32,7 +32,7 @@ def kosmodo(text, region="東京都", number="69", kana="あ"):
     dragon = text_mask("🐲", ImageFont.truetype(str(FD / "NotoEmoji-Regular.ttf"), u(300)), (996, 262, 1150, 452), max_stretch=1.0)
     dragon = dragon.filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(1.2)).point(lambda v: 255 if v > 110 else 0)
     dragon = dragon.filter(ImageFilter.GaussianBlur(0.8))   # bolder, then re-smoothed so the edge is clean
-    main = name_mask(text, (190, 214, 975, 500))
+    main = name_mask(text, (212, 214, 956, 500))   # clear of the kana and the dragon (2026-12-03)
     deco = ImageChops.lighter(ImageChops.lighter(reg, num), ImageChops.lighter(kn, dragon))
     # a faint cyan glow under everything raised, then the cyan paint
     glow = ImageChops.lighter(ImageChops.lighter(deco, main), rim).filter(ImageFilter.GaussianBlur(u(10)))

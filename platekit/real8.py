@@ -112,14 +112,16 @@ def holo(text):
     rgb = rgb * (1 - k * 0.65) + film * (0.45 + 0.55 * light[..., None]) * (k * 0.65)
     rgb += (np.exp(-((diag - W * 0.45) / (W * 0.03)) ** 2) * 45)[..., None]        # crisp highlight line
     base = Image.fromarray(rgb.clip(0, 255).astype(np.uint8))
-    hd = hdr("DPGS STAFF", ff("RussoOne-Regular.ttf", 120), (420, 62, 780, 122), track=12)
+    top = hdr("DPGS STAFF", ff("RussoOne-Regular.ttf", 120), (420, 62, 780, 122), track=12)
     from real import slogan, font
-    hd = ImageChops.lighter(hd, text_mask(slogan(), font(OSW, 100, 600), (400, 532, 800, 574), max_stretch=1.5, track=10))
+    sl = text_mask(slogan(), font(OSW, 100, 600), (400, 532, 800, 574), max_stretch=1.5, track=10)
+    hd = ImageChops.lighter(top, sl)
     from real import name_mask
     nm = name_mask(text, (140, 178, 1060, 486))
-    base = tint(base, nm.filter(ImageFilter.GaussianBlur(u(10))).point(lambda v: min(255, v * 2)), (0, 0, 0), 0.55)
-    for m in (hd, nm):
+    base = tint(base, ImageChops.lighter(nm, sl).filter(ImageFilter.GaussianBlur(u(10))).point(lambda v: min(255, v * 2)), (0, 0, 0), 0.55)
+    for m in (top, sl, nm):   # each its own reflection: sharing one with the header left the slogan dark (2026-12-03)
         base = metal_on(base, m, "silver")
+    base = tint(base, sl, (255, 255, 255), 0.35)   # small text: polished brighter so it reads on the wall
     base = Image.composite(metal_field("silver"), base, rim_mask(14, 7, 24))
     return stamp(base, text, None, foot=None, raised_extra=hd,
                  stickers=(((24, 24, 28), (210, 210, 220)), ((92, 40, 160), (255, 255, 255))), wear=0.03, gloss=0.05)

@@ -28,8 +28,22 @@ STYLES = {
     "kosmodo": real10.kosmodo,   # Wheelie bandit's own
 }
 
-# the bandana print never changes: draw it once per render (Bandana uses it twice)
-real9.field2 = functools.lru_cache(maxsize=1)(real9.field2)
+# the bandana print never changes: draw it once, keep it in assets/, and load it after that (2026-12-03: Bandana
+# went from ~6.5 s to ~2.7 s, same pixels). Delete assets/bandana-print-*.png if real9.field2 or tile2 is ever changed.
+_draw_field2 = real9.field2
+
+
+def _field2_from_disk(seed=5):
+    f = Path(__file__).resolve().parent / "assets" / f"bandana-print-{seed}-{real.W}x{real.H}.png"
+    try:
+        return real.Image.open(f).convert("RGB")
+    except OSError:
+        im = _draw_field2(seed)
+        tmp = f.with_suffix(".tmp.png"); im.save(tmp); tmp.replace(f)
+        return im
+
+
+real9.field2 = functools.lru_cache(maxsize=1)(_field2_from_disk)
 
 
 def render(spec: dict, width: int = 1200) -> bytes:

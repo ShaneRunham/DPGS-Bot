@@ -270,9 +270,10 @@ class Plates:
             discord.SelectOption(label=lab, value=k, description=info(k)[:100], default=k == r["style"]) for k, lab in styles]))
         v.add_item(discord.ui.Select(custom_id=f"pl:font:{uid}", placeholder="Font", options=[
             discord.SelectOption(label=lab, value=k, default=k == r.get("font", "classic")) for k, lab in FONTS]))
-        v.add_item(discord.ui.Select(custom_id=f"pl:slogan:{uid}", placeholder="Slogan", options=[
-            discord.SelectOption(label=s, value=str(i), default=s == (r.get("slogan") or SLOGANS[0]))
-            for i, s in enumerate(SLOGANS)]))
+        if not r["style"].startswith("role:"):   # role plates print the role (STAFF, OWNER...) where the slogan goes
+            v.add_item(discord.ui.Select(custom_id=f"pl:slogan:{uid}", placeholder="Slogan", options=[
+                discord.SelectOption(label=s, value=str(i), default=s == (r.get("slogan") or SLOGANS[0]))
+                for i, s in enumerate(SLOGANS)]))
         inks = inks_for(r["style"])
         if len(inks) > 1:
             cur = self.ink(r["style"], r) or "default"

@@ -1,7 +1,9 @@
 """One-off (Shane, 2026-12-03): post the plates heads-up in #staff-talk as the bot on 2026-12-04 15:00 UK, a day before the
 new plates and the announcement go live. Run by staff-headsup.timer; writes staff_headsup.done so it never posts twice and
 DMs Shane the link (or the error). No pings."""
+import json
 import sys
+import uuid
 from pathlib import Path
 
 import plates_launch as L
@@ -20,7 +22,14 @@ def main():
     if DONE.exists():
         print("already posted"); return
     text = (HERE / "staff-plates-heads-up.md").read_text().strip()
-    msg = L.api("POST", f"/channels/{STAFF_TALK}/messages", {"content": text, "allowed_mentions": {"parse": []}})
+    img = HERE / "assets" / "new-plates-announce.png"   # same picture as Saturday's announcement
+    b = uuid.uuid4().hex
+    pj = {"content": text, "allowed_mentions": {"parse": []}, "attachments": [{"id": 0, "filename": "new-plates.png"}]}
+    data = (f'--{b}\r\nContent-Disposition: form-data; name="payload_json"\r\nContent-Type: application/json\r\n\r\n'.encode()
+            + json.dumps(pj).encode() + b"\r\n"
+            + f'--{b}\r\nContent-Disposition: form-data; name="files[0]"; filename="new-plates.png"\r\nContent-Type: image/png\r\n\r\n'.encode()
+            + img.read_bytes() + f"\r\n--{b}--\r\n".encode())
+    msg = L.api("POST", f"/channels/{STAFF_TALK}/messages", ctype=f"multipart/form-data; boundary={b}", data=data)
     DONE.write_text(msg["id"])
     dm(f"🪪 Posted the plates heads-up in staff-talk: https://discord.com/channels/{L.G}/{STAFF_TALK}/{msg['id']}")
     print("posted", msg["id"])

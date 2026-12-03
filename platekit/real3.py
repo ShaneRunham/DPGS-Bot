@@ -60,7 +60,7 @@ def carbon(text):
     d.rectangle((0, u(510), W, u(514)), fill=(214, 26, 46))
     hd = header("DONTPANICGANGERS", box=(330, 64, 870, 122), track=8)
     base = tint(base, hd.filter(ImageFilter.GaussianBlur(u(4))).point(lambda v: min(255, v * 2)), (4, 4, 6), 0.7)
-    base = paint(base, hd, (232, 36, 56))
+    base = paint(base, hd, (255, 70, 86))   # brighter so it reads on the carbon weave (2026-12-03)
     from real import name_mask
     main = name_mask(text, (140, 178, 1060, 486))
     # letters: brushed aluminium faces with a polished chrome bevel round each edge
@@ -109,7 +109,7 @@ def racing(text):
     hd = header("DPGS Racing", f="KaushanScript-Regular.ttf", size=130, weight=None, box=(430, 30, 790, 118), stretch=1.2, track=0)
     base = paint(base, hd, (206, 18, 36))
     base = slogan_pill(base, (22, 22, 26), (255, 255, 255), 520, 572)
-    return stamp(base, text, (18, 18, 22), foot=None, main_box=(190, 160, 1070, 490),
+    return stamp(base, text, (18, 18, 22), foot=None, main_box=(212, 160, 1072, 490),
                  stickers=(((250, 200, 40), (30, 30, 30)), ((206, 18, 36), (255, 255, 255))), wear=0.1, gloss=0.1)
 
 

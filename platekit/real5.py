@@ -22,12 +22,14 @@ def blackout(text):
     base = Image.new("RGB", (W, H), (44, 44, 47))
     hd = header("DONTPANICGANGERS", box=(330, 64, 870, 122), track=8)
     base = paint(base, hd, (84, 84, 90))
-    def gloss(img):  # a soft reflection only on the glossy letters
+    def gloss(img):  # gloss letters: a sky reflection across them and a lit top-left edge, so they read on matte
         y = np.linspace(0, 1, H, dtype=np.float32)[:, None]
-        refl = np.broadcast_to(np.exp(-((y - 0.42) / 0.06) ** 2) * 70, (H, W))
+        refl = np.broadcast_to(np.exp(-((y - 0.40) / 0.05) ** 2) * 95 + np.exp(-((y - 0.62) / 0.12) ** 2) * 22, (H, W))
         from real import name_mask
-        m = np.asarray(name_mask(text, (140, 178, 1060, 486)), np.float32) / 255
-        a = np.asarray(img, np.float32) + (refl * m)[..., None]
+        mk = name_mask(text, (140, 178, 1060, 486))
+        m = np.asarray(mk, np.float32) / 255
+        edge = np.asarray(ImageChops.subtract(mk, ImageChops.offset(mk, u(3), u(4))), np.float32) / 255   # top-left rims
+        a = np.asarray(img, np.float32) + (refl * m)[..., None] + (edge * m * 85)[..., None]
         return Image.fromarray(a.clip(0, 255).astype(np.uint8))
     out = stamp(base, text, (10, 10, 12), foot_col=(84, 84, 90), rim_col=(14, 14, 16),
                 stickers=(((34, 34, 38), (150, 150, 156), (60, 60, 66)), ((34, 34, 38), (190, 40, 50), (60, 60, 66))),
@@ -122,7 +124,11 @@ def temp_tag(text):
     from real import name_mask
     main = name_mask(text, (120, 160, 1080, 430), 0.95)
     from real import ink_name
-    paper = ink_name(paper, main, (24, 24, 26))
+    from real import OPTS as _O
+    if _O.get("ink") == "gold":   # printed paper can't be polished gold leaf: flat gold ink instead (2026-12-03)
+        _O["ink"] = None; paper = paint(paper, main, (214, 162, 30)); _O["ink"] = "gold"
+    else:
+        paper = ink_name(paper, main, (24, 24, 26))
     big = text_mask(OPTS["year"], font(OSW, 300, 700), (900, 436, 1080, 540), max_stretch=1.0)  # the big faint year mark
     paper = tint(paper, big, (196, 22, 34), 0.18)
     d = ImageDraw.Draw(paper); r = random.Random(4); x = u(60)

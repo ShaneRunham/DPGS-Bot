@@ -101,8 +101,11 @@ def textured(text, base, ink, head_ink=None, foot_ink=None, rim_col=None, raised
     base = outline(base, hf, (16, 16, 20) if sum(hc) / 3 > 110 else (238, 236, 226), 9)
     base = paint(base, hf, hc)
     base = paint(base, rim, rim_col or ink)
-    base = outline(base, main, (16, 16, 20) if sum(ink) / 3 > 110 else (238, 236, 226), 13)
-    base = paint(base, main, ink)
+    if OPTS.get("ink") in real.INKS:     # the member's letter colour (same rules and outline as every other plate)
+        base = real.ink_name(base, main, ink)
+    else:
+        base = outline(base, main, (16, 16, 20) if sum(ink) / 3 > 110 else (238, 236, 226), 13)
+        base = paint(base, main, ink)
     allr = ImageChops.lighter(ImageChops.lighter(head, main), ImageChops.lighter(rim, footm))
     if raised:
         base = apply_shade(base, emboss(allr, 10, 2.2), 140, 150, mask=allr)
@@ -211,8 +214,15 @@ def neon_tubes(col, dark=True):
 def twotone(c0, c1, edge=None):
     def f(base, main):
         bb = main.getbbox()
-        lum = (sum(c0) + sum(c1)) / 6
-        base = outline(base, main, edge or ((16, 16, 20) if lum > 100 else (246, 246, 244)), 13)
+        L = lambda c: 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]
+        ring = np.asarray(ImageChops.subtract(main.filter(ImageFilter.MaxFilter(25)), main)) > 128
+        plate = float(np.asarray(base.convert("L"), np.float32)[ring].mean()) if ring.any() else 128
+        if edge:
+            base = outline(base, main, edge, 13)
+        elif plate < 120 and min(L(c0), L(c1)) < 120:      # dark plate, a dark end: light outline keeps it readable
+            base = outline(base, main, (246, 246, 244), 13)
+        elif plate >= 120 and max(L(c0), L(c1)) > 140:     # light plate, a light end: dark outline
+            base = outline(base, main, (16, 16, 20), 13)
         g = vgrad(bb, [(0, c0), (0.12, c0), (0.88, c1), (1, c1)])
         sh = np.asarray(emboss(main, 8, 2.0), np.float32)[..., None] / 255
         g = np.asarray(g, np.float32) * (0.8 + 0.4 * sh)
@@ -225,7 +235,10 @@ def twotone(c0, c1, edge=None):
 def glow_day(img, main, col=(150, 255, 120)):
     """Lights on: glow paint is a pale, slightly milky version of its colour."""
     main = padded(main); a = np.asarray(img, np.float32).copy()
-    m = blur(main, 0)[..., None]; pale = np.array(col) * 0.35 + np.array([228, 232, 214]) * 0.65
+    ring = np.asarray(ImageChops.subtract(main.filter(ImageFilter.MaxFilter(31)), main.filter(ImageFilter.MaxFilter(13)))) > 128
+    light = ring.any() and a[..., :3][ring].mean() > 140
+    mix = 0.78 if light else 0.35                    # pale glow paint reads on dark plates; light plates need more colour
+    m = blur(main, 0)[..., None]; pale = np.array(col) * mix + np.array([228, 232, 214]) * (1 - mix)
     a[..., :3] = a[..., :3] * (1 - m) + (a[..., :3] * 0.25 + pale * 0.75) * m
     return Image.fromarray(a.clip(0, 255).astype(np.uint8), "RGBA")
 

@@ -75,6 +75,11 @@ FINISHES = {
 FINISH_KEYS = {k for g in FINISHES.values() for k, _, _ in g}
 NO_FINISH = {"jumper", "impound"}
 NO_NEON = {"ukrear", "ukfront", "ukbike", "trade"}
+NEON_TOO = {"kosmodo", "camourban"}          # not in DARK_PLATES but dark enough behind the name for neon
+NO_CHROME = {"steel", "diamond"}             # chrome letters on bare metal don't stand out
+TWO_COLOURS = {"two-pinkpurple": {"pink", "purple"}, "two-goldorange": {"gold", "orange"}, "two-cyanblue": {"cyan"},
+               "two-redorange": {"red", "orange"}, "two-limeteal": {"lime"}, "two-blackred": {"black", "red"},
+               "two-whitesilver": {"white"}, "two-sunset": {"gold", "pink"}}
 FRAMES = [("none", "No frame", None), ("chrome", "Chrome", "Polished chrome, slogan on the frame"),
           ("black", "Black", "Gloss black, slogan on the frame"), ("gold", "Gold", "Polished gold, slogan on the frame"),
           ("pink", "DPGS Pink", "Pink, slogan on the frame"), ("dealerchrome", "Dealer · Chrome", "Chrome, black strip, chrome letters"),
@@ -261,9 +266,21 @@ class Plates:
         return FONTS + (ADD_FONTS if self.adds(member) else [])
 
     def finishes_for(self, member, style: str) -> dict[str, list]:
+        """Finishes offered on a style. From the full inspection (2026-12-03): neon only on dark plates (it washes out
+        on light or busy ones), no chrome on bare metal, and two-tone pairs follow the colour rules (inks_for)."""
         if not self.adds(member) or style in NO_FINISH:
             return {}
-        return {g: [f for f in opts if not (f[0].startswith("neon-") and style in NO_NEON)] for g, opts in FINISHES.items()}
+        ok_inks = {k for k, _ in inks_for(style)}
+        neon_ok = style not in NO_NEON and (style in DARK_PLATES or style in NEON_TOO or style.startswith("role:"))
+        def offered(k):
+            if k.startswith("neon-"):
+                return neon_ok
+            if k == "chrome":
+                return style not in NO_CHROME
+            if k.startswith("two-"):
+                return TWO_COLOURS[k] <= ok_inks
+            return True
+        return {g: [f for f in opts if offered(f[0])] for g, opts in FINISHES.items()}
 
     def finish(self, member, r: dict) -> str | None:
         f = r.get("finish")

@@ -55,6 +55,9 @@ FONTS = {  # key: (file, variable axes, letter spacing, case: "upper" or "mixed"
     "wanted": ("Smokum-Regular.ttf", None, 10, "upper"), "woodtype": ("HoltwoodOneSC-Regular.ttf", None, 8, "upper"),
     "fatface": ("AbrilFatface-Regular.ttf", None, 8, "upper"), "comic": ("Bangers-Regular.ttf", None, 14, "upper"),
     "sport": ("RacingSansOne-Regular.ttf", None, 8, "upper"),
+    # 2026-12-03 add-ons (open Mon 7 Dec 3pm): Rubik Wet Paint and Saira Stencil are OFL (Google Fonts)
+    "graffiti": ("RubikWetPaint-Regular.ttf", None, 4, "upper"), "brush": ("KaushanScript-Regular.ttf", None, 2, "mixed"),
+    "stencil": ("SairaStencilOne-Regular.ttf", None, 10, "upper"),
 }
 
 

@@ -31,6 +31,7 @@ def box():
     b.st = {"plates": {}, "impound": {}}
     b.save = lambda: None
     b.busy = set()
+    b.showing, b.showing_ink, b.showing_ext = {}, {}, {}
     return b
 
 
@@ -278,6 +279,76 @@ class ClearMenus(unittest.TestCase):
             v = self.views(m, {"text": "BOSS", "style": style, "font": "classic", "slogan": None, "condition": "clean"}, "everyone")
             for c in v.children:
                 self.assertEqual(sum(o.default for o in c.options), 1, (style, c.custom_id))
+
+
+class AddOns(unittest.TestCase):
+    """Add-ons (ADD_AT, Mon 7 Dec 3pm): Shane early, everyone after; only with the clearer menus."""
+    def setUp(self):
+        import os
+        self.env = {k: os.environ.get(k) for k in ("PLATE_CLEAR", "PLATE_GROUPS")}
+        os.environ["PLATE_CLEAR"] = "everyone"; os.environ["PLATE_GROUPS"] = "everyone"
+        self.at = pm.ADD_AT
+
+    def tearDown(self):
+        import os
+        for k, v in self.env.items():
+            os.environ.pop(k, None) if v is None else os.environ.__setitem__(k, v)
+        pm.ADD_AT = self.at
+
+    R = {"text": "JAY", "style": "classic", "font": "graffiti", "slogan": "FULL SEND", "condition": "used", "ink": "red",
+         "finish": "glow-green", "lights": "on", "frame": "dealerchrome", "sticker": "logo"}
+
+    def test_closed_before_monday_except_shane(self):
+        pm.ADD_AT = time.time() + 3600
+        b, rider, shane = box(), member(7, "Jay"), member(pm.SHANE, "Shane", staff=True)
+        sp = b.spec(rider, dict(self.R))
+        self.assertEqual((sp["font"], sp["finish"], sp["frame"], sp["sticker"], sp["lights"]), ("classic", None, None, None, None))
+        self.assertNotIn("camowood", [k for k, _ in b.styles_for(rider)])
+        sp = b.spec(shane, dict(self.R))
+        self.assertEqual((sp["font"], sp["finish"], sp["lights"], sp["frame"], sp["sticker"]), ("graffiti", "glow-green", "on", "dealerchrome", "logo"))
+        self.assertIn("camowood", [k for k, _ in b.styles_for(shane)])
+
+    def test_open_after_monday(self):
+        pm.ADD_AT = time.time() - 1
+        b, rider = box(), member(7, "Jay")
+        v = b.view(rider, dict(self.R))
+        ids = {c.custom_id.split(":")[1]: c for c in v.children}
+        self.assertEqual(len(v.children), 5)
+        for c in v.children:
+            self.assertLessEqual(len(c.options), 25)
+            self.assertLessEqual(sum(o.default for o in c.options), 1)
+        self.assertIn("graffiti", [o.value for o in ids["font"].options])
+        self.assertEqual([o.label for o in ids["cond"].options if o.default], ["Wear: Used · lights on"])
+        self.assertEqual(len(ids["cond"].options), 6)
+        self.assertEqual([o.label for o in ids["ink"].options if o.default], ["Letters: Glow Green"])
+        self.assertTrue(any(o.value == "group:plain" for o in ids["ink"].options))
+        self.assertTrue(any(o.value == "group:frame" for o in ids["slogan"].options))
+
+    def test_no_neon_on_4d_plates_and_no_finish_on_jumper(self):
+        pm.ADD_AT = time.time() - 1
+        new_at, pm.NEW_AT = pm.NEW_AT, time.time() - 1
+        self.addCleanup(setattr, pm, "NEW_AT", new_at)
+        b, rider = box(), member(7, "Jay")
+        self.assertFalse(any(k.startswith("neon-") for k, _, _ in b.finishes_for(rider, "ukrear")["finish"]))
+        self.assertEqual(b.finishes_for(rider, "jumper"), {})
+        self.assertIsNone(b.spec(rider, {**self.R, "style": "ukrear", "finish": "neon-pink"})["finish"])
+
+    def test_role_plate_extras_have_no_slogan(self):
+        pm.ADD_AT = time.time() - 1
+        b = box(); boss = member(9, "Boss", staff=True)
+        o = lambda prefix, emoji, lab, k, cur, desc=None: pm.discord.SelectOption(label=lab, value=k, default=k == cur)
+        menu = b.extras_menu(boss, {**self.R, "style": "role:staff"}, o, role=True)
+        self.assertFalse(any(x.value.isdigit() for x in menu.options))
+        self.assertTrue(any(x.value == "f:dealerchrome" and x.default for x in menu.options))
+
+    def test_renders_with_everything(self):
+        pm.ADD_AT = time.time() - 1
+        import json, subprocess
+        sp = box().spec(member(pm.SHANE, "Shane", staff=True), {**self.R, "style": "camowood"})
+        out = subprocess.run([sys.executable, "-m", "platekit.render"], cwd=Path(pm.__file__).parent,
+                             input=json.dumps(sp).encode(), capture_output=True, timeout=120)
+        self.assertEqual(out.returncode, 0, out.stderr[-500:])
+        self.assertTrue(out.stdout.startswith(b"\x89PNG"))
 
 
 if __name__ == "__main__":

@@ -54,6 +54,34 @@ MEMBER_STYLES = [("classic", "Classic Black"), ("navy", "Classic Navy"), ("dontp
 NEW_STYLES = [("ukrear", "UK Yellow"), ("ukfront", "UK White"), ("ukbike", "UK Bike"), ("usbike", "US Bike"),
               ("trade", "Trade Plate"), ("jumper", "Christmas Jumper")]
 NEW_AT = dt.datetime(2026, 12, 5, 15, 0, tzinfo=ZoneInfo("Europe/London")).timestamp()
+# Add-ons (2026-12-03, Shane): open to everyone at ADD_AT (Mon 7 Dec 3pm UK); Shane sees them early. Drawn by
+# platekit/real15.py: Camo and Diamond Plate designs, 3 fonts, letter finishes (chrome, neon, two-tone, glow with lights
+# on/off), frames and stickers. Only in the clearer menus (PLATE_CLEAR).
+ADD_AT = dt.datetime(2026, 12, 7, 15, 0, tzinfo=ZoneInfo("Europe/London")).timestamp()
+ADD_STYLES = [("camowood", "Camo · Woodland"), ("camourban", "Camo · Urban"), ("camodesert", "Camo · Desert"),
+              ("diamond", "Diamond Plate")]
+ADD_FONTS = [("graffiti", "Graffiti"), ("brush", "Brush Script"), ("stencil", "Stencil")]
+LETTER_GROUPS = [("plain", "🎨", "Colours"), ("finish", "✨", "Special letters"), ("two", "🌈", "Two-tone"),
+                 ("glow", "🌙", "Glow in the dark")]
+FINISHES = {
+    "finish": [("chrome", "Chrome", "Mirror chrome letters")] + [(f"neon-{k}", f"Neon {k.title()}", "Glowing glass tubes round each letter")
+                                                                 for k in ("pink", "cyan", "red", "lime", "purple")],
+    "two": [(f"two-{k}", lab, "Fades from top to bottom") for k, lab in (
+        ("pinkpurple", "Pink → Purple"), ("goldorange", "Gold → Orange"), ("cyanblue", "Cyan → Blue"), ("redorange", "Red → Orange"),
+        ("limeteal", "Lime → Teal"), ("blackred", "Black → Red"), ("whitesilver", "White → Silver"), ("sunset", "Sunset"))],
+    "glow": [(f"glow-{k}", f"Glow {k.title()}", "Glow paint · lights on or off in the Wear menu")
+             for k in ("green", "aqua", "blue", "orange", "pink", "violet")],
+}
+FINISH_KEYS = {k for g in FINISHES.values() for k, _, _ in g}
+NO_FINISH = {"jumper", "impound"}
+NO_NEON = {"ukrear", "ukfront", "ukbike", "trade"}
+FRAMES = [("none", "No frame", None), ("chrome", "Chrome", "Polished chrome, slogan on the frame"),
+          ("black", "Black", "Gloss black, slogan on the frame"), ("gold", "Gold", "Polished gold, slogan on the frame"),
+          ("pink", "DPGS Pink", "Pink, slogan on the frame"), ("dealerchrome", "Dealer · Chrome", "Chrome, black strip, chrome letters"),
+          ("dealergold", "Dealer · Gold", "Gold, black strip, gold letters")]
+STICKERS = [("none", "No sticker"), ("logo", "DPGS logo"), ("flame", "Flame"), ("skull", "Skull"), ("flag", "Union flag"),
+            ("cheq", "Chequered flag"), ("bikelife", "BIKE LIFE"), ("nobrakes", "NO BRAKES"), ("wheelie", "WHEELIE ZONE")]
+EXTRA_GROUPS = [("slogan", "💬", "Slogan"), ("frame", "🖼️", "Frame"), ("sticker", "🏷️", "Sticker")]
 STAFF_STYLES = [("carbon", "Carbon"), ("city", "City Night"), ("storm", "Storm"), ("aurora", "Aurora"),
                 ("oilslick", "Oil Slick"), ("gold", "Gold"), ("blackgold", "Black & Gold"), ("enforcement", "Enforcement")]
 STYLE_INFO = {  # the line under each option in the Style dropdown
@@ -70,6 +98,8 @@ STYLE_INFO = {  # the line under each option in the Style dropdown
     "ukrear": "UK rear plate, yellow, 4D letters", "ukfront": "UK front plate, white, 4D letters",
     "ukbike": "UK bike plate, yellow, name on two lines", "usbike": "US motorcycle plate, black and gold",
     "trade": "Red-on-white trade plate, shows your trader rank", "jumper": "Knitted Christmas jumper, reindeer and trees",
+    "camowood": "Woodland camo, cream letters", "camourban": "Grey digital camo, black letters",
+    "camodesert": "Desert camo, brown letters", "diamond": "Aluminium tread plate, black letters",
 }
 ROLE_LABEL = {"founder": "Founder", "owner": "Owner", "coowner": "Co-Owner", "staff": "Staff", "higherups": "Higher Ups"}
 FONTS = [("classic", "Classic"), ("oldenglish", "Old English"), ("slab", "Slab"), ("varsity", "Varsity"), ("western", "Western"),
@@ -86,13 +116,14 @@ CONDITIONS = [("clean", "Clean"), ("used", "Used"), ("beat", "Beat-up")]
 FONT_DESC = {"classic": "Tall and clean, like a real plate", "oldenglish": "Gothic, old-school tattoo style", "slab": "Thick and chunky",
              "varsity": "College jacket letters", "western": "Wild West saloon", "hotrod": "Flowing 50s script",
              "wanted": "Wanted-poster letters", "woodtype": "Old printed poster", "fatface": "Fancy and bold", "comic": "Comic book",
-             "sport": "Fast and slanted"}
+             "sport": "Fast and slanted", "graffiti": "Spray paint with drips", "brush": "Hand-painted script",
+             "stencil": "Army crate stencil"}
 WEAR_DESC = {"clean": "Brand new, shiny", "used": "A few scratches and road dirt", "beat": "Rusty, dented and scuffed"}
 # Name colours (platekit real.INKS), live 2026-12-02.
 INKS = [("default", "Default"), ("white", "White"), ("black", "Black"), ("gold", "Gold"), ("red", "Red"), ("pink", "Pink"),
         ("cyan", "Cyan"), ("lime", "Lime"), ("orange", "Orange"), ("purple", "Purple")]
-LIGHT_PLATES = {"ukfront", "trade", "dontpanic", "racing", "yankton", "temptag", "city", "enforcement", "sunset", "steel"}
-DARK_PLATES = {"usbike", "classic", "navy", "burgundy", "racinggreen", "blackout", "carbon", "storm", "aurora", "oilslick", "blackgold"}
+LIGHT_PLATES = {"camodesert", "diamond", "ukfront", "trade", "dontpanic", "racing", "yankton", "temptag", "city", "enforcement", "sunset", "steel"}
+DARK_PLATES = {"camowood", "usbike", "classic", "navy", "burgundy", "racinggreen", "blackout", "carbon", "storm", "aurora", "oilslick", "blackgold"}
 SAME_COLOUR = {"trade": {"red"}, "jumper": {"red"}, "pink": {"pink", "red"}, "gold": {"gold"}, "burgundy": {"red"}, "bandana": {"red"},
                "role:founder": {"red"}, "role:owner": {"cyan"}, "role:coowner": {"gold"}, "role:staff": {"purple"},
                "role:higherups": {"lime"}}
@@ -110,12 +141,13 @@ def inks_for(style: str) -> list[tuple[str, str]]:
     if style in DARK_PLATES or style.startswith("role:"):
         block.add("black")
     return [(k, lab) for k, lab in INKS if k not in block]
-MEMBER_KEYS = {k for k, _ in MEMBER_STYLES + NEW_STYLES}
+MEMBER_KEYS = {k for k, _ in MEMBER_STYLES + NEW_STYLES + ADD_STYLES}
 # Grouped Style menu (2026-12-03, Shane): one menu that shows a group at a time, with jumps to the other groups, so
 # there's room for more designs than Discord's 25 options. A style not listed here lands in "designs".
 # PLATE_GROUPS in .env: "shane" = only Shane sees it (preview), "everyone", anything else = the old single list.
 GROUPS = [("classic", "🎨", "Classic colours", ["classic", "navy", "burgundy", "racinggreen", "blackout", "steel"]),
-          ("designs", "🖼️", "Designs", ["dontpanic", "racing", "yankton", "pink", "temptag", "jumper"]),
+          ("designs", "🖼️", "Designs", ["dontpanic", "racing", "yankton", "pink", "temptag", "jumper", "camowood", "camourban",
+                                        "camodesert", "diamond"]),
           ("uk", "🇬🇧", "UK & Bike", ["ukrear", "ukfront", "ukbike", "usbike", "trade"]),
           ("staff", "⭐", "Staff specials", [k for k, _ in STAFF_STYLES]),
           ("yours", "🔑", "Yours", ["sunset", "bandana", "kosmodo"])]   # + the role plate
@@ -205,6 +237,8 @@ class Plates:
         self.gate = asyncio.Semaphore(2)
         self.busy: set[int] = set()   # people whose plate is being drawn right now
         self.showing: dict[int, str] = {}   # grouped Style menu: the group someone jumped to (until they pick a style)
+        self.showing_ink: dict[int, str] = {}   # Letters menu group (add-ons)
+        self.showing_ext: dict[int, str] = {}   # Slogan, frame & sticker menu group (add-ons)
         CACHE.mkdir(exist_ok=True)
 
     def save(self):
@@ -218,10 +252,29 @@ class Plates:
         floor = discord.utils.get(member.guild.roles, name=STAFF_FLOOR)
         return member.guild_permissions.administrator or bool(floor and member.top_role >= floor) or any(r.name == TEMP_STAFF for r in member.roles)
 
+    @staticmethod
+    def adds(member) -> bool:
+        """The add-ons (ADD_AT): open to everyone from Mon 7 Dec 3pm, Shane early. Only with the clearer menus."""
+        return (time.time() >= ADD_AT or member.id == SHANE) and Plates.clear(member)
+
+    def fonts_for(self, member) -> list[tuple[str, str]]:
+        return FONTS + (ADD_FONTS if self.adds(member) else [])
+
+    def finishes_for(self, member, style: str) -> dict[str, list]:
+        if not self.adds(member) or style in NO_FINISH:
+            return {}
+        return {g: [f for f in opts if not (f[0].startswith("neon-") and style in NO_NEON)] for g, opts in FINISHES.items()}
+
+    def finish(self, member, r: dict) -> str | None:
+        f = r.get("finish")
+        return f if f and any(f == k for g in self.finishes_for(member, r["style"]).values() for k, _, _ in g) else None
+
     def styles_for(self, member) -> list[tuple[str, str]]:
         out = list(MEMBER_STYLES)
         if time.time() >= NEW_AT or member.id == SHANE:
             out += NEW_STYLES
+        if self.adds(member):
+            out += ADD_STYLES
         if self.is_staff(member):
             rk = role_key(member)
             if rk:
@@ -264,9 +317,15 @@ class Plates:
         allowed = {k for k, _ in self.styles_for(member)}
         style = "impound" if imp else (r["style"] if r["style"] in allowed else "classic")
         worn = style != "impound"   # every plate can be Clean / Used / Beat-up (staff too, Shane 2026-12-02); Impound has its own look
-        return {"text": r["text"], "style": style, "font": r.get("font", "classic"), "slogan": r.get("slogan"),
+        font = r.get("font", "classic") if r.get("font", "classic") in {k for k, _ in self.fonts_for(member)} else "classic"
+        adds = self.adds(member) and not imp
+        fin = self.finish(member, {**r, "style": style}) if adds else None
+        return {"text": r["text"], "style": style, "font": font, "slogan": r.get("slogan"),
                 "condition": r.get("condition", "clean") if worn else "clean", "month": month, "year": year,
-                "ink": self.ink(style, r), "rank": self.trade_rank(member) if style == "trade" else None}
+                "ink": self.ink(style, r), "rank": self.trade_rank(member) if style == "trade" else None,
+                "finish": fin, "lights": (r.get("lights") or "off") if fin and fin.startswith("glow-") else None,
+                "frame": r.get("frame") if adds and r.get("frame") in {k for k, _, _ in FRAMES[1:]} else None,
+                "sticker": r.get("sticker") if adds and r.get("sticker") in {k for k, _ in STICKERS[1:]} else None}
 
     def trade_rank(self, member) -> str | None:
         """"PRO TRADER · 25 TRADES" for the Trade plate's corner, or None (it shows a licence number instead)."""
@@ -389,22 +448,82 @@ class Plates:
                 o("Design", "🏍️", lab, k, r["style"], info(k)) for k, lab in styles][:25]))
         cur = r.get("font", "classic")
         v.add_item(discord.ui.Select(custom_id=f"pl:font:{uid}", placeholder="🔤 Font (letter style)", options=[
-            o("Font", "🔤", lab, k, cur, FONT_DESC.get(k)) for k, lab in FONTS]))
-        if not r["style"].startswith("role:"):   # role plates print the role (STAFF, OWNER...) where the slogan goes
+            o("Font", "🔤", lab, k, cur, FONT_DESC.get(k)) for k, lab in self.fonts_for(member)]))
+        adds = self.adds(member) and r["style"] != "impound"
+        role = r["style"].startswith("role:")   # role plates print the role (STAFF, OWNER...) where the slogan goes
+        if adds:
+            v.add_item(self.extras_menu(member, r, o, role))
+        elif not role:
             cur = str(SLOGANS.index(r["slogan"])) if r.get("slogan") in SLOGANS else "0"
             v.add_item(discord.ui.Select(custom_id=f"pl:slogan:{uid}", placeholder="💬 Slogan (small print at the bottom)", options=[
                 o("Slogan", "💬", s, str(i), cur) for i, s in enumerate(SLOGANS)]))
         inks = inks_for(r["style"])
-        if len(inks) > 1:
+        fins = self.finishes_for(member, r["style"])
+        fin = self.finish(member, r)
+        if fins:
+            v.add_item(self.letters_menu(member, r, o, inks, fins, fin))
+        elif len(inks) > 1:
             cur = self.ink(r["style"], r) or "default"
             v.add_item(discord.ui.Select(custom_id=f"pl:ink:{uid}", placeholder="🎨 Letters (colour of your name)", options=[
                 o("Letters", "🎨", "Plate's own colour" if k == "default" else lab, k, cur,
                   "Whatever colour the design comes with" if k == "default" else None) for k, lab in inks]))
         if r["style"] != "impound":
             cur = r.get("condition", "clean")
-            v.add_item(discord.ui.Select(custom_id=f"pl:cond:{uid}", placeholder="🧽 Wear (how worn it looks)", options=[
-                o("Wear", "🧽", lab, k, cur, WEAR_DESC.get(k)) for k, lab in CONDITIONS]))
+            if fin and fin.startswith("glow-"):     # glow plates: wear and lights in one menu (Discord allows 5 menus)
+                cur = f"{cur}:{r.get('lights') or 'off'}"
+                opts = []
+                for k, lab in CONDITIONS:
+                    for l, ln, e in (("on", "lights on", "💡"), ("off", "lights off", "🌙")):
+                        opts.append(o("Wear", e, f"{lab} · {ln}", f"{k}:{l}", cur, WEAR_DESC.get(k)))
+                v.add_item(discord.ui.Select(custom_id=f"pl:cond:{uid}", placeholder="🧽 Wear and lights", options=opts))
+            else:
+                v.add_item(discord.ui.Select(custom_id=f"pl:cond:{uid}", placeholder="🧽 Wear (how worn it looks)", options=[
+                    o("Wear", "🧽", lab, k, cur, WEAR_DESC.get(k)) for k, lab in CONDITIONS]))
         return v
+
+    def letters_menu(self, member, r, o, inks, fins, fin) -> discord.ui.Select:
+        """Letters with the add-ons: one group at a time (Colours / Special letters / Two-tone / Glow), jumps to the rest."""
+        uid = member.id
+        cur_group = next((g for g, opts in fins.items() if any(k == fin for k, _, _ in opts)), "plain")
+        show = self.showing_ink.get(uid) if getattr(self, "showing_ink", None) else None
+        show = show if show in ("plain", *fins) else cur_group
+        cur = fin or (self.ink(r["style"], r) or "default")
+        if show == "plain":
+            opts = [o("Letters", "🎨", "Plate's own colour" if k == "default" else lab, k, cur,
+                      "Whatever colour the design comes with" if k == "default" else None) for k, lab in inks]
+        else:
+            opts = [o("Letters", "🎨", lab, k, cur, d) for k, lab, d in fins[show]]
+        for g, emo, n in LETTER_GROUPS:
+            if g != show and (g == "plain" or fins.get(g)):
+                opts.append(discord.SelectOption(label=f"Show more: {n}", value=f"group:{g}", emoji="📂",
+                                                 description={"plain": "Plain colours", "finish": "Chrome and neon",
+                                                              "two": "Two colours, top to bottom", "glow": "Glows in the dark"}[g]))
+        name = next(n for g, _, n in LETTER_GROUPS if g == show)
+        return discord.ui.Select(custom_id=f"pl:ink:{uid}", placeholder=f"🎨 Letters · {name}", options=opts[:25])
+
+    def extras_menu(self, member, r, o, role: bool) -> discord.ui.Select:
+        """Slogan, frame & sticker with the add-ons: one group at a time, jumps to the rest. Role plates: frame and sticker."""
+        uid = member.id
+        groups = [g for g in EXTRA_GROUPS if not (role and g[0] == "slogan")]
+        keys = [g for g, _, _ in groups]
+        show = self.showing_ext.get(uid) if getattr(self, "showing_ext", None) else None
+        show = show if show in keys else keys[0]
+        if show == "slogan":
+            cur = str(SLOGANS.index(r["slogan"])) if r.get("slogan") in SLOGANS else "0"
+            opts = [o("Slogan", "💬", s, str(i), cur) for i, s in enumerate(SLOGANS)]
+        elif show == "frame":
+            cur = "f:" + (r.get("frame") or "none")
+            opts = [o("Frame", "🖼️", lab, f"f:{k}", cur, d) for k, lab, d in FRAMES]
+        else:
+            cur = "k:" + (r.get("sticker") or "none")
+            opts = [o("Sticker", "🏷️", lab, f"k:{k}", cur) for k, lab in STICKERS]
+        for g, emo, n in groups:
+            if g != show:
+                opts.append(discord.SelectOption(label=f"Show more: {n}", value=f"group:{g}", emoji="📂",
+                                                 description={"slogan": "Small print at the bottom", "frame": "A frame round your plate",
+                                                              "sticker": "A sticker in the corner"}[g]))
+        name = next(n for g, _, n in groups if g == show)
+        return discord.ui.Select(custom_id=f"pl:slogan:{uid}", placeholder=f"💬 Slogan, frame & sticker · {name}", options=opts[:25])
 
     def caption(self, member) -> str:
         imp = self.impounded(member.id)
@@ -485,20 +604,29 @@ class Plates:
                                                                ephemeral=True) or True
             if not r or self.impounded(m.id):
                 return await interaction.response.send_message("You can't change this plate right now.", ephemeral=True) or True
-            if field == "style" and value.startswith("group:"):   # grouped menu: just show another group
-                self.showing[m.id] = value[6:]
+            if value.startswith("group:"):   # grouped menus: just show another group
+                {"style": self.showing, "ink": self.showing_ink, "slogan": self.showing_ext}.get(field, {})[m.id] = value[6:]
                 return await interaction.response.edit_message(view=self.view(m, r)) or True
             if field == "style" and value in {k for k, _ in self.styles_for(m)}:
                 r["style"] = value
                 self.showing.pop(m.id, None)
-            elif field == "font" and value in {k for k, _ in FONTS}:
+            elif field == "font" and value in {k for k, _ in self.fonts_for(m)}:
                 r["font"] = value
             elif field == "slogan" and value.isdigit() and int(value) < len(SLOGANS):
                 r["slogan"] = SLOGANS[int(value)]
+            elif field == "slogan" and value.startswith("f:") and self.adds(m) and value[2:] in {k for k, _, _ in FRAMES}:
+                r["frame"] = None if value[2:] == "none" else value[2:]
+            elif field == "slogan" and value.startswith("k:") and self.adds(m) and value[2:] in {k for k, _ in STICKERS}:
+                r["sticker"] = None if value[2:] == "none" else value[2:]
             elif field == "ink" and value in {k for k, _ in inks_for(r["style"])}:
                 r["ink"] = value
+                r["finish"] = None
+            elif field == "ink" and any(value == k for g in self.finishes_for(m, r["style"]).values() for k, _, _ in g):
+                r["finish"] = value
             elif field == "cond" and value in {k for k, _ in CONDITIONS}:
                 r["condition"] = value
+            elif field == "cond" and ":" in value and value.split(":")[0] in {k for k, _ in CONDITIONS} and value.split(":")[1] in ("on", "off"):
+                r["condition"], r["lights"] = value.split(":")
             else:
                 return await interaction.response.send_message("That option isn't available to you.", ephemeral=True) or True
             self.save()

@@ -14,6 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import real  # noqa: E402
 import real3, real4, real5, real6, real7, real8, real9, real10, sunset2  # noqa: E402,E401
 import real11, real12, real14  # noqa: E402,E401  (UK, bike, trade, Christmas jumper: 2026-12-05)
+import real15  # noqa: E402  (add-ons: finishes, frames, stickers, Camo, Diamond Plate: 2026-12-07)
 
 # style key -> drawing function. Staff role plates are "role:<key>".
 STYLES = {
@@ -29,6 +30,7 @@ STYLES = {
     "kosmodo": real10.kosmodo,   # Wheelie bandit's own
     "ukrear": real11.uk_rear, "ukfront": real11.uk_front, "ukbike": real12.uk_bike, "usbike": real12.us_bike,
     "trade": real12.trade, "jumper": real14.jumper,
+    **real15.DESIGNS,
 }
 
 # the bandana print never changes: draw it once, keep it in assets/, and load it after that (2026-12-03: Bandana
@@ -49,17 +51,53 @@ def _field2_from_disk(seed=5):
 real9.field2 = functools.lru_cache(maxsize=1)(_field2_from_disk)
 
 
-def render(spec: dict, width: int = 1200) -> bytes:
-    real.OPTS.update(font=spec.get("font", "classic"), condition=spec.get("condition", "clean"),
-                     slogan=spec.get("slogan"), month=spec.get("month", "DEC"), year=spec.get("year", "26"),
-                     ink=spec.get("ink"))
+def _swap(name, new, old):
+    for m in list(sys.modules.values()):
+        if getattr(m, name, None) is old:
+            setattr(m, name, new)
+
+
+def draw(spec: dict):
     style, text = spec["style"], spec["text"]
     if style.startswith("role:"):
-        im = real4.staff(text, style[5:])
-    elif style == "trade":
-        im = real12.trade(text, rank=spec.get("rank"))
+        return real4.staff(text, style[5:])
+    if style == "trade":
+        return real12.trade(text, rank=spec.get("rank"))
+    return STYLES[style](text)
+
+
+def render(spec: dict, width: int = 1200) -> bytes:
+    style = spec["style"]
+    framed = spec.get("frame") in real15.FRAME_KINDS and style != "impound"
+    keep = style in real15.KEEP_SLOGAN or style.startswith("role:")
+    real.OPTS.update(font=spec.get("font", "classic"), condition=spec.get("condition", "clean"),
+                     slogan=" " if framed and not keep else spec.get("slogan"),   # with a frame the slogan moves onto it
+                     month=spec.get("month", "DEC"), year=spec.get("year", "26"), ink=spec.get("ink"))
+    if spec.get("finish"):   # catch the name's mask (and the other raised parts) while the plate draws
+        cap = {"main": None, "raised": []}
+        nm, cw, emb = real.name_mask, real11.cw_mask, real.emboss
+
+        def keep_name(fn):
+            def w(*a, **k):
+                m = fn(*a, **k)
+                cap["main"] = m if cap["main"] is None else real.ImageChops.lighter(cap["main"], m)
+                return m
+            return w
+        knm, kcw = keep_name(nm), keep_name(cw)
+
+        def kemb(mask, *a, **k):
+            cap["raised"].append(mask)
+            return emb(mask, *a, **k)
+        _swap("name_mask", knm, nm); _swap("cw_mask", kcw, cw); _swap("emboss", kemb, emb)
+        try:
+            im = draw(spec)
+        finally:
+            _swap("name_mask", nm, knm); _swap("cw_mask", cw, kcw); _swap("emboss", emb, kemb)
+        im = real15.apply(im, spec, cap["main"], cap["raised"])
     else:
-        im = STYLES[style](text)
+        im = draw(spec)
+        if spec.get("sticker") or framed:
+            im = real15.apply(im, spec, None, [])
     im = im.resize((width, int(im.height * width / im.width)), real.Image.LANCZOS)
     buf = io.BytesIO()
     im.save(buf, "PNG", optimize=True)

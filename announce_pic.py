@@ -1,4 +1,4 @@
-import sys; sys.path.insert(0, '.')
+import sys; sys.path.insert(0, '.')  # run from platekit/: announce_pic.py OUT.png ["OUT NOW"]
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageEnhance, ImageFilter
 from real import OPTS
@@ -42,7 +42,7 @@ lg = Image.new("RGBA", s.size, (0, 0, 0, 0)); ImageDraw.Draw(lg).ellipse((gx - 1
 s.alpha_composite(lg.filter(ImageFilter.GaussianBlur(22)))
 s.alpha_composite(logo, (gx, 40))
 d.text((gx + 180, 118), title, font=tf, fill=(255, 255, 255), anchor="lm")
-sf = F(50, 500); a_txt = "OUT NOW  ·  "; b_txt = "/plate"
+sf = F(50, 500); a_txt = (sys.argv[2] if len(sys.argv) > 2 else "OUT NOW") + "  ·  "; b_txt = "/plate"
 wa, wb = d.textlength(a_txt, font=sf), d.textlength(b_txt, font=sf)
 x0 = W / 2 - (wa + wb + 40) / 2
 d.text((x0, 236), a_txt, font=sf, fill=(255, 140, 185), anchor="lm")

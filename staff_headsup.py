@@ -22,7 +22,7 @@ def main():
     if DONE.exists():
         print("already posted"); return
     text = (HERE / "staff-plates-heads-up.md").read_text().strip()
-    img = HERE / "assets" / "new-plates-announce.png"   # same picture as Saturday's announcement
+    img = HERE / "assets" / "new-plates-staff.png"   # same picture as Saturday's, but "COMING SAT 3PM"
     b = uuid.uuid4().hex
     pj = {"content": text, "allowed_mentions": {"parse": []}, "attachments": [{"id": 0, "filename": "new-plates.png"}]}
     data = (f'--{b}\r\nContent-Disposition: form-data; name="payload_json"\r\nContent-Type: application/json\r\n\r\n'.encode()

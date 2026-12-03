@@ -1,0 +1,7 @@
+[Unit]
+Description=DPGS one-off: plate add-ons heads-up in staff-talk (2026-12-06 15:00)
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/homelab/inspect-bot
+ExecStart=%h/.local/share/homelab-bot-venv/bin/python staff_headsup.py staff-extras-heads-up.md new-extras-staff.png staff_extras.done

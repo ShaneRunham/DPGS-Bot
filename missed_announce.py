@@ -19,17 +19,22 @@ def dm(text):
 
 
 def main():
+    # 2026-12-03: also posts the Monday add-ons announcement: missed_announce.py MESSAGE.md PICTURE.png DONE-FILE "TITLE"
+    global DONE
+    md, pic, title = "missed-announce.md", "new-plates-announce.png", "Things You Might've Missed"
+    if len(sys.argv) == 5:
+        md, pic, DONE, title = sys.argv[1], sys.argv[2], HERE / sys.argv[3], sys.argv[4]
     if DONE.exists():
         print("already posted"); return
     plates = len(json.loads((HERE / "plates.json").read_text())["plates"])
-    text = (HERE / "missed-announce.md").read_text().strip().replace("{PLATES}", str(plates))
+    text = (HERE / md).read_text().strip().replace("{PLATES}", str(plates))
     m = L.api("GET", f"/guilds/{L.G}/members/{L.SHANE}"); u = m["user"]
     name = (m.get("nick") or u.get("global_name") or u["username"])[:80]
     av = (f"https://cdn.discordapp.com/guilds/{L.G}/users/{L.SHANE}/avatars/{m['avatar']}.png?size=256" if m.get("avatar")
           else f"https://cdn.discordapp.com/avatars/{L.SHANE}/{u['avatar']}.png?size=256")
     hook = next(w for w in L.api("GET", f"/channels/{L.ANN}/webhooks") if w["id"] == L.HOOK_ID)
     payload = {"content": text, "username": name, "avatar_url": av, "allowed_mentions": {"parse": ["everyone"]}}
-    img = HERE / "assets" / "new-plates-announce.png"   # the new plates, launching at the same moment (plates.NEW_AT)
+    img = HERE / "assets" / pic   # the plates launching at the same moment (plates.NEW_AT / ADD_AT)
     b = uuid.uuid4().hex
     payload["attachments"] = [{"id": 0, "filename": "new-plates.png"}]
     body = (f'--{b}\r\nContent-Disposition: form-data; name="payload_json"\r\nContent-Type: application/json\r\n\r\n'.encode()
@@ -41,7 +46,7 @@ def main():
                                  data=body)
     msg = json.load(urllib.request.urlopen(req))
     DONE.write_text(msg["id"])
-    dm(f"📢 Posted **Things You Might've Missed**: https://discord.com/channels/{L.G}/{L.ANN}/{msg['id']}")
+    dm(f"📢 Posted **{title}**: https://discord.com/channels/{L.G}/{L.ANN}/{msg['id']}")
     print("posted", msg["id"])
 
 

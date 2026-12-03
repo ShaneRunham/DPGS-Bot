@@ -87,7 +87,7 @@ def card(c: dict) -> discord.Embed:
     return house(PINK, "🎯 ACTIVITY CHECK", "Still riding with DPGS?",
                  f"Press **✅ I'm active** to stay on the roster.\n\n**{done}/{total}** checked in\n"
                  f"{bar(done, total)}\n\n⏳ Closes <t:{ends}:R>",
-                 footer="DPGS · Staff and above don't need to check in · DM reminder on day 4")
+                 footer="DPGS · Staff don't need to check in · DM reminder on day 4")
 
 
 def card_view(c: dict) -> discord.ui.View:

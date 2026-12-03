@@ -26,7 +26,7 @@ import cards
 FILE = Path(__file__).resolve().parent / "suggestions.json"
 PUBLIC, QUEUE, BLS = "suggestions", "suggestion-queue", "bls-suggestions"  # channel names end with these
 TEMP_STAFF = "🔑 Temp Staff"  # counts as staff while they hold it (tempstaff.py, Shane 2026-12-02)
-STAFF_FLOOR = "Staff"  # this role and every role above it count as staff (Higher Ups is a ping role only, 2026-12-02)
+STAFF_FLOOR = "Co-Owner"  # this role and every role above it count as staff (was "Staff" until 2026-12-03: Shane deleting the Staff role; admins and Temp Staff count too)
 MIN_DAYS, PER_DAY_SECS, VOTE_DAYS, POPULAR = 7, 86400, 7, 5
 MIN_WHY = 30
 # Member ids that skip the limits without being staff, for testing (.env SUGGEST_SKIP_LIMITS, comma-separated)

@@ -9,3 +9,5 @@
 - <:dpgs_4:000000000000000000> **New fonts:** Graffiti, Brush Script and Stencil
 
 Already got a plate? Just type **/plate**, your look is saved. Every plate goes up on <#000000000000000000> <a:dpgs_eyes_a:000000000000000000>
+
+Can't find something? Type **/help** and ask 🏍️

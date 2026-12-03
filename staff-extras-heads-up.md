@@ -16,3 +16,7 @@ The menus already got clearer wording on Thursday (Design, Font, Letters, Wear),
 - The Christmas Jumper doesn't take letter finishes
 
 **Staff tools work the same:** Apps › **Impound plate** and **Reset plate**. An impounded plate loses its extras until it's released.
+
+**Also new this week:**
+- **`/help`** answers member questions straight away from the crew handbook (<#000000000000000000>). Anything it can't answer lands in <#000000000000000000> › ❓ Help desk. If the same question keeps coming up, tell <@000000000000000000> and it gets added
+- **AutoMod alerts** (slurs, sexual stuff, scam links, mention spam) now all post in <#000000000000000000>

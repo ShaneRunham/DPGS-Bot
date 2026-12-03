@@ -9,6 +9,7 @@ A lot's been added lately. Here's what you can do in DPGS right now:
 - <:dpgs_4:000000000000000000> **Fancy a ride?** Tap **🏍️ Start a ride** in <#000000000000000000>. 3 riders and it's on
 - <:dpgs_5:000000000000000000> **Got an idea?** Tap **💡 Make a suggestion** in <#000000000000000000>. The best ones get made <a:dpgs_fire_a:000000000000000000>
 - <:dpgs_6:000000000000000000> **Show off your ride:** post bikes, clips and memes in <#000000000000000000>, reply to a post to chat about it
+- <:dpgs_7:000000000000000000> **Got a question?** Type **/help** or tap a topic in <#000000000000000000>
 
 ## <:dpgs_new:000000000000000000> Don't miss out: pick your pings <a:dpgs_siren_a:000000000000000000>
 Head to <#000000000000000000> and tap the ones you want: **🏍️ Rideouts**, **🎉 Giveaways**, **⚔️ Battles**, **💱 Trades**, **🗳️ Polls** and **📣 Announcements**. Tap again to turn one off. No role = no ping, so you'll miss rides and giveaways

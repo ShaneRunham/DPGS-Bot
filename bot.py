@@ -27,6 +27,7 @@ Two things it does besides reporting (2026-11-26):
   reply is moved in); chat is removed; a how-it-works card is kept near the bottom (media.py, MEDIA=on, MEDIA_V3).
 - Activity check: monthly ✅ I'm active card, day-4 DM reminder, report in bot-testing (checkin.py, CHECKINS=on).
 - Strikes: rideout rules and a staff strike record, member menu > Apps > Give strike (strikes.py, 2026-11-28).
+- Help desk: /help answers questions from handbook.py, no AI (helpdesk.py, 2026-12-03, HELP_DESK=off|shane|on).
 - Backup: every Sunday 04:00 it saves the whole layout to backups/auto-*.json (snapshot.py), keeping 12.
 It changes nothing else: no roles or channels; the only messages it removes are in #trades (trades2.py) and #media
 (media.py)."""
@@ -48,6 +49,7 @@ import announce
 import checkin
 import checks
 import giveaway
+import helpdesk
 import nicknames
 import selfroles
 import snapshot
@@ -93,6 +95,7 @@ class InspectBot(discord.Client):
         intents.voice_states = True  # activity: when someone joins voice
         intents.guild_scheduled_events = True  # rideout events cancelled in Discord itself (announce.py)
         intents.moderation = True  # mod log: bans and unbans (modlog.py)
+        intents.dm_messages = True  # help desk preview: Shane types questions in the bot's DMs (helpdesk.py)
         super().__init__(intents=intents, allowed_mentions=NO_PINGS)
         self.tree = app_commands.CommandTree(self)
         data = json.loads(ACTIVITY.read_text()) if ACTIVITY.exists() else {}
@@ -117,6 +120,7 @@ class InspectBot(discord.Client):
         self.announce = announce.Announce(self)
         self.selfroles = selfroles.SelfRoles()
         self.giveaways = giveaway.Giveaways(self, self.announce.allowed)
+        self.helpdesk = helpdesk.HelpDesk(self)
         self.welcome = welcome.Welcome(os.environ.get("WELCOME_CARDS", "off") == "on")
 
     def guild(self) -> discord.Guild | None:
@@ -146,10 +150,13 @@ class InspectBot(discord.Client):
             await self.suggestions.ensure_panel(g)
             self.plates.schedule_wall(g)   # catch name/role changes made while the bot was off
             await self.trades.catch_up(g)
+        await self.helpdesk.send_preview()   # HELP_DESK=shane: panel DMed to Shane once
+        if g:
+            await self.helpdesk.ensure_panel(g)   # HELP_DESK=on: panel in #help-desk
 
     async def on_interaction(self, interaction: discord.Interaction):
         for box in (self.suggestions, self.strikes, self.trades, self.checkins, self.announce, self.selfroles,
-                    self.giveaways, self.levels, self.rides, self.garage, self.plates):  # buttons and forms of each feature
+                    self.giveaways, self.levels, self.rides, self.garage, self.plates, self.helpdesk):  # buttons and forms of each feature
             if await box.handle(interaction):
                 return  # commands go to the tree
 
@@ -179,6 +186,8 @@ class InspectBot(discord.Client):
             self.dirty = True
 
     async def on_message(self, message: discord.Message):
+        if message.guild is None:   # DMs: only the help desk preview reads them
+            return await self.helpdesk.on_dm(message)
         if isinstance(message.author, discord.Member):
             self.saw(message.author)
         await self.trades.on_message(message)
@@ -444,6 +453,14 @@ async def move_to_trades_chat(interaction: discord.Interaction, message: discord
 async def remove_listing(interaction: discord.Interaction, message: discord.Message):
     """Message menu > Apps: staff remove a trade post with a reason (DMed, logged in #trade-log)."""
     await bot.trades.open_remove(interaction, message)
+
+
+if helpdesk.mode() == "on":   # not registered in preview, so members never see /help before Shane's go
+    @bot.tree.command(name="help", description="Ask a question about DPGS (only you see the answer)")
+    @app_commands.describe(question="Ask in your own words, or leave it empty for topics")
+    @app_commands.guild_only()
+    async def help_cmd(interaction: discord.Interaction, question: app_commands.Range[str, 2, helpdesk.MAX_Q] | None = None):
+        await bot.helpdesk.command(interaction, question)
 
 
 @tasks.loop(time=WEEKLY)

@@ -22,6 +22,7 @@ FILE = Path(__file__).resolve().parent / "welcome.json"
 PINK, GREY = 0xFF286E, 0x5C5F66
 JOIN = LEAVE = "arrivals"  # channel names end with these
 VERIFY, ROLES, RULES, RIDEOUTS, MAIN = "verification", "roles", "rules", "rideouts", "main-chat"
+HELP = "help-desk"  # help desk (2026-12-03)
 log = logging.getLogger("inspect-bot.welcome")
 
 
@@ -53,7 +54,7 @@ async def avatar(member) -> bytes:
 
 def welcome_embed(g: discord.Guild) -> tuple[discord.Embed, discord.ui.View]:
     ver, roles, rules = channel(g, VERIFY), channel(g, ROLES), channel(g, RULES)
-    ride, main = channel(g, RIDEOUTS), channel(g, MAIN)
+    ride, main, helpdesk = channel(g, RIDEOUTS), channel(g, MAIN), channel(g, HELP)
     rows = []
     if ver:
         rows.append(f"✅ **Unlock the server:** {ver.mention}")
@@ -61,6 +62,8 @@ def welcome_embed(g: discord.Guild) -> tuple[discord.Embed, discord.ui.View]:
         rows.append(f"🔔 **Pick your pings:** {roles.mention}")
     if rules:
         rows.append(f"📕 **Read the rules and find the server map:** {rules.mention}")
+    if helpdesk:
+        rows.append(f"❓ **Stuck? Ask the help desk:** {helpdesk.mention} or type `/help`")
     if ride:
         rows.append(f"🏍️ **Catch a rideout:** {ride.mention}")
     if main:

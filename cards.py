@@ -82,6 +82,7 @@ MAP = {  # channel name after "・" -> what it's for; shown in the server's own 
     "verification": "Link your Roblox to unlock the server",
     "arrivals": "Who's joined and who's left",
     "roles": "Pick which pings you get",
+    "help-desk": "Got a question? Tap a topic, or type `/help` anywhere",
     "trap": "Spam trap: never post here",
     "announcements": "Official DPGS news",
     "giveaways": "Giveaways: tap 🎉 Enter to join",
@@ -175,7 +176,7 @@ def trade_guide(g) -> discord.Embed:
                                 "**✖️ Dismiss**.", False),
                   ("⛔ Trade ban", "Member › **Apps › Trade ban**, with a reason. Blocks posting in trades and "
                                   "threads, removes any rank, logged here. Run it again to lift it.", False)],
-                 footer="DPGS · Staff and above · staff listings get threads too, and skip the slowmode")
+                 footer="DPGS · Co-Owners and up, plus Temp Staff · staff listings get threads too, and skip the slowmode")
 
 
 # --- ⚠️ strikes (staff) --------------------------------------------------------------------
@@ -199,7 +200,7 @@ def strike_guide(g) -> discord.Embed:
                                    "• Not for stuff outside rideouts, handle that normally\n"
                                    "• Appeals come to Higher Ups by DM. If you gave the strike, let someone else decide.",
                    False)],
-                 footer="DPGS · Staff and above")
+                 footer="DPGS · Co-Owners and up, plus Temp Staff")
 
 
 # --- 💡 suggestions -------------------------------------------------------------------------
@@ -234,7 +235,7 @@ def verification(g) -> discord.Embed:
                                 "**Name didn't change?** Give it a few seconds. Still wrong? Ping a staff member", False),
                   ("🔒 Stay safe", "Bloxlink **never** asks for your Roblox password. Anything that does is a scam",
                    False)],
-                 footer="DPGS · Earn your spot · stuck? ping a staff member")
+                 footer="DPGS · Earn your spot · stuck? type /help or ping a staff member")
 
 
 # --- 🏍️ rideouts and 🎉 giveaways (2026-11-30, Shane) -------------------------------------------------------
@@ -276,5 +277,6 @@ def staff_log(g) -> discord.Embed:
                  "⚠️ **Strikes** · strikes given and removed, plus the strikes guide\n"
                  "💱 **Trades** · 🚩 reports (Uphold / Dismiss), removed listings, trade bans, plus the trades guide\n"
                  "🪤 **Spam trap** · accounts removed by the trap\n"
-                 "🎯 **Activity checks** · the monthly check-in report and 📨 Nudge",
-                 footer="DPGS · Staff and above · testing still goes in bot-testing")
+                 "🎯 **Activity checks** · the monthly check-in report and 📨 Nudge\n"
+                 "❓ **Help desk** · questions `/help` couldn't answer: add the common ones to the handbook",
+                 footer="DPGS · Co-Owners and up, plus Temp Staff · testing still goes in bot-testing")

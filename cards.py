@@ -93,7 +93,7 @@ MAP = {  # channel name after "・" -> what it's for; shown in the server's own 
     "wall-of-shame": "The best fails and bails",
     "gta-vi-chat": "GTA VI talk, no story spoilers",
     "suggestions": "Ideas for DPGS and BLS: press the button",
-    "bot-cmds": "Bot commands: `/plate`, `/rank` and level-ups",
+    "bot-cmds": "Commands: `/plate`, `/rank`, `/help`",
     "main vc": "Hang out and chat",
     "rideouts": "Rideouts: tap Interested on the event for a reminder",
     "battles": "Challenge riders and settle it on the road",

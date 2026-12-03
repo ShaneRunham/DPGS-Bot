@@ -36,7 +36,7 @@ def card() -> discord.Embed:
                                   "\n".join(f"{emo} **{name}** · {what}" for name, emo, what in ROLES.values()))
     e.set_author(name="🔔 PING ROLES")
     e.set_thumbnail(url=LOGO_URL)
-    e.set_footer(text=FOOTER, icon_url=LOGO_URL)
+    e.set_footer(text="DPGS · Earn your spot", icon_url=LOGO_URL)   # announce's FOOTER says "DPGS Staff"
     return e
 
 

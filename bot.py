@@ -272,13 +272,9 @@ class InspectBot(discord.Client):
             self.remember(after)  # they changed their own name: keep it, and the Roblox handle goes back on below
         if after.top_role >= after.guild.me.top_role:
             return  # ranked above the bot: Discord won't let it rename them
-        if "BLOXLINK_API_KEY" not in os.environ:
+        want = await self.wanted_nick(after)
+        if not want:
             return
-        async with aiohttp.ClientSession() as s:  # trust Bloxlink's link, not whatever is in the nickname
-            username = await nicknames.roblox_username(s, after.guild.id, after.id)
-        if not username:
-            return
-        want = nicknames.nickname(nicknames.base_name(self.names, after), username)
         if after.nick != want:  # our own edit comes back here and stops at this check
             old = after.nick
             try:
@@ -286,6 +282,17 @@ class InspectBot(discord.Client):
                 log.info("Renamed %s: %r -> %r", after, old, want)
             except discord.HTTPException as e:
                 log.warning("Couldn't rename %s: %s", after, e)
+
+    async def wanted_nick(self, member) -> str | None:
+        """ "ServerName (@RobloxUser)", or just "ServerName" for members staff opted out of the handle."""
+        base = nicknames.base_name(self.names, member)
+        if str(member.id) in nicknames.plain_ids():
+            return base[:32]
+        if "BLOXLINK_API_KEY" not in os.environ:
+            return None
+        async with aiohttp.ClientSession() as s:  # trust Bloxlink's link, not whatever is in the nickname
+            username = await nicknames.roblox_username(s, member.guild.id, member.id)
+        return nicknames.nickname(base, username) if username else None
 
     async def on_guild_join(self, _guild):
         await self.set_up()  # invited while running: add /inspect straight away, no restart needed
@@ -422,6 +429,40 @@ async def give_strike(interaction: discord.Interaction, member: discord.Member):
 async def trade_ban(interaction: discord.Interaction, member: discord.Member):
     """Member menu › Apps: staff toggle the ⛔ Trade banned role, with a reason (trades2.py)."""
     await bot.trades.open_ban(interaction, member)
+
+
+@bot.tree.command(name="handle", description="Hide or show a member's (@Roblox) handle in their name (staff)")
+@app_commands.describe(member="Whose name")
+@app_commands.default_permissions(kick_members=True)  # Co-Owners and up + Temp Staff
+@app_commands.guild_only()
+async def toggle_handle(interaction: discord.Interaction, member: discord.Member):
+    """/handle: staff switch someone's "(@RobloxUser)" off or back on (nicknames.PLAIN, 2026-12-03). A slash command,
+    not a member-menu app: discord.py allows 5 member-menu apps and all 5 are taken."""
+    if not trap.is_staff(interaction.user):
+        return await interaction.response.send_message("Only staff can change that.", ephemeral=True)
+    if member.bot:
+        return await interaction.response.send_message("Bots don't get a handle.", ephemeral=True)
+    hide = str(member.id) not in nicknames.plain_ids()
+    nicknames.set_plain(member.id, hide)
+    await interaction.response.defer(ephemeral=True, thinking=True)
+    want = await bot.wanted_nick(member)
+    note = ""
+    if want and member.nick != want:
+        try:
+            await member.edit(nick=want, reason=f"{interaction.user}: Roblox handle {'off' if hide else 'on'}")
+        except discord.HTTPException:
+            note = "\n-# I couldn't rename them (they rank above me), so change their nickname by hand."
+    shown = want or member.display_name
+    await interaction.followup.send(
+        f"{member.mention} now shows as **{discord.utils.escape_markdown(shown)}**"
+        f"{' with no Roblox handle' if hide else ', handle back on'}. Run `/handle` on them again to undo.{note}",
+        ephemeral=True, allowed_mentions=discord.AllowedMentions.none())
+    e = discord.Embed(colour=0x8E4EC6, title="🏷️ Roblox handle " + ("hidden" if hide else "shown"),
+                      description=f"{interaction.user.mention} turned {member.mention}'s handle {'off' if hide else 'on'}.")
+    try:
+        await bot.modlog.post(interaction.guild, e)
+    except Exception:
+        log.exception("handle toggle: couldn't log")
 
 
 @bot.tree.context_menu(name="Trades profile")

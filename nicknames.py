@@ -30,6 +30,23 @@ def base_name(names: dict, member) -> str:
     return names.get(str(member.id)) or member.global_name or member.name
 
 
+PLAIN = Path(__file__).resolve().parent / "names_plain.json"  # [discord id]: staff opted them out of the "(@roblox)" handle
+
+
+def plain_ids() -> set[str]:
+    """Members staff opted out of the handle (member menu › Apps › Toggle Roblox handle, 2026-12-03)."""
+    try:
+        return set(json.loads(PLAIN.read_text()))
+    except (FileNotFoundError, ValueError):
+        return set()
+
+
+def set_plain(member_id: int, on: bool) -> None:
+    ids = plain_ids()
+    (ids.add if on else ids.discard)(str(member_id))
+    PLAIN.write_text(json.dumps(sorted(ids)))
+
+
 OVERRIDES = Path(__file__).resolve().parent / "roblox_overrides.json"  # {discord id: roblox username}, set by staff
 
 

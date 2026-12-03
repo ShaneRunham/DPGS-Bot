@@ -329,7 +329,8 @@ class Trades2:
                 old = g.get_thread(o["thread"]) or await self.bot.fetch_channel(o["thread"])
                 await old.send(f"🔁 {m.display_name} posted a newer trade: {thread.mention}")
                 await self.close_thread(g, o)
-                await thread.send(f"-# Offers on their last post: {old.mention}")
+                label = old.name.replace("[", "(").replace("]", ")")   # a link with its name, not a closed-thread mention
+                await thread.send(f"-# Offers on their last post: [{label}](<{old.jump_url}>)")   # (phones show "#unknown")
             except discord.HTTPException:
                 pass
         log.info("trades2: %s posted %s", m.display_name, name)

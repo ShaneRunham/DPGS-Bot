@@ -12,7 +12,7 @@ The menus already got clearer wording on Thursday (Design, Font, Letters, Wear),
 - *"Where's glow in the dark?"*: 🎨 Letters › 📂 Show more: Glow in the dark. Lights on/off is in the 🧽 Wear menu
 - *"Where are frames and stickers?"*: 💬 Slogan, frame & sticker › 📂 Show more
 - *"My slogan disappeared"*: with a frame on, the slogan moves onto the frame
-- *"No neon on my UK plate"*: neon isn't on the UK and Trade plates (their raised letters show through it). Chrome, two-tone and glow are
+- *"Why can't I pick neon?"*: neon is only on the darker plates (it washes out on light ones). Some two-tones are hidden on plates where they wouldn't show up, same as the plain colours
 - The Christmas Jumper doesn't take letter finishes
 
 **Staff tools work the same:** Apps › **Impound plate** and **Reset plate**. An impounded plate loses its extras until it's released.

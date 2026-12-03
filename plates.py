@@ -95,6 +95,19 @@ def inks_for(style: str) -> list[tuple[str, str]]:
         block.add("black")
     return [(k, lab) for k, lab in INKS if k not in block]
 MEMBER_KEYS = {k for k, _ in MEMBER_STYLES}
+# Grouped Style menu (2026-12-03, Shane): one menu that shows a group at a time, with jumps to the other groups, so
+# there's room for more designs than Discord's 25 options. A style not listed here lands in "designs".
+# PLATE_GROUPS in .env: "shane" = only Shane sees it (preview), "everyone", anything else = the old single list.
+GROUPS = [("classic", "🎨", "Classic colours", ["classic", "navy", "burgundy", "racinggreen", "blackout", "steel"]),
+          ("designs", "🖼️", "Designs", ["dontpanic", "racing", "yankton", "pink", "temptag"]),
+          ("staff", "⭐", "Staff specials", [k for k, _ in STAFF_STYLES]),
+          ("yours", "🔑", "Yours", ["sunset", "bandana", "kosmodo"])]   # + the role plate
+
+
+def group_of(style: str) -> str:
+    if style.startswith("role:"):
+        return "yours"
+    return next((g for g, _, _, keys in GROUPS if style in keys), "designs")
 
 # Refused anywhere in the text (after undoing look-alike digits and dropping spaces).
 BLOCKED = ("fuck", "fuk", "shit", "cunt", "bitch", "nigg", "nigr", "fag", "retard", "whore", "slut", "dick", "cock",
@@ -174,6 +187,7 @@ class Plates:
         self.st.setdefault("plates", {}); self.st.setdefault("impound", {})
         self.gate = asyncio.Semaphore(2)
         self.busy: set[int] = set()   # people whose plate is being drawn right now
+        self.showing: dict[int, str] = {}   # grouped Style menu: the group someone jumped to (until they pick a style)
         CACHE.mkdir(exist_ok=True)
 
     def save(self):
@@ -253,6 +267,30 @@ class Plates:
         (CACHE / f"{member.id}.png").write_bytes(png)
         return discord.File(io.BytesIO(png), filename="plate.png")
 
+    @staticmethod
+    def grouped(member) -> bool:
+        mode = os.environ.get("PLATE_GROUPS", "off")
+        return mode == "everyone" or (mode == "shane" and member.id == SHANE)
+
+    def style_group_menu(self, uid: int, styles: list[tuple[str, str]], current: str) -> discord.ui.Select:
+        """One group's designs, then a jump to each other group this member has designs in."""
+        have = {}
+        for k, lab in styles:
+            have.setdefault(group_of(k), []).append((k, lab))
+        show = self.showing.get(uid) or group_of(current)
+        if show not in have:
+            show = group_of(current)
+        def desc(k):
+            return "🔒 Staff only · your role's colour, gold trim" if k.startswith("role:") else STYLE_INFO[k]
+        name = next(n for g, _, n, _ in GROUPS if g == show)
+        opts = [discord.SelectOption(label=lab.replace(" (yours only)", ""), value=k, description=desc(k)[:100],
+                                     default=k == current) for k, lab in have[show]]
+        for g, emo, n, _ in GROUPS:
+            if g != show and g in have:
+                opts.append(discord.SelectOption(label=f"➜ {n}", value=f"group:{g}", emoji=emo,
+                                                 description=f"{len(have[g])} more designs"))
+        return discord.ui.Select(custom_id=f"pl:style:{uid}", placeholder=f"Style · {name}", options=opts[:25])
+
     def view(self, member, r: dict) -> discord.ui.View | None:
         if self.impounded(member.id):
             return None
@@ -266,8 +304,11 @@ class Plates:
             if k in ("sunset", "bandana"):
                 return "⭐ " + STYLE_INFO[k]
             return ("🔒 Staff only · " if k not in MEMBER_KEYS else "") + STYLE_INFO[k]
-        v.add_item(discord.ui.Select(custom_id=f"pl:style:{uid}", placeholder="Style", options=[
-            discord.SelectOption(label=lab, value=k, description=info(k)[:100], default=k == r["style"]) for k, lab in styles]))
+        if self.grouped(member):
+            v.add_item(self.style_group_menu(uid, styles, r["style"]))
+        else:
+            v.add_item(discord.ui.Select(custom_id=f"pl:style:{uid}", placeholder="Style", options=[
+                discord.SelectOption(label=lab, value=k, description=info(k)[:100], default=k == r["style"]) for k, lab in styles]))
         v.add_item(discord.ui.Select(custom_id=f"pl:font:{uid}", placeholder="Font", options=[
             discord.SelectOption(label=lab, value=k, default=k == r.get("font", "classic")) for k, lab in FONTS]))
         if not r["style"].startswith("role:"):   # role plates print the role (STAFF, OWNER...) where the slogan goes
@@ -360,8 +401,12 @@ class Plates:
                                                                ephemeral=True) or True
             if not r or self.impounded(m.id):
                 return await interaction.response.send_message("You can't change this plate right now.", ephemeral=True) or True
+            if field == "style" and value.startswith("group:"):   # grouped menu: just show another group
+                self.showing[m.id] = value[6:]
+                return await interaction.response.edit_message(view=self.view(m, r)) or True
             if field == "style" and value in {k for k, _ in self.styles_for(m)}:
                 r["style"] = value
+                self.showing.pop(m.id, None)
             elif field == "font" and value in {k for k, _ in FONTS}:
                 r["font"] = value
             elif field == "slogan" and value.isdigit() and int(value) < len(SLOGANS):

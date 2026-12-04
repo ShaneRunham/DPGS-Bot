@@ -353,8 +353,7 @@ ENTRIES = [
          a="Winners get pinged in #{giveaways} and staff sort the prize out with you. Not heard anything? Message a staff member."),
     dict(id="bls-cc", topic="bls", draft=True, q="How do I get BLS content creator?",
          keys="content creator cc youtuber tiktok creator role bls cc",
-         a="Apply at **bikelifesociety.com/apply** › **Content Creator** (sign in with Discord). "
-           "BLS's **#🤔 content-creator-info** has the full requirements. Roughly:\n"
+         a="Apply at **bikelifesociety.com/apply** › **Content Creator** (sign in with Discord). What they look for:\n"
            "• **YouTube:** 2,500+ subs, 1,000+ views a video, 2+ BLS videos every 2 weeks\n"
            "• **TikTok:** 5,000+ followers, 3,000+ views a post, 4+ BLS posts every 2 weeks\n"
            "• **Twitch:** 1,500+ followers, 75+ viewers, 2+ BLS streams every 2 weeks\n"

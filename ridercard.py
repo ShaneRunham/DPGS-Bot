@@ -58,7 +58,8 @@ def rider_card(avatar, name, stats, bikes, since, plate=None):
         cx, cy = x + (k % 3) * 285, 318 + (k // 3) * 132
         tracked(d, (cx, cy), lab, F(BOLD, 26), DIM, 3); tracked(d, (cx, cy + 28), val, F(BLACK, 60), col, 2)
     tracked(d, (56, 650), "GARAGE", F(BOLD, 28), DIM, 4)
-    tracked(d, (56, 684), "  ·  ".join(bikes), F(BLACK, 46), INK, 2)
+    text, font = garage_line(bikes, (W - 56 - PLATE_W - 36 if plate is not None else W - 56) - 56)
+    tracked(d, (56, 684 + (46 - font.size) // 2), text, font, INK, 2)
     tracked(d, (56, 770), "EARN YOUR SPOT", F(BLACK, 48), accent, 8)
     if plate is None:
         tracked(d, (W - 56 - tw(f"DPGS SINCE {since}", F(BOLD, 34), 3), 780), f"DPGS SINCE {since}", F(BOLD, 34), DIM, 3)
@@ -68,6 +69,23 @@ def rider_card(avatar, name, stats, bikes, since, plate=None):
 
 
 PLATE_W, PLATE_TOP = 344, 640
+
+
+def garage_line(bikes, maxw):
+    """The garage row, kept clear of the plate (2026-12-04: long names ran under it and off the card): as many bikes
+    as fit (text may shrink a little first), then "+N MORE"; one very long name ends in "…"."""
+    if not bikes:
+        return "", F(BLACK, 46)
+    for n in range(len(bikes), 0, -1):
+        text = "  ·  ".join(bikes[:n]) + (f"  ·  +{len(bikes) - n} MORE" if n < len(bikes) else "")
+        for size in (46, 40):
+            if tw(text, F(BLACK, size), 2) <= maxw:
+                return text, F(BLACK, size)
+    font, more = F(BLACK, 40), (f"  ·  +{len(bikes) - 1} MORE" if len(bikes) > 1 else "")
+    name = bikes[0]
+    while name and tw(name + "…" + more, font, 2) > maxw:
+        name = name[:-1]
+    return name.rstrip() + "…" + more, font
 
 
 def place_plate(card, plate_png):

@@ -33,7 +33,18 @@ FILE = Path(__file__).resolve().parent / "levels.json"
 UK = ZoneInfo("Europe/London")
 NO_XP = ("bot-cmds", "trap")
 MSG_XP, MSG_COOLDOWN, VOICE_XP, MEDIA_XP, MEDIA_PER_DAY = (15, 25), 60, 10, 50, 3
-BADGES = [(5, "🔰 Rookie Rider"), (10, "🛞 Street Rider"), (20, "🔥 Road Veteran"), (30, "👑 Road Legend")]
+BADGES_OLD = [(5, "🔰 Rookie Rider"), (10, "🛞 Street Rider"), (20, "🔥 Road Veteran"), (30, "👑 Road Legend")]
+# The 8-badge ladder (Shane, 2026-12-03), live from BADGES_AT (Mon 7 Dec 3pm, same moment as plates.ADD_AT). At that
+# moment tick() renames the 4 old roles (same order, so holders keep them) and makes the 4 new ones (migrate_badges).
+BADGES_NEW = [(5, "🚲 Stabilisers"), (10, "🔰 L-Plates"), (15, "📢 Rev Bomber"), (20, "💨 Wheelie Merchant"),
+              (25, "🚓 Fed Dodger"), (30, "🕛 12 O'Clock Club"), (40, "😈 Absolute Menace"), (50, "🐐 Bike Life GOAT")]
+BADGES = BADGES_OLD   # name kept for levels_golive.py (a finished one-off) and older tests
+OLD_TO_NEW = {0: 0, 1: 1, 2: 3, 3: 5}   # old badge index -> its new place (Rookie->Stabilisers ... Legend->12 O'Clock)
+BADGES_AT = dt.datetime(2026, 12, 7, 15, 0, tzinfo=UK).timestamp()
+
+
+def badges(now: float | None = None) -> list[tuple[int, str]]:
+    return BADGES_NEW if (time.time() if now is None else now) >= BADGES_AT else BADGES_OLD
 WEEKLY_AT = (6, 19)  # Sunday, 19:00 UK
 LEVEL_CH, WEEKLY_CH = "bot-cmds", "main-chat"
 log = logging.getLogger("inspect-bot.levels")
@@ -63,8 +74,8 @@ def level_of(xp: int) -> tuple[int, int, int]:
 
 
 def badge_for(level: int) -> int:
-    """Index into BADGES of the badge this level earns, or -1."""
-    return max((i for i, (lv, _) in enumerate(BADGES) if level >= lv), default=-1)
+    """Index into badges() of the badge this level earns, or -1."""
+    return max((i for i, (lv, _) in enumerate(badges()) if level >= lv), default=-1)
 
 
 def short(n: int) -> str:
@@ -165,7 +176,9 @@ class Levels:
             if len(live) >= 2:
                 for m in live:
                     await self.add(m, VOICE_XP, "voice")
-        if mode() == "on" and not self.st["badges_synced"] and len(self.badge_roles(g)) == len(BADGES):
+        if time.time() >= BADGES_AT and not self.st.get("badges_v2"):
+            await self.migrate_badges(g)
+        if mode() == "on" and not self.st["badges_synced"] and len(self.badge_roles(g)) == len(badges()):
             done = 0
             for uid, xp in list(self.st["xp"].items()):
                 m = g.get_member(int(uid))
@@ -196,12 +209,40 @@ class Levels:
         return next((c for c in g.text_channels if c.name.split("・")[-1] == name), None)
 
     def badge_roles(self, g) -> list:
-        if len(self.st["badge_roles"]) != len(BADGES) or not all(g.get_role(i) for i in self.st["badge_roles"]):
-            found = [discord.utils.get(g.roles, name=name) for _, name in BADGES]
+        if len(self.st["badge_roles"]) != len(badges()) or not all(g.get_role(i) for i in self.st["badge_roles"]):
+            found = [discord.utils.get(g.roles, name=name) for _, name in badges()]
             if all(found):
                 self.st["badge_roles"] = [r.id for r in found]
                 self.dirty = True
         return [g.get_role(i) for i in self.st["badge_roles"]] if self.st["badge_roles"] else []
+
+    async def migrate_badges(self, g: discord.Guild):
+        """Once, at BADGES_AT: rename the 4 old badge roles to their new names, make the 4 new ones, put all 8 in
+        ladder order (lowest at the bottom, where the old ones sat) and let the next tick re-give everyone's badge."""
+        old = [g.get_role(i) for i in self.st["badge_roles"]] if len(self.st["badge_roles"]) == len(BADGES_OLD) else []
+        if not old or not all(old):
+            old = [discord.utils.get(g.roles, name=n) for _, n in BADGES_OLD]
+        new: list = [None] * len(BADGES_NEW)
+        try:
+            for i, r in enumerate(old):
+                if r:
+                    j = OLD_TO_NEW[i]
+                    await r.edit(name=BADGES_NEW[j][1], reason="Badge ladder v2 (Shane)")
+                    new[j] = r
+            for j, (_, name) in enumerate(BADGES_NEW):
+                if new[j] is None:
+                    new[j] = discord.utils.get(g.roles, name=name) or await g.create_role(
+                        name=name, permissions=discord.Permissions.none(), hoist=False, mentionable=False,
+                        reason="Badge ladder v2 (Shane)")
+            base = min(r.position for r in new)   # keep the block where the old badges were, lowest badge lowest
+            await g.edit_role_positions({r: base + k for k, r in enumerate(new)}, reason="Badge ladder v2 order")
+        except discord.HTTPException as e:
+            return log.warning("levels: badge migration failed, will retry next tick: %s", e)
+        self.st["badge_roles"] = [r.id for r in new]
+        self.st["badges_v2"] = True
+        self.st["badges_synced"] = False   # tick re-gives everyone the badge their level earns now
+        self.dirty = True
+        log.info("levels: badge ladder v2 in place (%s)", ", ".join(r.name for r in new))
 
     async def sync_badge(self, member: discord.Member, level: int) -> str | None:
         roles = self.badge_roles(member.guild)
@@ -258,7 +299,7 @@ class Levels:
         lv, into, need_ = level_of(total)
         pos, riders = self.position(member.guild, member.id)
         b = badge_for(lv)
-        badge = BADGES[b][1].split(" ", 1)[1].upper() if b >= 0 else None
+        badge = badges()[b][1].split(" ", 1)[1].upper() if b >= 0 else None
         avatar = await member.display_avatar.replace(size=512, format="png").read()
         from rankcard import rank_card
         return rank_card(avatar, plain(member.display_name), lv, into, need_, pos, riders, total, badge,

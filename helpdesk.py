@@ -53,13 +53,16 @@ def mode() -> str:
 # --- matching -----------------------------------------------------------------------------------------------
 def live(eid: str, now: float | None = None) -> bool:
     """False for an entry whose launch (plates.NEW_AT / ADD_AT) hasn't happened yet."""
-    when = BY_ID[eid].get("after")
-    if not when:
-        return True
-    if when not in AFTER:
-        import plates
-        AFTER[when] = getattr(plates, when)
-    return (time.time() if now is None else now) >= AFTER[when]
+    now = time.time() if now is None else now
+    for key, live_after in (("after", True), ("until", False)):   # after= shows from that launch, until= hides from it
+        when = BY_ID[eid].get(key)
+        if when:
+            if when not in AFTER:
+                import plates
+                AFTER[when] = getattr(plates, when)
+            if (now >= AFTER[when]) != live_after:
+                return False
+    return True
 
 
 def stem(w: str) -> str:

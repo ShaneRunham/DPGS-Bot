@@ -20,3 +20,4 @@ The menus already got clearer wording on Thursday (Design, Font, Letters, Wear),
 **Also new this week:**
 - **`/help`** answers member questions straight away from the crew handbook (<#000000000000000000>). Anything it can't answer lands in <#000000000000000000> › ❓ Help desk. If the same question keeps coming up, tell <@000000000000000000> and it gets added
 - **AutoMod alerts** (slurs, sexual stuff, scam links, mention spam) now all post in <#000000000000000000>
+- **Level badges get new names Monday 3pm**, and there are 8 now, up to level 50. Same roles renamed plus 4 new ones (Rev Bomber, Fed Dodger, Absolute Menace, Bike Life GOAT). Nobody loses their badge

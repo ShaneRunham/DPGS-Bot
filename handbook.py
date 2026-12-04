@@ -192,13 +192,26 @@ ENTRIES = [
            "• **Posting a clip or photo** in #{media}: +50 (up to 3 a day)\n"
            "`/rank` shows your card, `/leaderboard` the top 10. Top 3 of the week get a shout-out on Sundays.\n"
            "-# No XP in #{bot-cmds}."),
-    dict(id="badges", topic="ranks", q="What are the level badges?",
-         keys="badge badges level roles rookie rider street rider road veteran road legend role for level",
+    dict(id="badges", topic="ranks", q="What are the level badges?", until="ADD_AT",
+         keys="badge badges level roles rookie rider street rider road veteran road legend role for level next badge",
          a="Hit a level and the badge role comes by itself:\n"
            "🔰 **Rookie Rider:** level 5\n"
            "🛞 **Street Rider:** level 10\n"
            "🔥 **Road Veteran:** level 20\n"
            "👑 **Road Legend:** level 30"),
+    dict(id="badges-v2", topic="ranks", q="What are the level badges?", after="ADD_AT",
+         keys="badge badges level roles stabilisers l-plates l plates rev bomber wheelie merchant fed dodger "
+              "12 oclock club o'clock absolute menace bike life goat role for level new badges renamed next badge",
+         a="Hit a level and the badge role comes by itself:\n"
+           "🚲 **Stabilisers:** level 5\n"
+           "🔰 **L-Plates:** level 10\n"
+           "📢 **Rev Bomber:** level 15\n"
+           "💨 **Wheelie Merchant:** level 20\n"
+           "🚓 **Fed Dodger:** level 25\n"
+           "🕛 **12 O'Clock Club:** level 30\n"
+           "😈 **Absolute Menace:** level 40\n"
+           "🐐 **Bike Life GOAT:** level 50\n"
+           "-# Check yours with `/rank`."),
     dict(id="crew-rank", topic="ranks", q="How do I rank up in the crew?",
          keys="rank up promote promotion crew rank tryout tryouts try out join the crew become staff "
               "get staff higher rank earn your spot",

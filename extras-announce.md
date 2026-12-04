@@ -10,4 +10,8 @@
 
 Already got a plate? Just type **/plate**, your look is saved. Every plate goes up on <#000000000000000000> <a:dpgs_eyes_a:000000000000000000>
 
+## <:dpgs_new:000000000000000000> New rider badges
+Levels now go all the way to **50**, with **8 badges** to earn. Your badge has a new name: check yours with **/rank** in <#000000000000000000>
+🚲 Stabilisers **5** · 🔰 L-Plates **10** · 📢 Rev Bomber **15** · 💨 Wheelie Merchant **20** · 🚓 Fed Dodger **25** · 🕛 12 O'Clock Club **30** · 😈 Absolute Menace **40** · 🐐 Bike Life GOAT **50**
+
 Can't find something? Type **/help** and ask 🏍️

@@ -2,6 +2,7 @@
 import re
 import sys
 import unittest
+from unittest import mock
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -72,6 +73,11 @@ UNKNOWN = ["what's the capital of france", "lol", "hello", "whats the weather li
 
 class Match(unittest.TestCase):
     def test_member_questions(self):
+        import plates
+        with mock.patch.object(helpdesk.time, "time", return_value=plates.NEW_AT - 3600):   # answers as before the launches
+            self._member_questions()
+
+    def _member_questions(self):
         wrong = {q: (helpdesk.match(q)[0], want, helpdesk.score(q)[:3]) for q, want in ASKS.items()
                  if helpdesk.match(q)[0] != want}
         self.assertEqual(wrong, {})
@@ -248,8 +254,13 @@ class Launches(unittest.TestCase):
                             "how do i get camo plate": "plate-extras", "how do i make a plate": "plate",
                             "how do i change my plate": "plate-change"}.items():
                 self.assertEqual(helpdesk.match(q)[0], want, (q, helpdesk.score(q)[:3]))
+            for q, want in {"what are the level badges": "badges-v2", "how do i get absolute menace": "badges-v2",
+                            "what level is fed dodger": "badges-v2"}.items():
+                self.assertEqual(helpdesk.match(q)[0], want, (q, helpdesk.score(q)[:3]))
             for e in handbook.ENTRIES:
-                self.assertEqual(helpdesk.match(e["q"])[0], e["id"], e["q"])
+                if helpdesk.live(e["id"]):
+                    self.assertEqual(helpdesk.match(e["q"])[0], e["id"], e["q"])
+            self.assertFalse(helpdesk.live("badges"))
 
 
 if __name__ == "__main__":

@@ -358,9 +358,10 @@ ENTRIES = [
            "• **YouTube:** 2,500+ subs, 1,000+ views a video, 2+ BLS videos every 2 weeks\n"
            "• **TikTok:** 5,000+ followers, 3,000+ views a post, 4+ BLS posts every 2 weeks\n"
            "• **Twitch:** 1,500+ followers, 75+ viewers, 2+ BLS streams every 2 weeks\n"
+           "• **Other platforms:** no set numbers, staff review your profile by hand\n"
            "You need at least 7 BLS videos or posts up already (4 streams on Twitch), and to be in the BLS Discord "
            "and the **BLS Roblox group**.\n"
-           "-# Numbers from BLS's post in Aug 2026: check their channel for the latest."),
+           "-# From BLS's apply page. Clean, BLS-focused content matters more than the numbers."),
     dict(id="bls-bug", topic="bls", draft=True, q="Where do I tell BLS about a bug?",
          keys="bug glitch broken report bug fix forks problem in game bug report",
          a="Post it in BLS's **#⁉️ get-help** in their Discord, with the bike or map and what went wrong."),

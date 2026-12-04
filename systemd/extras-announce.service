@@ -4,4 +4,4 @@ Description=DPGS one-off: "New Plate Extras" announcement with @everyone (2026-1
 [Service]
 Type=oneshot
 WorkingDirectory=%h/homelab/inspect-bot
-ExecStart=%h/.local/share/homelab-bot-venv/bin/python missed_announce.py extras-announce.md new-extras-announce.png extras_announce.done "New Plate Extras"
+ExecStart=%h/.local/share/homelab-bot-venv/bin/python missed_announce.py extras-announce.md new-extras-announce.png extras_announce.done "New Plate Extras + Rider Badges"

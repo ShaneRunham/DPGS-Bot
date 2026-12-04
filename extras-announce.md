@@ -1,4 +1,4 @@
-# <:dpgs:000000000000000000> New Plate Extras <a:dpgs_spin:000000000000000000>
+# <:dpgs:000000000000000000> New Plate Extras + Rider Badges <a:dpgs_spin:000000000000000000>
 [@everyone]
 
 **/plate** just got a load of new options. Type **/plate** in <#000000000000000000> and use the menus under your plate:

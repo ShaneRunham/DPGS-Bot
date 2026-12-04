@@ -36,7 +36,7 @@ from urllib.parse import urlparse
 import discord
 
 CHANNEL, CHAT = "media", "main-chat"
-FIRE = "<:dpgs_fire:000000000000000000>"
+FIRE = "<a:dpgs_fire_a:000000000000000000>"   # animated: the static dpgs_fire went unavailable when Level 1 was turned off for the server tag (2026-12-04)
 STICKY_AFTER, QUIET = 15, 600
 STATE = Path(__file__).resolve().parent / "media.json"
 TILES = ["<:dpgs_1:000000000000000000>", "<:dpgs_2:000000000000000000>", "<:dpgs_3:000000000000000000>",

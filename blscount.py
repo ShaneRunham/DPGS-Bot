@@ -1,7 +1,7 @@
 """Live BLS player count (2026-12-03, Shane picked option A): a locked voice channel at the top of the server, right
 under #🪤・trap and above START HERE, named "🏍️・BLS · 241 riding". The number is BikeLife Society's player count from
-Roblox's public games API (not BLS's own site). Renamed at most every 10 minutes (Discord allows a bot two renames per
-channel per 10 minutes), and only when the number changed. Nobody can join it: Connect is denied for everyone.
+Roblox's public games API (not BLS's own site). Rounded to the nearest 10 and renamed at most every 30 minutes (each rename is an audit-log entry; Shane
+2026-12-04), and only when the rounded number changed. Nobody can join it: Connect is denied for everyone.
 Off unless BLS_COUNT=on in .env. If the channel is deleted, the bot makes it again (copying the trap channel's view
 permissions, so the same people see it).
 
@@ -33,6 +33,7 @@ NEWS_CH = "bike-life-news"
 NEWS_FILE = Path(__file__).resolve().parent / "blsnews.json"
 SHANE = 000000000000000000
 GAP = 6 * 3600
+RENAME_EVERY = 30 * 60   # each rename is an audit-log entry (Shane 2026-12-04): at most one per 30 min, count rounded to 10
 log = logging.getLogger("inspect-bot.blscount")
 
 
@@ -83,7 +84,8 @@ def label(n: int | None) -> str:
 class BLSCount:
     def __init__(self, bot):
         self.bot = bot
-        self.last: int | None = None   # latest BLS player count, also shown in the bot's rotating status
+        self.last: int | None = None   # latest exact BLS player count, shown in the bot's rotating status
+        self.renamed_at = 0.0
 
     @staticmethod
     def on() -> bool:
@@ -169,7 +171,8 @@ class BLSCount:
             self.last = n
         if n is None:
             return                      # keep the last number rather than blanking it
-        name = label(n)
+        name = label(int(round(n, -1)))   # nearest 10: small drifts (167 -> 171) don't rename, so fewer audit-log entries
         ch = await self.ensure(g, name)
-        if ch and ch.name != name:
+        if ch and ch.name != name and time.time() - self.renamed_at >= RENAME_EVERY:
             await ch.edit(name=name, reason="BLS player count")
+            self.renamed_at = time.time()

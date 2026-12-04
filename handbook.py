@@ -352,7 +352,8 @@ ENTRIES = [
          a="Winners get pinged in #{giveaways} and staff sort the prize out with you. Not heard anything? Message a staff member."),
     dict(id="bls-cc", topic="bls", draft=True, q="How do I get BLS content creator?",
          keys="content creator cc youtuber tiktok creator role bls cc",
-         a="Check BLS's **#content-creator-info** in their Discord, it has the requirements and how to apply."),
+         a="There's no sign-up channel right now. BLS announces creator deals in their **#sub-announcements** "
+           "(they've paid Robux for good videos before), and you can share clips in their **#content**."),
     dict(id="bls-bug", topic="bls", draft=True, q="Where do I tell BLS about a bug?",
          keys="bug glitch broken report bug fix forks problem in game bug report",
          a="Post it in BLS's **#⁉️ get-help** in their Discord, with the bike or map and what went wrong."),

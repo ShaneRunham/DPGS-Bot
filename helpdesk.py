@@ -53,6 +53,8 @@ def mode() -> str:
 # --- matching -----------------------------------------------------------------------------------------------
 def live(eid: str, now: float | None = None) -> bool:
     """False for an entry whose launch (plates.NEW_AT / ADD_AT) hasn't happened yet."""
+    if BY_ID[eid].get("draft") and os.environ.get("HELP_BLS", "off") != "on":
+        return False
     now = time.time() if now is None else now
     for key, live_after in (("after", True), ("until", False)):   # after= shows from that launch, until= hides from it
         when = BY_ID[eid].get(key)
@@ -152,6 +154,8 @@ def panel(preview: bool = False) -> discord.Embed:
 def panel_view() -> discord.ui.View:
     v = discord.ui.View(timeout=None)
     for key, (label, emoji, _) in handbook.TOPICS.items():
+        if not any(e["topic"] == key and live(e["id"]) for e in handbook.ENTRIES):
+            continue   # a topic with nothing live yet (e.g. the BLS drafts) gets no button
         v.add_item(discord.ui.Button(custom_id=f"hd:t:{key}", label=label, emoji=emoji,
                                      style=discord.ButtonStyle.secondary))
     v.add_item(discord.ui.Button(custom_id="hd:ask", label="Ask a question", emoji="✍️",

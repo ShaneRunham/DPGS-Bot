@@ -14,6 +14,7 @@ TOPICS = {  # key -> (button label, emoji, card colour)
     "trades": ("Trades", "💱", 0x30A46C),
     "ranks": ("Levels & ranks", "🏆", 0xF5A524),
     "server": ("Server & rules", "📕", 0xFF286E),
+    "bls": ("BLS game", "🎮", 0xE5484D),   # draft=True entries: hidden until HELP_BLS=on (2026-12-04)
 }
 
 ENTRIES = [
@@ -266,4 +267,65 @@ ENTRIES = [
          keys="trap spam trap 🪤 kicked removed for posting",
          a="#{trap} catches spam bots and hacked accounts. **Never post there**: anything posted gets you removed "
            "automatically. Looking for the chat? It's #{main-chat}."),
+
+    # --- 🎮 BLS game (2026-12-04): from the BLS game page, BLS's Discord and fan guides; Shane checked. draft until HELP_BLS=on
+    dict(id="bls-what", topic="bls", draft=True, q="What is Bike Life Society?",
+         keys="bls bike life society bikelife game what is roblox play where",
+         a="A realistic bike life game on Roblox: wheelies, rideouts, crews and police chases across 3 cities.\n"
+           "[▶️ Play BLS](https://www.roblox.com/games/114502773150473)"),
+    dict(id="bls-maps", topic="bls", draft=True, q="What maps are there in BLS?",
+         keys="map maps city cities baltimore chicago puerto rico where ride",
+         a="Three: **Baltimore** (the newest), **Chicago** and **Puerto Rico**."),
+    dict(id="bls-cash", topic="bls", draft=True, q="How do I earn cash in BLS?",
+         keys="cash money earn make money rich grind fast cash bls",
+         a="Riding and doing tricks, plus **daily missions**, **daily rewards** and **jobs**."),
+    dict(id="bls-bikes", topic="bls", draft=True, q="How do I get more bikes in BLS?",
+         keys="bikes new bike buy bike get bikes dirt bike motorcycle collect more bikes quad",
+         a="There are 100+ dirt bikes and motorcycles. Buy them with cash, or trade other riders in #{trades} "
+           "or on **bikelifesociety.com/trading**."),
+    dict(id="bls-level", topic="bls", draft=True, q="How do BLS missions and leaderboards work?",
+         keys="bls level in game leaderboard leaderboards global missions daily rewards jobs bls rank level up in bls",
+         a="Daily missions, daily rewards and jobs. Top riders make the **global leaderboards**.\n"
+           "-# Not the same as your DPGS `/rank`, that's XP for being active here."),
+    dict(id="bls-police", topic="bls", draft=True, q="How do I become a cop in BLS?",
+         keys="police cop cops join police be a cop gamepass chase jail arrest",
+         a="The police team is a **gamepass**. With it you can chase riders and send them to jail."),
+    dict(id="bls-devices", topic="bls", draft=True, q="Can I play BLS on phone or console?",
+         keys="phone mobile console xbox playstation ps5 controller pc device platform",
+         a="Yes: **PC, mobile and console**."),
+    dict(id="bls-trade", topic="bls", draft=True, q="How does trading work in the BLS game?",
+         keys="in game trade pop up bls trading game trade menu",
+         a="Always use the **in-game trade pop-up**, never hand a bike over first. No cross trading: Robux, real "
+           "money or other games = BLS trade ban. Trades are final."),
+    dict(id="bls-kits", topic="bls", draft=True, q="How do I make a custom helmet or kit?",
+         keys="custom helmet kit clothing outfit design paint template decal",
+         a="BLS's Discord has **custom helmet kit** and **custom clothing tutorials**, and our #{clothing-templates} "
+           "has kit templates to paint."),
+    dict(id="bls-update", topic="bls", draft=True, q="When's the next BLS update?",
+         keys="update next update new update patch leaks sneak peek coming soon when",
+         a="Sneak peeks and update news land in #{bike-life-news}. We follow BLS's #leaks, so you see them first."),
+    dict(id="bls-staff", topic="bls", draft=True, q="How do I become BLS staff?",
+         keys="bls staff apply application moderator become mod tester",
+         a="Apply at **bikelifesociety.com/apply** when applications are open. BLS announces it in their Discord."),
+    dict(id="bls-codes", topic="bls", draft=True, q="Are there BLS codes?",
+         keys="codes code redeem free cash promo",
+         a="1. Join the **BikeLife Society Roblox group** (codes need it)\n"
+           "2. Open **Codes** on your in-game phone\n"
+           "3. Type the code exactly and tap **Redeem**\n"
+           "New codes go up in BLS's **#codes**."),
+    dict(id="bls-wheelie", topic="bls", draft=True, q="How do I wheelie in BLS?",
+         keys="wheelie wheelies how to wheelie controls keys shift stoppie tricks controller keyboard keybinds",
+         a="**PC:** hold **Shift**\n**Controller:** push the **right stick up**\n"
+           "**Every control, mobile too:** open the **Controls** app on your in-game phone"),
+    dict(id="bls-crew", topic="bls", draft=True, q="How do I start a crew in BLS?",
+         keys="crew start crew create crew crew pass tag above head official crew own crew",
+         a="Tap **Crews** › **Create crew** and it asks you to buy the **crew pass**. That makes it an official crew, "
+           "with your tag above your members' heads. Without it you can still run one, it just isn't official in-game."),
+    dict(id="bls-dpgs", topic="bls", draft=True, q="How do I join DPGS in-game?",
+         keys="dpgs in game join dpgs crew tag rep dpgs ingame join the crew",
+         a="DPGS is an **official BLS crew**. Ask a staff member and they'll get you in."),
+    dict(id="bls-help", topic="bls", draft=True, q="How do I get BLS help or appeal a ban?",
+         keys="bls help support bug report hacker exploiter banned ban appeal unban trade banned ticket",
+         a="Game questions and bugs: BLS's **#⁉️ get-help** in their Discord.\n"
+           "**Banned or trade banned?** Appeal at **bikelifesociety.com/appeal**."),
 ]

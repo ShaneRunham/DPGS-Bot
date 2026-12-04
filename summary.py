@@ -72,11 +72,22 @@ class Summary:
                                        f"{len(reports)} reports ({upheld} upheld)", True),
                          ("🛡️ Safety", f"{c.get('trap', 0)} caught by the trap\n{c.get('bans', 0)} bans · "
                                        f"{c.get('kicks', 0)} kicks · {strikes} strikes", True),
+                         ("❓ Help desk", self.helpdesk_line(now), False),
                          ("🏆 Top riders this week", "\n".join(
                              f"{m_} **{p.display_name}** · {x:,} XP" for m_, (p, x) in zip("🥇🥈🥉", top)) or "No XP yet",
                           False)],
                         footer="DPGS · Sent every Sunday at 18:55")
         return e
+
+    def helpdesk_line(self, now: float) -> str:
+        h = getattr(self.bot, "helpdesk", None)
+        if not h:
+            return "Not running"
+        n, unsure, top = h.week(now)
+        if not n:
+            return "No questions this week"
+        busiest = " · ".join(f"{label} {k}" for label, k in top[:3])
+        return f"**{n}** question{'s' * (n != 1)} · {unsure} it couldn't answer" + (f"\nMost asked: {busiest}" if busiest else "")
 
     async def tick(self, g: discord.Guild):
         if not enabled():

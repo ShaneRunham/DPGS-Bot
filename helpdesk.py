@@ -237,12 +237,32 @@ class HelpDesk:
             self.st = {}
         self.st.setdefault("preview_sent", False)
         self.st.setdefault("unanswered", [])
+        self.st.setdefault("stats", [])   # anonymous: [{"at", "topic" or None}], no names or wording (2026-12-04)
         self.asked: dict[int, list[float]] = {}   # rate limit, memory only
 
     def save(self):
         tmp = FILE.with_suffix(".tmp")
         tmp.write_text(json.dumps(self.st, indent=1, ensure_ascii=False))
         tmp.replace(FILE)
+
+    def record(self, user, eid: str | None, now: float | None = None):
+        """Count one answered (or unanswered: eid None) question for the weekly summary. Shane's tests don't count."""
+        if getattr(user, "id", None) == SHANE:
+            return
+        self.st["stats"].append({"at": int(time.time() if now is None else now),
+                                 "topic": BY_ID[eid]["topic"] if eid in BY_ID else None})
+        self.st["stats"] = self.st["stats"][-2000:]
+        self.save()
+
+    def week(self, now: float) -> tuple[int, int, list[tuple[str, int]]]:
+        """(questions, unanswered, [(topic label, count)] busiest first) for the 7 days before now."""
+        rows = [r for r in self.st["stats"] if now - 7 * 86400 <= r["at"] <= now]
+        top: dict[str, int] = {}
+        for r in rows:
+            if r["topic"]:
+                label = handbook.TOPICS[r["topic"]][0] if r["topic"] in handbook.TOPICS else r["topic"]
+                top[label] = top.get(label, 0) + 1
+        return len(rows), sum(1 for r in rows if not r["topic"]), sorted(top.items(), key=lambda kv: -kv[1])
 
     def too_fast(self, uid: int, now: float | None = None) -> bool:
         """True once someone has asked ASK_LIMIT questions in the window (the extra ones aren't counted)."""
@@ -331,6 +351,7 @@ class HelpDesk:
         if self.too_fast(interaction.user.id):
             return await interaction.response.send_message("Slow down a bit, try again in a minute.", ephemeral=True)
         eid, others = match(question)
+        self.record(interaction.user, eid)
         if eid:
             return await interaction.response.send_message(embed=answer(interaction.guild or self.guild(), eid),
                                                            view=answer_view(related(eid)), ephemeral=True)
@@ -374,6 +395,7 @@ class HelpDesk:
                 e, v = topic(cid[5:])
                 await interaction.response.send_message(embed=e, view=v, ephemeral=True)
             elif eid in BY_ID and live(eid):
+                self.record(interaction.user, eid)
                 others = related(eid)
                 await interaction.response.send_message(embed=answer(g, eid), view=answer_view(others), ephemeral=True)
             else:   # an old or made-up button: answer it so it doesn't show "interaction failed"

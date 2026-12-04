@@ -17,7 +17,8 @@ ASKS = {"how do i wheelie": "bls-wheelie", "how to wheelie on pc": "bls-wheelie"
         "how do i get money fast": "bls-cash", "can i play on xbox": "bls-devices", "how do i get new bikes": "bls-bikes",
         "when is the next update": "bls-update", "how do i level up in bls": "bls-level", "how do i level up": "xp",
         "how do i trade": "trade-post", "how do i trade safely": "trade-safe", "how does trading work in bls": "bls-trade",
-        "how do i make a plate": "plate", "how do i become bls staff": "bls-staff"}
+        "how do i make a plate": "plate", "how do i become bls staff": "bls-staff",
+        "how do i get the dpgs tag": "server-tag", "how do i use the server tag": "server-tag", "my media post got deleted": "media-gone", "why did my message in media disappear": "media-gone", "where did my trade go": "trade-gone", "my trade post disappeared": "trade-gone", "why cant i post in trades": "trade-slow", "what do boosters get": "boosters", "i won the giveaway": "giveaway-prize", "how do i claim my prize": "giveaway-prize", "how do i become a content creator for bls": "bls-cc", "i found a bug": "bls-bug", "where do i report a bug": "bls-bug", "can my friend ride on the back": "bls-passenger", "can i ride passenger": "bls-passenger", "where do i get gas": "bls-fuel", "how do i refuel": "bls-fuel", "is there a list of all bikes": "bls-bikelist", "how do i get the dpgs tag in game": "bls-dpgs", "how do i report someone": "staff", "when is the next giveaway": "giveaways"}
 
 
 class BLSTopic(unittest.TestCase):
@@ -33,7 +34,7 @@ class BLSTopic(unittest.TestCase):
             self.assertEqual(wrong, {})
             self.assertIn("hd:t:bls", [b.custom_id for b in helpdesk.panel_view().children])
             for e in handbook.ENTRIES:
-                if e["topic"] == "bls":
+                if e.get("draft"):
                     self.assertEqual(helpdesk.match(e["q"])[0], e["id"], e["q"])
 
 

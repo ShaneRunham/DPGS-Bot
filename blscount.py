@@ -83,6 +83,7 @@ def label(n: int | None) -> str:
 class BLSCount:
     def __init__(self, bot):
         self.bot = bot
+        self.last: int | None = None   # latest BLS player count, also shown in the bot's rotating status
 
     @staticmethod
     def on() -> bool:
@@ -164,6 +165,8 @@ class BLSCount:
         if not self.on():
             return
         n = int(game["playing"]) if game and "playing" in game else None
+        if n is not None:
+            self.last = n
         if n is None:
             return                      # keep the last number rather than blanking it
         name = label(n)

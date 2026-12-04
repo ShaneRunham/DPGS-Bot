@@ -146,6 +146,8 @@ class InspectBot(discord.Client):
             levels_tick.start()
         if not bls_count_tick.is_running():
             bls_count_tick.start()
+        if not status_tick.is_running():
+            status_tick.start()
         await self.set_up()
         await self.show_status()
         g = self.guild()
@@ -164,12 +166,24 @@ class InspectBot(discord.Client):
                 return  # commands go to the tree
 
     async def show_status(self):
-        """Profile status: "Watching 41 riders 🏍️", updated as people join and leave."""
+        """Profile status, rotating every few minutes (status_tick; Shane 2026-12-04): riders watched, the live BLS
+        count, /help, /plate. Also called on joins and leaves so the rider count is current."""
         g = self.guild()
-        if g:
-            n = sum(1 for m in g.members if not m.bot)
-            await self.change_presence(activity=discord.Activity(type=discord.ActivityType.watching,
-                                                                 name=f"{n} riders 🏍️"))
+        if not g:
+            return
+        n = sum(1 for m in g.members if not m.bot)
+        bls = self.blscount.last
+        slides = [discord.Activity(type=discord.ActivityType.watching, name=f"{n} riders 🏍️")]
+        if bls is not None:
+            slides.append(discord.CustomActivity(name=f"🏍️ {bls:,} riding BLS right now"))
+        slides += [discord.CustomActivity(name="❓ Questions? Type /help"),
+                   discord.CustomActivity(name="🪪 Make yours: /plate")]
+        self.status_i = getattr(self, "status_i", -1)
+        act = slides[self.status_i % len(slides)] if self.status_i >= 0 else slides[0]
+        try:
+            await self.change_presence(activity=act)
+        except Exception:
+            log.exception("status update failed")
 
     async def on_member_remove(self, member):
         if member.guild == self.guild():
@@ -563,6 +577,13 @@ async def suggestion_tick():
             await bot.tempstaff.tick(g)
         except Exception:
             log.exception("suggestions tick failed")
+
+
+@tasks.loop(minutes=4)
+async def status_tick():
+    """Rotate the profile status (show_status)."""
+    bot.status_i = getattr(bot, "status_i", -1) + 1
+    await bot.show_status()
 
 
 @tasks.loop(minutes=10)

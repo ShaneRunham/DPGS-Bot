@@ -44,14 +44,16 @@ Screenshots from Discord on my phone. Members' names and pictures are blurred.
 |---|---|
 | **Welcome** | Rider Licence on join, links to get started and a Verify button |
 | **Names** | When Bloxlink renames someone to `RobloxName (@user)`, the bot puts back the name they chose: `TheirName (@user)` |
-| **Levels** | XP for chat, voice and media clips on Arcane's curve, so old levels carried over. `/rank`, `/leaderboard`, level badges and weekly top riders |
+| **Levels** | XP for chat, voice and media clips on Arcane's curve, so old levels carried over. `/rank`, `/leaderboard`, weekly top riders and an 8-badge ladder from 🚲 Stabilisers (level 5) to 🐐 Bike Life GOAT (level 50). New ladders switch on at a set time: old roles are renamed in place and everyone's badge is re-checked |
 | **Trades** | Members just type their trade. Each post gets a thread; both traders confirm with 🤝. Trader ranks need confirmed trades *and* different people traded with. Reports (staff decide Uphold or Dismiss), trade bans, `/trades` |
 | **Rides** | 🏍️ Start a ride: members press I'm in or Can't. Once enough riders join, it's "Ride's on" and links the voice channel. A recap is posted after everyone leaves voice. `/garage` and `/rider` profiles |
 | **Giveaways** | Form, preview, 🎉 Enter button, random winners when time's up. End now, reroll or cancel from the message menu |
 | **Suggestions** | A button opens a form (the idea plus *why*, at least 30 characters). Staff queue: Post, Bin, Duplicate or Pass to the game's moderator. Then a 👍/👎 vote, and after 7 days 🔥 Popular or 💤 |
 | **Media** | Bikes, clips and memes. Posts get a 🔥; a thread opens only when someone replies (the reply is moved in). Chat is removed, and a how-it-works card stays near the bottom |
-| **Number plates** | `/plate` makes a one-of-a-kind plate with dropdowns for style, font, slogan, colour and condition (clean, used, beat-up). Drawn with Pillow and NumPy: stamped letters, bolts, rust, holo foil. Shown on `/rider` and a self-updating plate wall. Staff can impound or reset plates |
-| **Ping roles** | A card where members pick which announcements ping them |
+| **Number plates** | `/plate` makes a one-of-a-kind plate with dropdowns for style, font, slogan, colour and condition (clean, used, beat-up). Drawn with Pillow and NumPy: stamped letters, bolts, rust, holo foil. Extras: chrome, neon, two-tone and glow-in-the-dark letters (with lights on or off), frames, stickers, camo and diamond-plate designs, and three extra fonts, with rules for which finish suits which plate. Shown on `/rider` and a self-updating plate wall. Staff can impound or reset plates |
+| **Ping roles** | A card where members pick which announcements ping them, plus a pick-your-pings DM the moment someone verifies |
+| **Help desk** | `/help` and a topic panel: members ask in their own words and get an instant private answer from a written crew handbook. No AI: words are weighted by how rare they are, typos are tolerated, and one side word isn't enough for an answer. Rate limits, capped logging of unanswered questions for staff, answers that switch on at a launch time, and an anonymous usage count in the weekly summary |
+| **BLS player count** | A locked voice channel whose name shows how many people are playing the game, from Roblox's public API, rounded and renamed at most every 30 minutes to keep the audit log quiet |
 | **Activity check** | Monthly ✅ I'm active card, a DM reminder on day 4 and a report for staff. It never kicks anyone |
 | **Spam trap** | Posting in #trap gets a non-staff account softbanned: banned with its last hour of messages wiped, then unbanned at once. A hijacked account can come back once it's secured |
 
@@ -64,6 +66,9 @@ Screenshots from Discord on my phone. Members' names and pictures are blurred.
 - **Staff log:** one channel with a thread per log. The mod log covers deleted and edited messages (and who deleted
   them), nickname changes, kicks, bans and leaves
 - **Weekly summary** DM: joins and leaves, trades, reports, spam caught, strikes and top riders
+- **`/purge`**: delete up to 1,000 recent messages in a channel, or one member's, after a private confirm. Pinned messages are kept, it stops at Discord's 14-day limit, and it logs one line instead of one per message
+- **`/handle`**: staff switch a member's `(@RobloxUser)` handle off or back on
+- **`/tempstaff`**: a moderator role for a set number of days that comes off by itself
 - **Layout backup** every Sunday: every role, channel, permission overwrite and member's roles, keeping the last 12
 
 ## Audit
@@ -86,7 +91,8 @@ It started read-only, and the audit still changes nothing.
 `rides.py` / `garage.py` / `ridercard.py` rides and profiles · `plates.py` / `platekit/` number plates and the plate wall ·
 `giveaway.py` · `suggestions.py` · `media.py` ·
 `selfroles.py` · `checkin.py` · `trap.py` · `announce.py` · `strikes.py` · `stafflog.py` / `modlog.py` ·
-`summary.py` · `snapshot.py` backups · `cards.py` the house card style.
-`tests/` has 144 offline tests using fake server objects; my Forgejo CI runs them on every push.
+`summary.py` · `snapshot.py` backups · `cards.py` the house card style ·
+`helpdesk.py` / `handbook.py` the help desk · `purge.py` · `tempstaff.py` · `blscount.py` the player count.
+`tests/` has 207 offline tests using fake server objects; my Forgejo CI runs them on every push.
 
 Server, channel and member IDs, tokens and members' names are replaced before publishing.

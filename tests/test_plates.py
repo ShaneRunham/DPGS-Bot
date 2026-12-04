@@ -9,6 +9,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import plates as pm  # noqa: E402
 
 
+def setUpModule():   # these tests describe the menus before the 4 Dec launch; pin the launch times into the future
+    pm.NEW_AT = pm.ADD_AT = time.time() + 10 * 365 * 86400
+
+
 def role(name, pos):
     return NS(name=name, position=pos)
 

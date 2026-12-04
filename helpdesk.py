@@ -107,12 +107,15 @@ def score(question: str) -> list[tuple[float, str]]:
     for eid, ks in KEYS.items():
         if not live(eid):
             continue
-        s = 0.0
+        s, hits = 0.0, []
         for w in qw:
             hit = w if w in ks else near[w][0] if near[w] and near[w][0] in ks else None
             if hit:   # a typo counts 70%; a word from the entry's own question 150% ("giveaway" beats "next")
                 s += IDF[hit] * (0.7 if hit != w else 1) * (BOOST if hit in QWORDS[eid] else 1)
+                hits.append(hit)
         s += 1.5 * max(0.0, difflib.SequenceMatcher(None, flat, " ".join(words(BY_ID[eid]["q"]))).ratio() - 0.5)
+        if len(qw) > 1 and len(hits) == 1 and hits[0] not in QWORDS[eid]:
+            s = min(s, SURE - 0.01)   # one side word ("who WON the football") is a "did you mean", not an answer
         if s > 0:
             out.append((round(s, 2), eid))
     return sorted(out, reverse=True)

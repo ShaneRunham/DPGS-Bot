@@ -348,7 +348,7 @@ ENTRIES = [
     dict(id="boosters", topic="server", draft=True, q="What do server boosters get?",
          keys="boost boosting booster perks nitro boost server benefits",
          a="No extra perks, but every boost helps the whole server: boosts are how we got the **DPGS server tag**. 💜"),
-    dict(id="giveaway-prize", topic="server", draft=True, q="I won! How do I get my prize?",
+    dict(id="giveaway-prize", topic="server", draft=True, q="How do I claim my prize?",
          keys="won giveaway prize claim winner how do i get my prize collect reward",
          a="Winners get pinged in #{giveaways} and staff sort the prize out with you. Not heard anything? Message a staff member."),
     dict(id="bls-cc", topic="bls", draft=True, q="How do I get BLS content creator?",

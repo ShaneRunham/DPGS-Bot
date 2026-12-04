@@ -23,7 +23,11 @@ class Curve(unittest.TestCase):
         self.assertEqual(lv.level_of(100), (1, 0, 155))
         self.assertEqual(lv.level_of(lv.total_for(12) + 7)[:2], (12, 7))
 
-    def test_badges(self):
+    def test_badges(self):   # the old 4-badge ladder, as before BADGES_AT (tests/test_badges_v2.py covers the new one)
+        with mock.patch.object(lv, "badges", lambda now=None: lv.BADGES_OLD):
+            self._old_badges()
+
+    def _old_badges(self):
         self.assertEqual([lv.badge_for(n) for n in (0, 4, 5, 9, 10, 19, 20, 30, 99)], [-1, -1, 0, 0, 1, 1, 2, 3, 3])
 
     def test_formatting(self):

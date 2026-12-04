@@ -53,11 +53,11 @@ MEMBER_STYLES = [("classic", "Classic Black"), ("navy", "Classic Navy"), ("dontp
 # posts (missed-announce.timer). Before that only Shane sees them, as a preview.
 NEW_STYLES = [("ukrear", "UK Yellow"), ("ukfront", "UK White"), ("ukbike", "UK Bike"), ("usbike", "US Bike"),
               ("trade", "Trade Plate"), ("jumper", "Christmas Jumper")]
-NEW_AT = dt.datetime(2026, 12, 5, 15, 0, tzinfo=ZoneInfo("Europe/London")).timestamp()
+NEW_AT = dt.datetime(2026, 12, 4, 15, 0, tzinfo=ZoneInfo("Europe/London")).timestamp()   # moved from Sat 5 Dec (Shane, 2026-12-04)
 # Add-ons (2026-12-03, Shane): open to everyone at ADD_AT (Mon 7 Dec 3pm UK); Shane sees them early. Drawn by
 # platekit/real15.py: Camo and Diamond Plate designs, 3 fonts, letter finishes (chrome, neon, two-tone, glow with lights
 # on/off), frames and stickers. Only in the clearer menus (PLATE_CLEAR).
-ADD_AT = dt.datetime(2026, 12, 7, 15, 0, tzinfo=ZoneInfo("Europe/London")).timestamp()
+ADD_AT = dt.datetime(2026, 12, 4, 15, 0, tzinfo=ZoneInfo("Europe/London")).timestamp()   # moved from Mon 7 Dec (Shane, 2026-12-04)
 ADD_STYLES = [("camowood", "Camo · Woodland"), ("camourban", "Camo · Urban"), ("camodesert", "Camo · Desert"),
               ("diamond", "Diamond Plate")]
 ADD_FONTS = [("graffiti", "Graffiti"), ("brush", "Brush Script"), ("stencil", "Stencil")]

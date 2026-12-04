@@ -2,7 +2,7 @@
 Description=Post the DPGS plate add-ons heads-up in staff-talk once
 
 [Timer]
-OnCalendar=2026-12-06 15:00:00 Europe/London
+OnCalendar=2026-12-04 12:00:00 Europe/London
 Persistent=true
 
 [Install]

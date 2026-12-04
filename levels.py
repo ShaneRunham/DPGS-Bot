@@ -40,7 +40,7 @@ BADGES_NEW = [(5, "🚲 Stabilisers"), (10, "🔰 L-Plates"), (15, "📢 Rev Bom
               (25, "🚓 Fed Dodger"), (30, "🕛 12 O'Clock Club"), (40, "😈 Absolute Menace"), (50, "🐐 Bike Life GOAT")]
 BADGES = BADGES_OLD   # name kept for levels_golive.py (a finished one-off) and older tests
 OLD_TO_NEW = {0: 0, 1: 1, 2: 3, 3: 5}   # old badge index -> its new place (Rookie->Stabilisers ... Legend->12 O'Clock)
-BADGES_AT = dt.datetime(2026, 12, 7, 15, 0, tzinfo=UK).timestamp()
+BADGES_AT = dt.datetime(2026, 12, 4, 15, 0, tzinfo=UK).timestamp()   # = plates.ADD_AT (moved to Fri 4 Dec 3pm)
 
 
 def badges(now: float | None = None) -> list[tuple[int, str]]:

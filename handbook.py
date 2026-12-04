@@ -305,8 +305,9 @@ ENTRIES = [
          keys="update next update new update patch leaks sneak peek coming soon when",
          a="Sneak peeks and update news land in #{bike-life-news}. We follow BLS's #leaks, so you see them first."),
     dict(id="bls-staff", topic="bls", draft=True, q="How do I become BLS staff?",
-         keys="bls staff apply application moderator become mod tester",
-         a="Apply at **bikelifesociety.com/apply** when applications are open. BLS announces it in their Discord."),
+         keys="bls staff apply application moderator become mod tester event host rp staff roleplay",
+         a="Apply at **bikelifesociety.com/apply** (sign in with Discord). There are **Staff**, **Tester**, **Event Host** "
+           "and **RP Staff** roles; the page shows which are open right now. BLS announces new rounds in their Discord."),
     dict(id="bls-codes", topic="bls", draft=True, q="Are there BLS codes?",
          keys="codes code redeem free cash promo",
          a="1. Join the **BikeLife Society Roblox group** (codes need it)\n"
@@ -352,7 +353,8 @@ ENTRIES = [
          a="Winners get pinged in #{giveaways} and staff sort the prize out with you. Not heard anything? Message a staff member."),
     dict(id="bls-cc", topic="bls", draft=True, q="How do I get BLS content creator?",
          keys="content creator cc youtuber tiktok creator role bls cc",
-         a="BLS's **#🤔 content-creator-info** has the full requirements and the apply link. Roughly:\n"
+         a="Apply at **bikelifesociety.com/apply** › **Content Creator** (sign in with Discord). "
+           "BLS's **#🤔 content-creator-info** has the full requirements. Roughly:\n"
            "• **YouTube:** 2,500+ subs, 1,000+ views a video, 2+ BLS videos every 2 weeks\n"
            "• **TikTok:** 5,000+ followers, 3,000+ views a post, 4+ BLS posts every 2 weeks\n"
            "• **Twitch:** 1,500+ followers, 75+ viewers, 2+ BLS streams every 2 weeks\n"

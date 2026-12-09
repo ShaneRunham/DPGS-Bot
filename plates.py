@@ -234,6 +234,22 @@ def now_month_year() -> tuple[str, str]:
     return n.strftime("%b").upper(), n.strftime("%y")
 
 
+def make_view() -> discord.ui.View:
+    v = discord.ui.View(timeout=None)
+    v.add_item(discord.ui.Button(custom_id="pl:make", label="Make my plate", emoji="🪪",
+                                 style=discord.ButtonStyle.primary))
+    return v
+
+
+class MakeForm(discord.ui.Modal, title="🪪 Make your plate"):
+    """The wall's button: answered by Plates.handle from its custom_id ("pl:makeform"), so restarts don't break it."""
+    def __init__(self, current: str | None = None):
+        super().__init__(custom_id="pl:makeform")
+        self.add_item(discord.ui.TextInput(label="What goes on your plate?", custom_id="pl:text", min_length=1,
+                                           max_length=8, default=current,
+                                           placeholder="Up to 8 letters, numbers and spaces, e.g. DPGS 1"))
+
+
 class Plates:
     def __init__(self, bot):
         self.bot = bot
@@ -552,8 +568,9 @@ class Plates:
         return f"🪪 {member.mention}'s plate"
 
     # --- /plate ------------------------------------------------------------------------------------
-    async def command(self, interaction: discord.Interaction, text: str | None):
-        m, ch = interaction.user, interaction.channel
+    async def command(self, interaction: discord.Interaction, text: str | None, post_to=None):
+        """/plate, or the wall's 🪪 Make my plate form (post_to = #bot-cmds: the plate goes there, with a link back)."""
+        m, ch = interaction.user, (post_to or interaction.channel)
         mode = self.access()
         if m.id != SHANE and (mode == "off" or (mode == "staff" and not self.is_staff(m))):
             return await interaction.response.send_message("🪪 Plates aren't open yet. Keep an eye on announcements!",
@@ -587,11 +604,18 @@ class Plates:
                 r["text"], r["changed"] = t, time.time()
             self.st["plates"][str(m.id)] = r
             self.save()
-        await interaction.response.defer(thinking=True)
+        await interaction.response.defer(thinking=True, ephemeral=post_to is not None)
         try:
             f = await self.render(m, r)
-            await interaction.followup.send(self.caption(m), file=f, view=self.view(m, r),
-                                            allowed_mentions=discord.AllowedMentions.none())
+            if post_to is not None:
+                msg = await post_to.send(self.caption(m), file=f, view=self.view(m, r),
+                                         allowed_mentions=discord.AllowedMentions(users=[m]))
+                await interaction.followup.send(f"🪪 Your plate is ready in {post_to.mention}: {msg.jump_url}\n"
+                                                "Use the menus under it to change the design, font, slogan and colour.",
+                                                ephemeral=True)
+            else:
+                await interaction.followup.send(self.caption(m), file=f, view=self.view(m, r),
+                                                allowed_mentions=discord.AllowedMentions.none())
             log.info("plates: %s -> %s", m, r["text"])
         except Exception:
             log.exception("plates: render failed for %s", m)
@@ -600,9 +624,24 @@ class Plates:
 
     # --- dropdowns and impound -------------------------------------------------------------------------
     async def handle(self, interaction: discord.Interaction) -> bool:
+        cid = (interaction.data or {}).get("custom_id", "")
+        if cid == "pl:make":                       # 🪪 Make my plate on the wall: ask for the text
+            r = self.rec(interaction.user.id)
+            await interaction.response.send_modal(MakeForm(r["text"] if r else None))
+            return True
+        if cid == "pl:makeform":
+            text = next((c.get("value") for row in interaction.data.get("components", [])
+                         for c in (row.get("components") or [row.get("component") or {}])
+                         if c.get("custom_id") == "pl:text"), "") or ""
+            g = interaction.guild
+            cmds = next((c for c in g.text_channels if c.name.endswith("bot-cmds")), None) if g else None
+            if not cmds:
+                return await interaction.response.send_message("Type `/plate` in #bot-cmds to make yours.",
+                                                               ephemeral=True) or True
+            await self.command(interaction, text, post_to=cmds)
+            return True
         if interaction.type != discord.InteractionType.component:
             return False
-        cid = (interaction.data or {}).get("custom_id", "")
         if not cid.startswith("pl:"):
             return False
         _, field, uid = cid.split(":")
@@ -898,7 +937,8 @@ class Plates:
                                    "sub": f"{len(staff)} PLATE{'S' if len(staff) != 1 else ''}"})]
         for k, pg in enumerate(pages):
             sub = f"{len(riders)} PLATE{'S' if len(riders) != 1 else ''}" + (f" · PAGE {k + 1} OF {n}" if n > 1 else "")
-            msgs.append((f"🏍️ **Riders**{f' · page {k + 1}' if n > 1 else ''} · make yours with `/plate`",
+            msgs.append((f"🏍️ **Riders**{f' · page {k + 1}' if n > 1 else ''}"
+                         + (" · want yours on here? Tap **🪪 Make my plate** 👇" if k == n - 1 else ""),
                          {"title": "RIDERS", "accent": "riders", "items": pg, "sub": sub}))
         ids = self.st.get("wall_msgs") if isinstance(self.st.get("wall_msgs"), list) else []
         new_ids = []
@@ -916,14 +956,16 @@ class Plates:
             img = await self.draw_wall({**spec, "updated": updated})
             f = discord.File(io.BytesIO(img), filename=f"plate-wall-{k}.jpg")
             mid = ids[k] if k < len(ids) else None
+            v = make_view() if k == len(msgs) - 1 else None   # the button sits under the last section
             try:
                 if mid:
-                    await ch.get_partial_message(mid).edit(content=text, attachments=[f])
+                    await ch.get_partial_message(mid).edit(content=text, attachments=[f], view=v)
                     new_ids.append(mid)
                     continue
             except discord.HTTPException:
                 pass
-            sent = await ch.send(text, file=f, allowed_mentions=discord.AllowedMentions.none())
+            sent = await ch.send(text, file=f, view=v or discord.utils.MISSING,
+                                 allowed_mentions=discord.AllowedMentions.none())
             new_ids.append(sent.id)
         for mid in ids[len(msgs):]:                           # fewer pages than before: remove the spare ones
             try:

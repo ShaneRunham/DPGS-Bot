@@ -96,7 +96,7 @@ MAP = {  # channel name after "・" -> what it's for; shown in the server's own 
     "bot-cmds": "Commands: `/plate`, `/rank`, `/help`",
     "main vc": "Hang out and chat",
     "rides": "Rideouts and battles: start a ride or call someone out",
-    "plate-wall": "Everyone's number plates: make yours with `/plate`",
+    "plate-wall": "Everyone's number plates: tap 🪪 Make my plate to get yours",
     "clothing-templates": "BLS kit templates: paint your fit",
     "rideout vc": "Where rideouts happen",
     "tryout vc": "Tryouts with staff",

@@ -55,6 +55,7 @@ async def avatar(member) -> bytes:
 def welcome_embed(g: discord.Guild) -> tuple[discord.Embed, discord.ui.View]:
     ver, roles, rules = channel(g, VERIFY), channel(g, ROLES), channel(g, RULES)
     ride, main, helpdesk = channel(g, RIDEOUTS), channel(g, MAIN), channel(g, HELP)
+    wall = channel(g, "plate-wall")
     rows = []
     if ver:
         rows.append(f"✅ **Unlock the server:** {ver.mention}")
@@ -64,6 +65,8 @@ def welcome_embed(g: discord.Guild) -> tuple[discord.Embed, discord.ui.View]:
         rows.append(f"📕 **Read the rules and find the server map:** {rules.mention}")
     if helpdesk:
         rows.append(f"❓ **Stuck? Ask the help desk:** {helpdesk.mention} or type `/help`")
+    if wall:
+        rows.append(f"🪪 **Make your number plate:** tap **Make my plate** in {wall.mention}")
     if ride:
         rows.append(f"🏍️ **Catch a rideout:** {ride.mention}")
     if main:

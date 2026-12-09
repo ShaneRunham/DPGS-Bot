@@ -25,6 +25,7 @@ from pathlib import Path
 import discord
 
 import cards
+import contact
 import handbook
 import stafflog
 
@@ -169,6 +170,8 @@ def panel_view() -> discord.ui.View:
                                      style=discord.ButtonStyle.secondary))
     v.add_item(discord.ui.Button(custom_id="hd:ask", label="Ask a question", emoji="✍️",
                                  style=discord.ButtonStyle.primary))
+    if contact.live():
+        v.add_item(contact.button())   # 🆘 Contact staff (contact.py, CONTACT=on)
     return v
 
 
@@ -328,7 +331,8 @@ class HelpDesk:
             return
         if self.st.get("panel"):
             try:
-                await ch.fetch_message(self.st["panel"])
+                msg = await ch.fetch_message(self.st["panel"])
+                await msg.edit(view=panel_view())   # keep the buttons current (e.g. 🆘 Contact staff switched on)
                 return
             except discord.NotFound:
                 pass

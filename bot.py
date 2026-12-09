@@ -69,6 +69,7 @@ import plates
 import purge
 import tempstaff
 import tryouts
+import contact
 import blscount
 import welcome
 
@@ -127,6 +128,7 @@ class InspectBot(discord.Client):
         self.helpdesk = helpdesk.HelpDesk(self)
         self.purge = purge.Purge(self)
         self.tryouts = tryouts.Tryouts(self)
+        self.contact = contact.Contact(self)   # 🆘 Contact staff (CONTACT=off|shane|on)
         self.welcome = welcome.Welcome(os.environ.get("WELCOME_CARDS", "off") == "on")
 
     def guild(self) -> discord.Guild | None:
@@ -169,7 +171,7 @@ class InspectBot(discord.Client):
 
     async def on_interaction(self, interaction: discord.Interaction):
         for box in (self.suggestions, self.strikes, self.trades, self.checkins, self.announce, self.selfroles,
-                    self.giveaways, self.levels, self.rides, self.garage, self.plates, self.helpdesk, self.purge, self.tryouts):  # buttons and forms of each feature
+                    self.giveaways, self.levels, self.rides, self.garage, self.plates, self.helpdesk, self.purge, self.tryouts, self.contact):  # buttons and forms of each feature
             if await box.handle(interaction):
                 return  # commands go to the tree
 

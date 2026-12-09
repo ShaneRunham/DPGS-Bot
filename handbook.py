@@ -103,7 +103,8 @@ ENTRIES = [
     # --- 🪪 plates ---------------------------------------------------------------------------------------------
     dict(id="plate", topic="plates", q="How do I make a number plate?",
          keys="plate plates number plate licence plate license reg registration make get /plate custom",
-         a="Type `/plate` and your text in #{bot-cmds}, e.g. `/plate DPGS 1`.\n"
+         a="Tap **🪪 Make my plate** under the wall in #{plate-wall} and type your text, or type `/plate DPGS 1` "
+           "in #{bot-cmds}.\n"
            "• Up to **8** letters, numbers and spaces. Every plate is one of a kind\n"
            "• Then use the menus under it: **Design**, **Font**, **Slogan**, **Letters** and **Wear**\n"
            "• `/plate` on its own shows yours again\n"

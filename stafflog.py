@@ -17,8 +17,9 @@ THREADS = {
     "trap": "🪤 Spam trap",
     "activity": "🎯 Activity checks",
     "help": "❓ Help desk",
+    "tryouts": "🏁 Tryouts",
 }
-FALLBACK = {"mod": None, "strikes": "strike-log", "trades": "trade-log", "trap": "bot-testing", "activity": "bot-testing", "help": "bot-testing"}
+FALLBACK = {"mod": None, "strikes": "strike-log", "trades": "trade-log", "trap": "bot-testing", "activity": "bot-testing", "help": "bot-testing", "tryouts": "bot-testing"}
 log = logging.getLogger("inspect-bot.stafflog")
 _ids: dict[str, int] = {}
 

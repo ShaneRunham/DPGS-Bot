@@ -213,11 +213,36 @@ ENTRIES = [
            "😈 **Absolute Menace:** level 40\n"
            "🐐 **Bike Life GOAT:** level 50\n"
            "-# Check yours with `/rank`."),
-    dict(id="crew-rank", topic="ranks", q="How do I rank up in the crew?",
+    dict(id="crew-rank", topic="ranks", q="How do I rank up in the crew?", unless="TRYOUTS",
          keys="rank up promote promotion crew rank tryout tryouts try out join the crew become staff "
               "get staff higher rank earn your spot",
          a="Crew ranks are earned at **tryouts with staff** in #{Tryout VC}.\n"
            "Keep an eye on #{announcements}, or ask a staff member when the next one is."),
+    dict(id="tryout-how", topic="ranks", q="How do I join the crew / try out?", needs="TRYOUTS",
+         keys="tryout tryouts try out apply application sign up signup join the crew join dpgs become a member get in "
+              "trialist how do i join earn your spot certi rider",
+         a="New riders try out to join the crew:\n"
+           "1. Verify (link your Roblox) in #{verification}\n"
+           "2. Press **I want to try out** in #{tryouts}. You get **🏁 Trialist**\n"
+           "3. You get pinged for the next tryout day, plus a DM 30 minutes before. Join #{Tryout VC} on time\n"
+           "4. Pass and you're in the crew as **Certi Rider**\n"
+           "Tryouts are **1-on-1**. If someone's got the next one, you're in the queue and move up by yourself, with a DM.\n"
+           "-# Already in DPGS from before tryouts? You don't need one."),
+    dict(id="tryout-when", topic="ranks", q="When's the next tryout?", needs="TRYOUTS",
+         keys="next tryout when is the tryout tryout day date time event what time tryout tonight",
+         a="Staff set tryout days and post them in #{tryouts} as a server event. If you've signed up you get "
+           "pinged, plus a DM 30 minutes before it starts. Join #{Tryout VC} on time. Not signed up? Press "
+           "**I want to try out** in #{tryouts}."),
+    dict(id="tryout-cant-see", topic="ranks", q="I can't find the tryouts channel", needs="TRYOUTS",
+         keys="cant see tryouts channel hidden where is tryouts no tryout button try out button gone missing",
+         a="🏁 Tryouts only shows for riders who joined after tryouts opened (they get **🆕 New Rider** when they "
+           "verify). If you were here before that, you're already part of DPGS and don't need a tryout. It also "
+           "disappears once you've passed. Not verified yet? Do that first in #{verification}."),
+    dict(id="tryout-declined", topic="ranks", q="I didn't pass my tryout. What now?", needs="TRYOUTS",
+         keys="declined rejected denied didnt pass failed tryout no for now try again apply again "
+              "when can i reapply",
+         a="No stress. Press **I want to try out** in #{tryouts} again and you're in for the next one. "
+           "Ride, practise, and come back 🏁"),
     dict(id="rider", topic="ranks", q="What's the /rider card?",
          keys="rider card profile /rider licence license my stats rides joined",
          a="`/rider` shows your DPGS profile: plate, level, trader rank, trades, rides joined, server rank, top "

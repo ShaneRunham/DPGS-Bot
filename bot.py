@@ -27,6 +27,7 @@ Two things it does besides reporting (2026-11-26):
   reply is moved in); chat is removed; a how-it-works card is kept near the bottom (media.py, MEDIA=on, MEDIA_V3).
 - Activity check: monthly ✅ I'm active card, day-4 DM reminder, report in bot-testing (checkin.py, CHECKINS=on).
 - Strikes: rideout rules and a staff strike record, member menu > Apps > Give strike (strikes.py, 2026-11-28).
+- Tryouts: Apply button + form, staff Accept/Decline, /tryout events that lock Tryout VC (tryouts.py, 2026-12-08, TRYOUTS=off|shane|on).
 - Help desk: /help answers questions from handbook.py, no AI (helpdesk.py, 2026-12-03, HELP_DESK=off|shane|on).
 - Purge: /purge <1-1000> [member], staff bulk delete with a confirm, pinned and 14+ day old kept, logged (purge.py, 2026-12-03, PURGE=off|shane|on).
 - Backup: every Sunday 04:00 it saves the whole layout to backups/auto-*.json (snapshot.py), keeping 12.
@@ -67,6 +68,7 @@ import garage
 import plates
 import purge
 import tempstaff
+import tryouts
 import blscount
 import welcome
 
@@ -124,6 +126,7 @@ class InspectBot(discord.Client):
         self.giveaways = giveaway.Giveaways(self, self.announce.allowed)
         self.helpdesk = helpdesk.HelpDesk(self)
         self.purge = purge.Purge(self)
+        self.tryouts = tryouts.Tryouts(self)
         self.welcome = welcome.Welcome(os.environ.get("WELCOME_CARDS", "off") == "on")
 
     def guild(self) -> discord.Guild | None:
@@ -148,6 +151,8 @@ class InspectBot(discord.Client):
             bls_count_tick.start()
         if not status_tick.is_running():
             status_tick.start()
+        if not tryouts_tick.is_running():
+            tryouts_tick.start()
         await self.set_up()
         await self.show_status()
         g = self.guild()
@@ -158,10 +163,13 @@ class InspectBot(discord.Client):
         await self.helpdesk.send_preview()   # HELP_DESK=shane: panel DMed to Shane once
         if g:
             await self.helpdesk.ensure_panel(g)   # HELP_DESK=on: panel in #help-desk
+        await self.tryouts.send_preview()   # TRYOUTS=shane: panel DMed to Shane once
+        if g:
+            await self.tryouts.ensure_panel(g)   # TRYOUTS=on: panel in #tryouts
 
     async def on_interaction(self, interaction: discord.Interaction):
         for box in (self.suggestions, self.strikes, self.trades, self.checkins, self.announce, self.selfroles,
-                    self.giveaways, self.levels, self.rides, self.garage, self.plates, self.helpdesk, self.purge):  # buttons and forms of each feature
+                    self.giveaways, self.levels, self.rides, self.garage, self.plates, self.helpdesk, self.purge, self.tryouts):  # buttons and forms of each feature
             if await box.handle(interaction):
                 return  # commands go to the tree
 
@@ -192,6 +200,7 @@ class InspectBot(discord.Client):
                 self.summary.bump("leaves")
             await self.show_status()
             if not member.bot:
+                await self.tryouts.on_member_remove(member)  # frees their tryout place / queue spot
                 await self.welcome.left(member)  # REVOKED licence in arrivals
                 await self.trades.on_member_left(member)
                 self.plates.on_member_left(member)
@@ -219,10 +228,12 @@ class InspectBot(discord.Client):
 
     async def on_scheduled_event_update(self, before, after):
         self.rides.on_event_update(after, self.announce.st)
+        await self.tryouts.on_event(after)   # tryout started: lock Tryout VC; ended: unlock
         if after.status == discord.EventStatus.cancelled:
             await self.announce.event_gone(after.guild, after.id)
 
     async def on_scheduled_event_delete(self, event):
+        await self.tryouts.on_event_deleted(event)
         await self.announce.event_gone(event.guild, event.id)
 
     async def on_raw_message_delete(self, payload: discord.RawMessageDeleteEvent):
@@ -252,6 +263,7 @@ class InspectBot(discord.Client):
     async def on_voice_state_update(self, member, before, after):
         if after.channel and after.channel != before.channel:
             self.saw(member)
+            self.tryouts.on_voice(member, after)   # attendance while a tryout is on
 
     def save_activity(self):
         data = {"since": self.since.isoformat(), "seen": {str(k): v.isoformat() for k, v in self.seen.items()}}
@@ -276,11 +288,14 @@ class InspectBot(discord.Client):
         if after.bot or after.guild != self.guild():
             return
         asyncio.create_task(self.modlog.on_member_update(before, after))
+        if before.roles != after.roles:
+            await self.tryouts.on_member_update(before, after)  # Trialist taken off by hand = dropped out
         if before.roles != after.roles and self.plates.rec(after.id):   # staff role change: move their plate on the wall
             self.plates.schedule_wall(after.guild)
         if welcome.verified(after) and not welcome.verified(before):
             await self.welcome.verified_now(after)  # their welcome licence turns VERIFIED
             await self.selfroles.verified_dm(after)  # PING_DM=on: pick-your-pings card in their DMs
+            await self.tryouts.on_verified(after)  # TRYOUTS=on: new since tryouts opened → 🆕 New Rider
         if before.nick == after.nick:
             return
         if not nicknames.SUFFIX.search(after.display_name):
@@ -444,6 +459,32 @@ async def give_strike(interaction: discord.Interaction, member: discord.Member):
 async def trade_ban(interaction: discord.Interaction, member: discord.Member):
     """Member menu › Apps: staff toggle the ⛔ Trade banned role, with a reason (trades2.py)."""
     await bot.trades.open_ban(interaction, member)
+
+
+@bot.tree.command(name="tryout", description="Set a tryout day: makes the event in Tryout VC and pings the Trialists (staff)")
+@app_commands.describe(when="UK time, e.g. sat 7pm, tomorrow 19:30, 12 dec 7pm", note="Optional line for the post",
+                       spots="Places for this tryout (default 5)")
+@app_commands.default_permissions(kick_members=True)  # Co-Owners and up + Temp Staff
+@app_commands.guild_only()
+async def tryout_cmd(interaction: discord.Interaction, when: str, note: str | None = None,
+                     spots: app_commands.Range[int, 1, 25] | None = None):
+    await bot.tryouts.schedule(interaction, when, note, spots)
+
+
+@bot.tree.command(name="tryout-remove", description="Take someone off the tryout list or queue (staff)")
+@app_commands.describe(member="Who to take off (they also lose 🆕 New Rider, so they can't sign up again)")
+@app_commands.default_permissions(kick_members=True)  # Co-Owners and up + Temp Staff
+@app_commands.guild_only()
+async def tryout_remove_cmd(interaction: discord.Interaction, member: discord.Member):
+    await bot.tryouts.remove(interaction, member)
+
+
+@bot.tree.command(name="crew", description="Set how many riders are in the in-game crew (staff)")
+@app_commands.describe(number="Riders in the in-game crew right now (max 50); passes add 1 by themselves")
+@app_commands.default_permissions(kick_members=True)  # Co-Owners and up + Temp Staff
+@app_commands.guild_only()
+async def crew_cmd(interaction: discord.Interaction, number: app_commands.Range[int, 0, 200]):
+    await bot.tryouts.set_crew(interaction, number)
 
 
 @bot.tree.command(name="handle", description="Hide or show a member's (@Roblox) handle in their name (staff)")
@@ -734,6 +775,16 @@ async def levels_tick():
             await bot.rides.tick(g)
         except Exception:
             log.exception("rides tick failed")
+
+
+@tasks.loop(minutes=1)
+async def tryouts_tick():
+    g = bot.guild()
+    if g:
+        try:
+            await bot.tryouts.tick(g)
+        except Exception:
+            log.exception("tryouts tick failed")
 
 
 @tasks.loop(seconds=30)

@@ -55,6 +55,12 @@ def live(eid: str, now: float | None = None) -> bool:
     """False for an entry whose launch (plates.NEW_AT / ADD_AT) hasn't happened yet."""
     if BY_ID[eid].get("draft") and os.environ.get("HELP_BLS", "off") != "on":
         return False
+    flag = BY_ID[eid].get("needs")   # e.g. needs="TRYOUTS": only while that feature is on
+    if flag and os.environ.get(flag, "off") != "on":
+        return False
+    flag = BY_ID[eid].get("unless")   # the old answer, hidden once that feature is on
+    if flag and os.environ.get(flag, "off") == "on":
+        return False
     now = time.time() if now is None else now
     for key, live_after in (("after", True), ("until", False)):   # after= shows from that launch, until= hides from it
         when = BY_ID[eid].get(key)

@@ -101,6 +101,7 @@ MAP = {  # channel name after "・" -> what it's for; shown in the server's own 
     "clothing-templates": "BLS kit templates: paint your fit",
     "rideout vc": "Where rideouts happen",
     "tryout vc": "Tryouts with staff",
+    "tryouts": "New riders: sign up for a tryout",
     "trades": "Post your trade: offers in the thread, 🤝 when it's done",
     "trades-chat": "Talk trades: values, rarity, deals",
 }

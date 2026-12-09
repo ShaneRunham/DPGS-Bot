@@ -79,7 +79,7 @@ class Match(unittest.TestCase):
 
     def _member_questions(self):
         wrong = {q: (helpdesk.match(q)[0], want, helpdesk.score(q)[:3]) for q, want in ASKS.items()
-                 if helpdesk.match(q)[0] != want}
+                 if helpdesk.live(want) and helpdesk.match(q)[0] != want}   # answers switched off by a flag are skipped
         self.assertEqual(wrong, {})
 
     def test_off_topic_gets_no_answer(self):

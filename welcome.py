@@ -21,7 +21,7 @@ from cards import house
 FILE = Path(__file__).resolve().parent / "welcome.json"
 PINK, GREY = 0xFF286E, 0x5C5F66
 JOIN = LEAVE = "arrivals"  # channel names end with these
-VERIFY, ROLES, RULES, RIDEOUTS, MAIN = "verification", "roles", "rules", "rideouts", "main-chat"
+VERIFY, ROLES, RULES, RIDEOUTS, MAIN = "verification", "roles", "rules", "rides", "main-chat"
 HELP = "help-desk"  # help desk (2026-12-03)
 log = logging.getLogger("inspect-bot.welcome")
 

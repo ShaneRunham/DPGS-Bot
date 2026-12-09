@@ -24,7 +24,7 @@ import cards
 from suggestions import STAFF_FLOOR, TEMP_STAFF
 
 FILE = Path(__file__).resolve().parent / "rides.json"
-CHANNEL, VC, ROLE = "rideouts", "Rideout VC", "Rideouts"
+CHANNEL, VC, ROLE = "rides", "Rideout VC", "Rideouts"  # #rideouts + #battles merged into #rides 2026-12-09
 QUICK_VC = "Main VC"  # quick rides (Start a ride) meet here, not in Rideout VC
 RIDE_AT, EXPIRE_H, COOLDOWN, EMPTY_MIN, MAX_H = 3, 2, 3600, 10, 6
 WHEN = {"now": 0, "15": 15, "30": 30, "60": 60}
@@ -155,7 +155,7 @@ class Rides:
     async def post_call(self, interaction: discord.Interaction, where: str, when: str):
         g, m, ch = interaction.guild, interaction.user, self.channel(interaction.guild)
         if not ch:
-            return await interaction.response.send_message("Can't find the rideouts channel.", ephemeral=True)
+            return await interaction.response.send_message("Can't find the rides channel.", ephemeral=True)
         now = time.time()
         r = {"n": self.st["next"], "by": m.id, "where": where, "made": now, "start": now + WHEN[when] * 60,
              "in": [m.id], "cant": [], "status": "open", "channel": ch.id}

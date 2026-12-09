@@ -64,7 +64,7 @@ ENTRIES = [
     dict(id="ride-start", topic="rides", q="How do I start a ride?",
          keys="start a ride call ride /ride ride now quick ride who wants to ride ride with people host a ride "
               "go riding",
-         a="Tap **🏍️ Start a ride** on the card in #{rideouts}, or type `/ride`.\n"
+         a="Tap **🏍️ Start a ride** on the card in #{rides}, or type `/ride`.\n"
            "1. Say where (optional) and when: now, 15, 30 or 60 minutes\n"
            "2. @Rideouts gets pinged and people tap **I'm in**\n"
            "3. **3 riders and it's on.** Jump in #{Main VC} and ride together\n"
@@ -72,7 +72,7 @@ ENTRIES = [
     dict(id="rideout", topic="rides", q="How do I join a rideout?",
          keys="rideout rideouts join planned event events when is the next rideout interested reminder "
               "rideout vc time",
-         a="Staff post planned rideouts in #{rideouts} as Discord **events**.\n"
+         a="Staff post planned rideouts in #{rides} as Discord **events**.\n"
            "• Tap **Interested** on the event (top of the channel list › **Events**) and Discord reminds you\n"
            "• At ride time, join #{Rideout VC}\n"
            "• Turn on **🏍️ Rideouts** in #{roles} to get pinged\n"
@@ -88,7 +88,7 @@ ENTRIES = [
            "Full rules: #{rules}"),
     dict(id="battles", topic="rides", q="How do battles work?",
          keys="battle battles challenge 1v1 race fight versus vs call out wager bet",
-         a="Call someone out in #{battles} and settle it on the road.\n"
+         a="Call someone out in #{rides} and settle it on the road.\n"
            "1. **Call it:** tag your opponent, name the battle, set a time\n"
            "2. **Agree it:** rules and stakes settled before you ride\n"
            "3. **Prove it:** clip it and post the result. **No clip, no win**\n"
@@ -285,7 +285,7 @@ ENTRIES = [
          keys="channels channel where where is map lost find general chat main chat news templates clothing "
               "gta",
          a="The server map in #{rules} lists every channel. The main ones:\n"
-           "#{main-chat} chat · #{media} clips · #{rideouts} rides · #{trades} trades · "
+           "#{main-chat} chat · #{media} clips · #{rides} rides · #{trades} trades · "
            "#{bike-life-news} BLS news · #{clothing-templates} kit templates · #{gta-vi-chat} GTA VI (no spoilers)"),
     dict(id="trap", topic="server", q="What's the trap channel?",
          keys="trap spam trap 🪤 kicked removed for posting",

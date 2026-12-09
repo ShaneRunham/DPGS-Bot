@@ -48,7 +48,7 @@ TYPES = {  # key -> what it looks like, who it pings and where it goes by defaul
     "poll": dict(name="🗳️ Poll", label="🗳️ POLL", emoji="🗳️", colour=0xFFAF28, role="Polls",
                  channel="announcements", style="b"),
     "giveaway": dict(name="🎉 Giveaway", label="🎉 GIVEAWAY", emoji="🎉", colour=0xFF5C8A, role="Giveaways",
-                     channel="giveaways", style="b"),
+                     channel="announcements", style="b"),
     "trades": dict(name="💱 Trades", label="💱 TRADES", emoji="💱", colour=0x30A46C, role="Trades",
                    channel="trades-chat", style="card"),
     "alert": dict(name="⚠️ Heads up", label="⚠️ HEADS UP", emoji="⚠️", colour=0xF5A524, role="Announcements",

@@ -22,7 +22,7 @@ from announce import parse_when
 from cards import GREY, house
 
 FILE = Path(__file__).resolve().parent / "giveaways.json"
-CHANNEL, ROLE = "giveaways", "Giveaways"
+CHANNEL, ROLE = "announcements", "Giveaways"  # own channel folded into announcements 2026-12-09 (Shane)
 COLOUR = 0xFF5C8A
 MAX_DAYS = 14
 log = logging.getLogger("inspect-bot.giveaway")

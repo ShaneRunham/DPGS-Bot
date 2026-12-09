@@ -270,12 +270,12 @@ ENTRIES = [
            "-# Clips and photos earn +50 XP (up to 3 a day)."),
     dict(id="giveaways", topic="server", q="How do giveaways work?",
          keys="giveaway giveaways win prize enter enter giveaway winner",
-         a="In #{giveaways}, tap **🎉 Enter** (tap again to back out). Winners are picked when it ends and get "
+         a="In #{announcements}, tap **🎉 Enter** (tap again to back out). Winners are picked when it ends and get "
            "pinged in a reply.\n"
            "-# Verified members only, and you have to still be in the server. Turn on **🎉 Giveaways** in #{roles}."),
     dict(id="checkin", topic="server", q="What's the activity check?",
          keys="activity check active check in checkin monthly im active kicked inactive",
-         a="On the first Sunday of each month a card goes up in #{activity-check}. Press **✅ I'm active** within a "
+         a="On the first Sunday of each month a card goes up in #{announcements}. Press **✅ I'm active** within a "
            "week. Only the button counts, chatting doesn't."),
     dict(id="suggest", topic="server", q="How do I suggest an idea?",
          keys="suggest suggestion suggestions idea ideas feedback add feature request bls idea",
@@ -374,7 +374,7 @@ ENTRIES = [
          a="No extra perks, but every boost helps the whole server: boosts are how we got the **DPGS server tag**. 💜"),
     dict(id="giveaway-prize", topic="server", draft=True, q="How do I claim my prize?",
          keys="won giveaway prize claim winner how do i get my prize collect reward",
-         a="Winners get pinged in #{giveaways} and staff sort the prize out with you. Not heard anything? Message a staff member."),
+         a="Winners get pinged in #{announcements} and staff sort the prize out with you. Not heard anything? Message a staff member."),
     dict(id="bls-cc", topic="bls", draft=True, q="How do I get BLS content creator?",
          keys="content creator cc youtuber tiktok creator role bls cc",
          a="Apply at **bikelifesociety.com/apply** › **Content Creator** (sign in with Discord). What they look for:\n"

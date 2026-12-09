@@ -84,7 +84,7 @@ MAP = {  # channel name after "・" -> what it's for; shown in the server's own 
     "roles": "Pick which pings you get",
     "help-desk": "Got a question? Tap a topic, or type `/help` anywhere",
     "trap": "Spam trap: never post here",
-    "announcements": "Official DPGS news",
+    "announcements": "Official news, giveaways and the monthly check-in",
     "giveaways": "Giveaways: tap 🎉 Enter to join",
     "activity-check": "Monthly check-in: press ✅ I'm active",
     "bike-life-news": "News from Bike Life Society",

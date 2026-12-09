@@ -24,7 +24,7 @@ from cards import house
 from suggestions import STAFF_FLOOR, TEMP_STAFF
 
 FILE = Path(__file__).resolve().parent / "checkins.json"
-CHANNEL, REPORT = "activity-check", "bot-testing"  # renamed from bot-report 2026-11-30
+CHANNEL, REPORT = "announcements", "bot-testing"  # #activity-check folded into announcements 2026-12-09 (Shane)
 UK = ZoneInfo("Europe/London")
 POST_HOUR, REMIND_DAYS, OPEN_DAYS = 19, 4, 7
 PINK, GREY = 0xFF286E, 0x5C5F66

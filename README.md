@@ -33,8 +33,8 @@ Screenshots from Discord on my phone. Members' names and pictures are blurred.
 |---|---|---|
 | <img src="https://raw.githubusercontent.com/ShaneRunham/ShaneRunham/main/screens/dpgs-bot/arrivals.jpg" alt="Welcome card with the Rider Licence" width="100%"> | <img src="https://raw.githubusercontent.com/ShaneRunham/ShaneRunham/main/screens/dpgs-bot/verification.jpg" alt="Verification guide" width="100%"> | <img src="https://raw.githubusercontent.com/ShaneRunham/ShaneRunham/main/screens/dpgs-bot/trades.jpg" alt="Trades card" width="100%"> |
 | **Welcome**: licence and first steps | **Verification**: Bloxlink guide | **Trades**: how it works and the trader ranks |
-| <img src="https://raw.githubusercontent.com/ShaneRunham/ShaneRunham/main/screens/dpgs-bot/rideouts.jpg" alt="Rideouts card with Start a ride" width="100%"> | <img src="https://raw.githubusercontent.com/ShaneRunham/ShaneRunham/main/screens/dpgs-bot/giveaways.jpg" alt="Giveaways card" width="100%"> | <img src="https://raw.githubusercontent.com/ShaneRunham/ShaneRunham/main/screens/dpgs-bot/suggestions.jpg" alt="Example suggestion and the Make a suggestion button" width="100%"> |
-| **Rideouts**: Start a ride | **Giveaways** | **Suggestions**: the example card |
+| <img src="https://raw.githubusercontent.com/ShaneRunham/ShaneRunham/main/screens/dpgs-bot/rideouts.jpg" alt="Rideouts card with Start a ride" width="100%"> | <img src="https://raw.githubusercontent.com/ShaneRunham/ShaneRunham/main/screens/dpgs-bot/giveaways.jpg" alt="Giveaways card" width="100%"> | |
+| **Rides**: Start a ride | **Giveaways** | |
 | <img src="https://raw.githubusercontent.com/ShaneRunham/ShaneRunham/main/screens/dpgs-bot/roles.jpg" alt="Ping roles card" width="100%"> | <img src="https://raw.githubusercontent.com/ShaneRunham/ShaneRunham/main/screens/dpgs-bot/activity.jpg" alt="Monthly activity check" width="100%"> | |
 | **Ping roles** | **Activity check** | |
 
@@ -46,15 +46,16 @@ Screenshots from Discord on my phone. Members' names and pictures are blurred.
 | **Names** | When Bloxlink renames someone to `RobloxName (@user)`, the bot puts back the name they chose: `TheirName (@user)` |
 | **Levels** | XP for chat, voice and media clips on Arcane's curve, so old levels carried over. `/rank`, `/leaderboard`, weekly top riders and an 8-badge ladder from 🚲 Stabilisers (level 5) to 🐐 Bike Life GOAT (level 50). New ladders switch on at a set time: old roles are renamed in place and everyone's badge is re-checked |
 | **Trades** | Members just type their trade. Each post gets a thread; both traders confirm with 🤝. Trader ranks need confirmed trades *and* different people traded with. Reports (staff decide Uphold or Dismiss), trade bans, `/trades` |
+| **Tryouts** | New members who verify get a 🆕 New Rider role and the only view of the tryouts channel: one **I want to try out** button, 1-on-1 tryouts with a queue that moves by itself. Staff book with `/tryout`: it makes a Discord event, locks the voice channel to that rider and staff, starts and ends itself, then a "Who passed?" card gives the crew role and DMs the rider. A self-updating staff board, `/tryout-remove`, and `/crew` for the in-game crew size with warnings at 45/50 and 50/50. Members from before launch, or anyone who left and rejoined, can't sign up |
 | **Rides** | 🏍️ Start a ride: members press I'm in or Can't. Once enough riders join, it's "Ride's on" and links the voice channel. A recap is posted after everyone leaves voice. `/garage` and `/rider` profiles |
-| **Giveaways** | Form, preview, 🎉 Enter button, random winners when time's up. End now, reroll or cancel from the message menu |
-| **Suggestions** | A button opens a form (the idea plus *why*, at least 30 characters). Staff queue: Post, Bin, Duplicate or Pass to the game's moderator. Then a 👍/👎 vote, and after 7 days 🔥 Popular or 💤 |
+| **Giveaways** | Form, preview, 🎉 Enter button, random winners when time's up. End now, reroll or cancel from the message menu. Posted in announcements |
 | **Media** | Bikes, clips and memes. Posts get a 🔥; a thread opens only when someone replies (the reply is moved in). Chat is removed, and a how-it-works card stays near the bottom |
-| **Number plates** | `/plate` makes a one-of-a-kind plate with dropdowns for style, font, slogan, colour and condition (clean, used, beat-up). Drawn with Pillow and NumPy: stamped letters, bolts, rust, holo foil. Extras: chrome, neon, two-tone and glow-in-the-dark letters (with lights on or off), frames, stickers, camo and diamond-plate designs, and three extra fonts, with rules for which finish suits which plate. Shown on `/rider` and a self-updating plate wall. Staff can impound or reset plates |
+| **Number plates** | `/plate` makes a one-of-a-kind plate with dropdowns for style, font, slogan, colour and condition (clean, used, beat-up). Drawn with Pillow and NumPy: stamped letters, bolts, rust, holo foil. Extras: chrome, neon, two-tone and glow-in-the-dark letters (with lights on or off), frames, stickers, camo and diamond-plate designs, and three extra fonts, with rules for which finish suits which plate. Shown on `/rider` and a self-updating plate wall with a **🪪 Make my plate** button, so new members never need to know the command. Staff can impound or reset plates |
 | **Ping roles** | A card where members pick which announcements ping them, plus a pick-your-pings DM the moment someone verifies |
 | **Help desk** | `/help` and a topic panel: members ask in their own words and get an instant private answer from a written crew handbook. No AI: words are weighted by how rare they are, typos are tolerated, and one side word isn't enough for an answer. Rate limits, capped logging of unanswered questions for staff, answers that switch on at a launch time, and an anonymous usage count in the weekly summary |
 | **BLS player count** | A locked voice channel whose name shows how many people are playing the game, from Roblox's public API, rounded and renamed at most every 30 minutes to keep the audit log quiet |
-| **Activity check** | Monthly ✅ I'm active card, a DM reminder on day 4 and a report for staff. It never kicks anyone |
+| **Activity check** | Monthly ✅ I'm active card in announcements, a DM reminder on day 4 and a report for staff. It never kicks anyone |
+| **Contact staff** | A 🆘 button on the help desk opens a short form, then a private thread with the member where the senior staff get pinged. Close archives it and DMs the member. One open request each, with a cooldown (in testing) |
 | **Spam trap** | Posting in #trap gets a non-staff account softbanned: banned with its last hour of messages wiped, then unbanned at once. A hijacked account can come back once it's secured |
 
 ## Staff tools
@@ -89,10 +90,10 @@ It started read-only, and the audit still changes nothing.
 `bot.py` starts it and wires everything up · `checks.py` the audit · `welcome.py` / `licence.py` the licences ·
 `nicknames.py` names · `levels.py` / `rankcard.py` levels · `trades2.py` / `traderank.py` trades ·
 `rides.py` / `garage.py` / `ridercard.py` rides and profiles · `plates.py` / `platekit/` number plates and the plate wall ·
-`giveaway.py` · `suggestions.py` · `media.py` ·
+`giveaway.py` · `suggestions.py` (switched off) · `media.py` · `tryouts.py` · `contact.py` ·
 `selfroles.py` · `checkin.py` · `trap.py` · `announce.py` · `strikes.py` · `stafflog.py` / `modlog.py` ·
 `summary.py` · `snapshot.py` backups · `cards.py` the house card style ·
 `helpdesk.py` / `handbook.py` the help desk · `purge.py` · `tempstaff.py` · `blscount.py` the player count.
-`tests/` has 207 offline tests using fake server objects; my Forgejo CI runs them on every push.
+`tests/` has 280 offline tests using fake server objects; my Forgejo CI runs them on every push.
 
 Server, channel and member IDs, tokens and members' names are replaced before publishing.

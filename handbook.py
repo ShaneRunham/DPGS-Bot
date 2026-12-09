@@ -279,9 +279,8 @@ ENTRIES = [
            "week. Only the button counts, chatting doesn't."),
     dict(id="suggest", topic="server", q="How do I suggest an idea?",
          keys="suggest suggestion suggestions idea ideas feedback add feature request bls idea",
-         a="Press **Make a suggestion** in #{suggestions} and fill in the form. Staff check it, then everyone votes "
-           "👍/👎 for 7 days.\n"
-           "-# Verified, 7+ days in the server, one a day. BLS ideas go to BLS staff, who decide if they're added."),
+         a="Drop it in #{main-chat} or message a staff member: staff read every idea. Ideas for the BLS game itself go "
+           "to BLS, so post them in their Discord."),
     dict(id="channels", topic="server", q="Where do I find things?",
          keys="channels channel where where is map lost find general chat main chat news templates clothing "
               "gta",

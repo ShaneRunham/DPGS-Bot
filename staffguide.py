@@ -4,7 +4,7 @@ import cards
 
 def staff_guide():
     """Short "when this happens → do this" card (Shane: the long one wasn't clear, 2026-12-08)."""
-    LOG, QUEUE = "<#000000000000000000>", "<#000000000000000000>"
+    LOG = "<#000000000000000000>"
     return cards.house(cards.STAFF, "🧰 STAFF GUIDE", "When this happens → do this",
         "**Long-press** = hold on a member or message, then tap **Apps**.",
         fields=[
@@ -23,7 +23,6 @@ def staff_guide():
              f"Trade report in {LOG} → **Uphold** or **Dismiss**\n"
              "Bad listing → long-press it › **Remove listing**\n"
              "Offensive plate → long-press them › **Impound plate**", False),
-            ("💡 Suggestions", f"New ones wait in {QUEUE} → press a button", False),
             ("🎧 Music", "Use the pinned **Open music player** card", False),
             ("🆘 Not sure?", "Ask BlackiChan", False),
         ], footer="DPGS · Everything you do is logged in #staff-log")

@@ -46,7 +46,7 @@ Screenshots from Discord on my phone. Members' names and pictures are blurred.
 | **Names** | When Bloxlink renames someone to `RobloxName (@user)`, the bot puts back the name they chose: `TheirName (@user)` |
 | **Levels** | XP for chat, voice and media clips on Arcane's curve, so old levels carried over. `/rank`, `/leaderboard`, weekly top riders and an 8-badge ladder from 🚲 Stabilisers (level 5) to 🐐 Bike Life GOAT (level 50). New ladders switch on at a set time: old roles are renamed in place and everyone's badge is re-checked |
 | **Trades** | Members just type their trade. Each post gets a thread; both traders confirm with 🤝. Trader ranks need confirmed trades *and* different people traded with. Reports (staff decide Uphold or Dismiss), trade bans, `/trades` |
-| **Tryouts** | New members who verify get a 🆕 New Rider role and the only view of the tryouts channel: one **I want to try out** button, 1-on-1 tryouts with a queue that moves by itself. Staff book with `/tryout`: it makes a Discord event, locks the voice channel to that rider and staff, starts and ends itself, then a "Who passed?" card gives the crew role and DMs the rider. A self-updating staff board, `/tryout-remove`, and `/crew` for the in-game crew size with warnings at 45/50 and 50/50. Members from before launch, or anyone who left and rejoined, can't sign up |
+| **Crew ranks** | New members who verify get 🆕 New Rider (not tried out yet). Tryouts happen live in voice; staff then use one member menu, **Crew rank**: Passed tryout → 🌱 Prospect → Certi Rider → ⭐ Elite Rider, with a DM on each promotion. 📅 time-in-crew roles (1 month to 1 year) are given automatically, and `/crew` tracks the in-game crew size with warnings at 45/50 and 50/50. Members from before launch never get New Rider |
 | **Rides** | 🏍️ Start a ride: members press I'm in or Can't. Once enough riders join, it's "Ride's on" and links the voice channel. A recap is posted after everyone leaves voice. `/garage` and `/rider` profiles |
 | **Giveaways** | Form, preview, 🎉 Enter button, random winners when time's up. End now, reroll or cancel from the message menu. Posted in announcements |
 | **Media** | Bikes, clips and memes. Posts get a 🔥; a thread opens only when someone replies (the reply is moved in). Chat is removed, and a how-it-works card stays near the bottom |
@@ -90,10 +90,10 @@ It started read-only, and the audit still changes nothing.
 `bot.py` starts it and wires everything up · `checks.py` the audit · `welcome.py` / `licence.py` the licences ·
 `nicknames.py` names · `levels.py` / `rankcard.py` levels · `trades2.py` / `traderank.py` trades ·
 `rides.py` / `garage.py` / `ridercard.py` rides and profiles · `plates.py` / `platekit/` number plates and the plate wall ·
-`giveaway.py` · `suggestions.py` (switched off) · `media.py` · `tryouts.py` · `contact.py` ·
+`giveaway.py` · `suggestions.py` (switched off) · `media.py` · `crew.py` · `tryouts.py` (switched off) · `contact.py` ·
 `selfroles.py` · `checkin.py` · `trap.py` · `announce.py` · `strikes.py` · `stafflog.py` / `modlog.py` ·
 `summary.py` · `snapshot.py` backups · `cards.py` the house card style ·
 `helpdesk.py` / `handbook.py` the help desk · `purge.py` · `tempstaff.py` · `blscount.py` the player count.
-`tests/` has 280 offline tests using fake server objects; my Forgejo CI runs them on every push.
+`tests/` has 292 offline tests using fake server objects; my Forgejo CI runs them on every push.
 
 Server, channel and member IDs, tokens and members' names are replaced before publishing.

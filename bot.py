@@ -70,6 +70,7 @@ import purge
 import tempstaff
 import tryouts
 import contact
+import crew
 import blscount
 import welcome
 
@@ -128,7 +129,8 @@ class InspectBot(discord.Client):
         self.helpdesk = helpdesk.HelpDesk(self)
         self.purge = purge.Purge(self)
         self.tryouts = tryouts.Tryouts(self)
-        self.contact = contact.Contact(self)   # 🆘 Contact staff (CONTACT=off|shane|on)
+        self.contact = contact.Contact(self)
+        self.crew = crew.Crew(self)   # crew ranks + time in crew (CREW=on; replaced the tryout sign-ups 2026-12-09)   # 🆘 Contact staff (CONTACT=off|shane|on)
         self.welcome = welcome.Welcome(os.environ.get("WELCOME_CARDS", "off") == "on")
 
     def guild(self) -> discord.Guild | None:
@@ -155,6 +157,8 @@ class InspectBot(discord.Client):
             status_tick.start()
         if not tryouts_tick.is_running():
             tryouts_tick.start()
+        if not crew_tick.is_running():
+            crew_tick.start()
         await self.set_up()
         await self.show_status()
         g = self.guild()
@@ -171,7 +175,7 @@ class InspectBot(discord.Client):
 
     async def on_interaction(self, interaction: discord.Interaction):
         for box in (self.suggestions, self.strikes, self.trades, self.checkins, self.announce, self.selfroles,
-                    self.giveaways, self.levels, self.rides, self.garage, self.plates, self.helpdesk, self.purge, self.tryouts, self.contact):  # buttons and forms of each feature
+                    self.giveaways, self.levels, self.rides, self.garage, self.plates, self.helpdesk, self.purge, self.tryouts, self.contact, self.crew):  # buttons and forms of each feature
             if await box.handle(interaction):
                 return  # commands go to the tree
 
@@ -297,7 +301,7 @@ class InspectBot(discord.Client):
         if welcome.verified(after) and not welcome.verified(before):
             await self.welcome.verified_now(after)  # their welcome licence turns VERIFIED
             await self.selfroles.verified_dm(after)  # PING_DM=on: pick-your-pings card in their DMs
-            await self.tryouts.on_verified(after)  # TRYOUTS=on: new since tryouts opened → 🆕 New Rider
+            await self.crew.on_verified(after)  # CREW=on: new since tryouts opened → 🆕 New Rider (not tried out yet)
         if before.nick == after.nick:
             return
         if not nicknames.SUFFIX.search(after.display_name):
@@ -463,30 +467,28 @@ async def trade_ban(interaction: discord.Interaction, member: discord.Member):
     await bot.trades.open_ban(interaction, member)
 
 
-@bot.tree.command(name="tryout", description="Set a tryout day: makes the event in Tryout VC and pings the Trialists (staff)")
-@app_commands.describe(when="UK time, e.g. sat 7pm, tomorrow 19:30, 12 dec 7pm", note="Optional line for the post",
-                       spots="Places for this tryout (default 5)")
-@app_commands.default_permissions(kick_members=True)  # Co-Owners and up + Temp Staff
+@bot.tree.context_menu(name="Crew rank")
+@app_commands.default_permissions(kick_members=True)
 @app_commands.guild_only()
-async def tryout_cmd(interaction: discord.Interaction, when: str, note: str | None = None,
-                     spots: app_commands.Range[int, 1, 25] | None = None):
-    await bot.tryouts.schedule(interaction, when, note, spots)
-
-
-@bot.tree.command(name="tryout-remove", description="Take someone off the tryout list or queue (staff)")
-@app_commands.describe(member="Who to take off (they also lose 🆕 New Rider, so they can't sign up again)")
-@app_commands.default_permissions(kick_members=True)  # Co-Owners and up + Temp Staff
-@app_commands.guild_only()
-async def tryout_remove_cmd(interaction: discord.Interaction, member: discord.Member):
-    await bot.tryouts.remove(interaction, member)
+async def crew_rank(interaction: discord.Interaction, member: discord.Member):
+    """Member menu › Apps: Passed tryout (→ Prospect) / Certi Rider / Elite Rider / not in the crew (crew.py)."""
+    await bot.crew.open_rank(interaction, member)
 
 
 @bot.tree.command(name="crew", description="Set how many riders are in the in-game crew (staff)")
 @app_commands.describe(number="Riders in the in-game crew right now (max 50); passes add 1 by themselves")
-@app_commands.default_permissions(kick_members=True)  # Co-Owners and up + Temp Staff
+@app_commands.default_permissions(kick_members=True)
 @app_commands.guild_only()
 async def crew_cmd(interaction: discord.Interaction, number: app_commands.Range[int, 0, 200]):
-    await bot.tryouts.set_crew(interaction, number)
+    await bot.crew.set_count(interaction, number)
+
+
+@bot.tree.command(name="crew-since", description="When someone joined the crew, for their time-in-crew role (staff)")
+@app_commands.describe(member="The rider", date="Day/month/year, e.g. 14/03/2026")
+@app_commands.default_permissions(kick_members=True)
+@app_commands.guild_only()
+async def crew_since_cmd(interaction: discord.Interaction, member: discord.Member, date: str):
+    await bot.crew.set_since(interaction, member, date)
 
 
 @bot.tree.command(name="handle", description="Hide or show a member's (@Roblox) handle in their name (staff)")
@@ -732,20 +734,12 @@ async def plateaccess_cmd(interaction: discord.Interaction, mode: app_commands.C
     await bot.plates.set_access(interaction, mode.value)
 
 
-@bot.tree.context_menu(name="Reset plate")
+@bot.tree.context_menu(name="Plate tools")
 @app_commands.guild_only()
 @app_commands.default_permissions(kick_members=True)  # Staff and above + Temp Staff (Shane 2026-12-02)
-async def reset_plate(interaction: discord.Interaction, member: discord.Member):
-    """Member menu > Apps > Reset plate (plates.py). Staff only: frees a plate text."""
-    await bot.plates.reset_menu(interaction, member)
-
-
-@bot.tree.context_menu(name="Impound plate")
-@app_commands.guild_only()
-@app_commands.default_permissions(kick_members=True)  # Staff and above + Temp Staff (Shane 2026-12-02)
-async def impound_plate(interaction: discord.Interaction, member: discord.Member):
-    """Member menu > Apps > Impound plate (plates.py). Staff only."""
-    await bot.plates.impound_menu(interaction, member)
+async def plate_tools(interaction: discord.Interaction, member: discord.Member):
+    """Member menu > Apps > Plate tools (plates.py): Impound or Reset (one item: Discord's 5 member-menu limit)."""
+    await bot.plates.tools_menu(interaction, member)
 
 
 @bot.tree.command(name="rider", description="A rider's DPGS profile card (only you see it)")
@@ -777,6 +771,16 @@ async def levels_tick():
             await bot.rides.tick(g)
         except Exception:
             log.exception("rides tick failed")
+
+
+@tasks.loop(hours=6)
+async def crew_tick():
+    g = bot.guild()
+    if g:
+        try:
+            await bot.crew.tick(g)   # 📅 time-in-crew roles
+        except Exception:
+            log.exception("crew tick failed")
 
 
 @tasks.loop(minutes=1)

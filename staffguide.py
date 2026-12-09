@@ -12,18 +12,18 @@ def staff_guide():
              "Rideout rules → long-press them › **Give strike**\n"
              "Spam in a channel → `/purge`\n"
              "Scamming in trades → long-press them › **Trade ban**", False),
-            ("🏁 Tryouts",
-             "Book the next one → `/tryout when: sat 7pm`\n"
-             "It's over → **End** the event, tick who passed\n"
-             "Troll or alt signed up → `/tryout-remove`\n"
-             "Someone left the crew in-game → `/crew number:` new total", False),
+            ("🏁 Tryouts & ranks",
+             "🆕 New Rider = not tried out yet → do it in Main VC\n"
+             "They passed → long-press them › **Crew rank** › Passed tryout\n"
+             "Promote or demote → long-press › **Crew rank**\n"
+             "Left the crew in-game → **Crew rank** › Not in the crew, or `/crew number:`", False),
             ("📢 Posting",
              "Announcement → `/announce`\n"
              "Giveaway → `/giveaway`", False),
             ("💱 Trades & plates",
              f"Trade report in {LOG} → **Uphold** or **Dismiss**\n"
              "Bad listing → long-press it › **Remove listing**\n"
-             "Offensive plate → long-press them › **Impound plate**", False),
+             "Offensive plate → long-press them › **Plate tools**", False),
             ("🎧 Music", "Use the pinned **Open music player** card", False),
             ("🆘 Not sure?", "Ask BlackiChan", False),
         ], footer="DPGS · Everything you do is logged in #staff-log")

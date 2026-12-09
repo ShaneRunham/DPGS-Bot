@@ -6,8 +6,8 @@ Rules: letters, numbers and spaces, up to 8; swears/slurs and other members' nam
 (first come); the text can change once a week (the rest any time).
 Who gets what: 11 member styles for everyone; staff (Higher Ups and up) also get the staff styles and the Staff plate in
 their top role's colour; Sunset is Shane's alone, Bandana ShowTime's alone. Every style takes a condition (staff too), except Impound.
-Reset: member menu › Apps › Reset plate (staff) frees the text (look kept, weekly limit waived).
-Impound: member menu › Apps › Impound plate (staff): 1, 3 or 7 days (or Release); the member can't change their plate
+Reset: member menu › Apps › Plate tools › Reset text (staff) frees the text (look kept, weekly limit waived).
+Impound: member menu › Apps › Plate tools › Impound (staff): 1, 3 or 7 days (or Release); the member can't change their plate
 meanwhile and it shows impounded; it goes back by itself (hourly tick in bot.py).
 A member who leaves frees their plate text. Impounds DM the member and go in the 🛡️ Mod log.
 Who can use /plate: /plateaccess (Shane only) sets off (just Shane) / staff (Higher Ups and up) / everyone; default from
@@ -647,6 +647,12 @@ class Plates:
         _, field, uid = cid.split(":")
         value = ((interaction.data or {}).get("values") or [""])[0]
         try:
+            if field in ("toolimp", "toolrst"):
+                target = interaction.guild.get_member(int(uid)) if interaction.guild else None
+                if not target:
+                    return await interaction.response.send_message("They're not in the server any more.",
+                                                                   ephemeral=True) or True
+                return await (self.impound_menu if field == "toolimp" else self.reset_menu)(interaction, target) or True
             if field == "imp":
                 return await self.apply_impound(interaction, int(uid), value) or True
             if field in ("rst", "rstno"):
@@ -750,6 +756,21 @@ class Plates:
         except Exception:
             log.exception("plates: couldn't log reset")
         self.schedule_wall(interaction.guild)
+
+    async def tools_menu(self, interaction: discord.Interaction, member: discord.Member):
+        """Member menu › Apps › Plate tools (staff): Impound or Reset, as buttons (Discord allows only 5 member-menu
+        commands, so the two old menu items share one since 2026-12-09)."""
+        if not self.is_staff(interaction.user):
+            return await interaction.response.send_message("Only staff can do that.", ephemeral=True)
+        if not self.rec(member.id):
+            return await interaction.response.send_message(f"{member.display_name} hasn't made a plate yet.", ephemeral=True)
+        v = discord.ui.View(timeout=300)
+        v.add_item(discord.ui.Button(label="Impound", emoji="🚨", style=discord.ButtonStyle.danger,
+                                     custom_id=f"pl:toolimp:{member.id}"))
+        v.add_item(discord.ui.Button(label="Reset text", emoji="🔁", style=discord.ButtonStyle.secondary,
+                                     custom_id=f"pl:toolrst:{member.id}"))
+        await interaction.response.send_message(f"🪪 **{member.display_name}**'s plate: what do you want to do?",
+                                                view=v, ephemeral=True)
 
     async def impound_menu(self, interaction: discord.Interaction, member: discord.Member):
         """Member menu › Apps › Impound plate (staff)."""

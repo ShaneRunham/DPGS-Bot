@@ -214,11 +214,17 @@ ENTRIES = [
            "😈 **Absolute Menace:** level 40\n"
            "🐐 **Bike Life GOAT:** level 50\n"
            "-# Check yours with `/rank`."),
-    dict(id="crew-rank", topic="ranks", q="How do I rank up in the crew?", unless="TRYOUTS",
-         keys="rank up promote promotion crew rank tryout tryouts try out join the crew become staff "
-              "get staff higher rank earn your spot",
-         a="Crew ranks are earned at **tryouts with staff** in #{Tryout VC}.\n"
-           "Keep an eye on #{announcements}, or ask a staff member when the next one is."),
+    dict(id="crew-rank", topic="ranks", q="How do I join the crew and rank up?", unless="TRYOUTS",
+         keys="rank up promote promotion crew rank tryout tryouts try out join the crew become a member get in "
+              "how do i join higher rank earn your spot certi rider prospect elite new rider",
+         a="**Join:** hop in #{Main VC} and ask a staff member for a tryout. It's done there and then, with the crew.\n"
+           "**The ladder:** 🆕 New Rider (not tried out yet) → 🌱 **Prospect** (passed) → **Certi Rider** → "
+           "⭐ **Elite Rider**. Staff promote you as you prove yourself.\n"
+           "-# Didn't pass? No stress: practise and ask for another go."),
+    dict(id="crew-time", topic="ranks", q="What are the 📅 roles?", needs="CREW",
+         keys="time in crew month months year 1 month 3 months 6 months 1 year calendar role how long tenure",
+         a="They show how long you've been in the crew: **📅 1 Month**, **3 Months**, **6 Months**, then **1 Year**. "
+           "The bot moves you up by itself."),
     dict(id="tryout-how", topic="ranks", q="How do I join the crew / try out?", needs="TRYOUTS",
          keys="tryout tryouts try out apply application sign up signup join the crew join dpgs become a member get in "
               "trialist how do i join earn your spot certi rider",

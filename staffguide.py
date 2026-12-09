@@ -15,7 +15,8 @@ def staff_guide():
             ("🏁 Tryouts",
              "Book the next one → `/tryout when: sat 7pm`\n"
              "It's over → **End** the event, tick who passed\n"
-             "Troll or alt signed up → `/tryout-remove`", False),
+             "Troll or alt signed up → `/tryout-remove`\n"
+             "Someone left the crew in-game → `/crew number:` new total", False),
             ("📢 Posting",
              "Announcement → `/announce`\n"
              "Giveaway → `/giveaway`", False),

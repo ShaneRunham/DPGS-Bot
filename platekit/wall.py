@@ -92,7 +92,7 @@ def wall(title, sub, accent, items, updated, cols=3):
         s = glass(s, (pad, 150, W - pad, 150 + tile_h), 24, (255, 255, 255, 10), (255, 255, 255, 40)); d = ImageDraw.Draw(s)
         d.text((W / 2, 150 + tile_h / 2 - 22), "No plates yet", font=F(52, 700), fill=(235, 230, 242), anchor="mm")
         d.text((W / 2, 150 + tile_h / 2 + 34), "Be the first: /plate in #bot-cmds", font=F(32, 500), fill=accent, anchor="mm")
-    d.text((pad, H - 30), "Make yours with /plate in #bot-cmds", font=F(24, 500), fill=(160, 150, 170), anchor="lm")
+    d.text((pad, H - 30), "Get yours: tap Make my plate at the bottom of this channel", font=F(24, 500), fill=(160, 150, 170), anchor="lm")
     d.text((W - pad, H - 30), f"Updated {updated}", font=F(24, 500), fill=(130, 120, 140), anchor="rm")
     buf = io.BytesIO(); s.convert("RGB").save(buf, "JPEG", quality=88); return buf.getvalue()
 

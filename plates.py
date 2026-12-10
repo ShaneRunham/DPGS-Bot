@@ -219,7 +219,7 @@ ACCESS = ("off", "staff", "everyone")
 
 
 def wall_name(m) -> str:
-    """A name the wall's font can draw: fancy Unicode letters (𝕾𝖍𝖔𝖜, 𝑻 𝑲) become plain ones, emoji and symbols go."""
+    """A name the wall's font can draw: fancy Unicode letters (𝕶𝖎𝖓𝖌, 𝑨 𝑩) become plain ones, emoji and symbols go."""
     raw = re.sub(r"\s*\(@[^)]*\)\s*$", "", m.display_name)
     s = unicodedata.normalize("NFKC", raw)
     s = "".join(ch for ch in s if ch.isascii() and (ch.isalnum() or ch in " -_.'!&"))

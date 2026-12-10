@@ -37,14 +37,14 @@ def guild(roles, members):
 class Audit(unittest.TestCase):
     def test_changes_in_plain_words(self):
         founder, co, hu = role(1, "Founder", BAN, 9), role(2, "Co-Owner", BAN, 8), role(3, "Higher Ups", pos=7)
-        promoted = member(10, [founder, hu], nick="Kingpin")
+        promoted = member(10, [founder, hu], nick="Rider A")
         new = member(11, [hu], nick="ricky")
         dropped = member(12, [], nick="old_staff")
         old = {"members": {"10": {"name": "s", "roles": [2, 3]}, "12": {"name": "o", "roles": [3]},
                            "13": {"name": "gone", "roles": [2]}},
                "roles": {"1": {"permissions": BAN.value}, "2": {"permissions": BAN.value}, "3": {"permissions": 0}}}
         text = "\n".join(roleaudit.changes(guild([founder, co, hu], [promoted, new, dropped]), old))
-        self.assertIn("Kingpin: Co-Owner → **Founder**", text)
+        self.assertIn("Rider A: Co-Owner → **Founder**", text)
         self.assertIn("ricky: new staff, now **Higher Ups**", text)
         self.assertIn("old\\_staff: no longer staff (was Higher Ups)", text)
         self.assertIn("gone (left the server): no longer staff (was Co-Owner)", text)

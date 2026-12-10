@@ -19,7 +19,7 @@ import discord
 
 import stafflog
 
-from suggestions import STAFF_FLOOR, TEMP_STAFF
+from staffroles import STAFF_FLOOR, TEMP_STAFF
 
 FILE = Path(__file__).resolve().parent / "strikes.json"
 LOG, RULES_CH = "strike-log", "rules"  # channel names end with these

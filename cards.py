@@ -82,27 +82,21 @@ MAP = {  # channel name after "・" -> what it's for; shown in the server's own 
     "verification": "Link your Roblox to unlock the server",
     "arrivals": "Who's joined and who's left",
     "roles": "Pick which pings you get",
-    "help-desk": "Got a question? Tap a topic, or type `/help` anywhere",
     "trap": "Spam trap: never post here",
     "announcements": "Official news, giveaways and the monthly check-in",
-    "giveaways": "Giveaways: tap 🎉 Enter to join",
     "activity-check": "Monthly check-in: press ✅ I'm active",
     "bike-life-news": "News from Bike Life Society",
     "main-chat": "General chat for the crew",
     "media": "Bikes, clips and memes: reply to a post to talk about it",
     "wall-of-shame": "The best fails and bails",
     "gta-vi-chat": "GTA VI talk, no story spoilers",
-    "suggestions": "Ideas for DPGS and BLS: press the button",
-    "bot-cmds": "Commands: `/plate`, `/rank`, `/help`",
+    "bot-cmds": "Commands: `/plate`, `/rank`, `/rider`",
     "main vc": "Hang out and chat",
-    "rides": "Rideouts and battles: start a ride or call someone out",
+    "rides": "Rideouts and battles: planned rides and call-outs",
     "plate-wall": "Everyone's number plates: tap 🪪 Make my plate to get yours",
     "clothing-templates": "BLS kit templates: paint your fit",
     "rideout vc": "Where rideouts happen",
-    "tryout vc": "Tryouts with staff",
-    "tryouts": "New riders: sign up for a tryout",
-    "trades": "Post your trade: offers in the thread, 🤝 when it's done",
-    "trades-chat": "Talk trades: values, rarity, deals",
+    "trades": "Bikes to swap, values and deals",
 }
 
 
@@ -133,50 +127,14 @@ def battles(g) -> discord.Embed:
 
 # --- 💱 trades ----------------------------------------------------------------------------
 def trades(g) -> discord.Embed:
-    return house(GREEN, "💱 TRADES", "Got bikes to swap? Just type it here",
-                 steps(["**Post** what you've got, what you want, or both. One line is fine:\n"
-                        "`Trading Jason · LF 70th`",
-                        "**Offers go in the thread** the bot opens on your post, or in DMs.",
-                        "**Traded?** Press 🤝 and the other person confirms. **✅ All gone** closes it. "
-                        "Posting again replaces your last post, so that's your bump."]),
-                 [("Rules", "Bikes and quads only · one post every 15 minutes · screenshots welcome\n"
-                            f"Chat goes in {ch(g, 'trades-chat')}\n"
-                            "**No cross trading.** Robux, real money or other games = BLS trade ban, even just asking\n"
+    """The one plain trades channel (2026-12-10: the trade system was cut, #trades and #trades-chat merged)."""
+    return house(GREEN, "💱 TRADES", "Bikes to swap? Sort it here",
+                 'Post what you\'ve got and what you want, talk values and rarity, ask "is this a good deal?"',
+                 [("Rules", "**No cross trading.** Robux, real money or other games = BLS trade ban, even just asking\n"
                             "Always use the **in-game trade pop-up**. Never hand a bike over first\n"
                             "Trades are final. Check before you accept\n"
-                            "Something dodgy? **🚩 Report** in the thread", False),
-                  ("Trader ranks", "Confirmed trades earn a rank: 🟤 **Certi Trader** 10 trades · 5 people › "
-                                   "⚪ **Pro Trader** 25 · 10 › 🟡 **Trade Boss** 50 · 15. Check yours with `/trades`",
-                   False)],
-                 footer="DPGS · Posts clear after 7 days")
-
-
-def trades_chat(g) -> discord.Embed:
-    return house(GREEN, "💬 TRADES CHAT", "Talk trades here",
-                 'Values, rarity, "is this a good deal?" and trade talk go here.\n'
-                 f"Listings go in {ch(g, 'trades')}, offers go in the thread under each post.\n\n"
-                 "Want more eyes on it? List it on **bikelifesociety.com/trading** too.")
-
-
-def trade_guide(g) -> discord.Embed:
-    return house(STAFF, "🧾 STAFF GUIDE", "Trades",
-                 f"Members type their own trades in {ch(g, 'trades')}. The bot threads each post, moves replies into "
-                 "threads and clears posts after 7 days. You only step in when something's wrong.",
-                 [("Chat in the trades channel?", "Long-press / right-click the message › **Apps › Move to trades-chat**",
-                   False),
-                  ("Off-topic, not a bike/quad, or a scam?", "Message › **Apps › Remove listing**, give a reason. "
-                                                            "They get it in a DM and it's logged here.", False),
-                  ("What BLS bans for", "**Robux, real money or other-game items** offered or asked for: Remove "
-                                        "listing straight away. Asking alone can get the member trade-banned.\n"
-                                        "**Scams** (not honouring a deal, trust/\"give it back\", faking staff): "
-                                        "**Trade ban** them and send the victim to BLS support.\n"
-                                        "**Trades are final:** we don't settle \"I paid too much\".", False),
-                  ("🚩 Reports", "Land here with both Roblox names, the time and any screenshot, ready for a BLS "
-                                "ticket. **✅ Uphold** (pick who's at fault: count frozen, rank removed) or "
-                                "**✖️ Dismiss**.", False),
-                  ("⛔ Trade ban", "Member › **Apps › Trade ban**, with a reason. Blocks posting in trades and "
-                                  "threads, removes any rank, logged here. Run it again to lift it.", False)],
-                 footer="DPGS · Co-Owners and up, plus Temp Staff · staff listings get threads too, and skip the slowmode")
+                            "Got scammed? Tell a staff member and send BLS a ticket", False)],
+                 footer="DPGS · Want more eyes on it? bikelifesociety.com/trading")
 
 
 # --- ⚠️ strikes (staff) --------------------------------------------------------------------
@@ -204,17 +162,6 @@ def strike_guide(g) -> discord.Embed:
 
 
 # --- 💡 suggestions -------------------------------------------------------------------------
-def suggestions_panel(g=None) -> discord.Embed:
-    return house(PINK, "💡 SUGGESTIONS", "Got an idea for DPGS?",
-                 "Ideas for our **Discord**, **rideouts & events**, **ranks & tryouts**, or **Bike Life Society**.\n\n" +
-                 steps(["Press **Make a suggestion** and fill in the form. Say *why* it would help.",
-                        "Staff check every idea before it's posted here.",
-                        "Vote 👍 / 👎 and chat in the thread. After 7 days the best ones go to staff."]),
-                 [("Good to know", "BLS ideas go to BLS staff through our in-game mod. We can't promise they'll be "
-                                   "added, that's up to BLS.\n-# Verified members, 7+ days in the server, "
-                                   "one suggestion a day.", False)])
-
-
 # --- ✅ verification (2026-11-30, Shane: replaces his hand-written pinned message) ----------------------
 def verification(g) -> discord.Embed:
     """Sits under Bloxlink's Verify panel, so the button is "above"."""
@@ -235,29 +182,18 @@ def verification(g) -> discord.Embed:
                                 "**Name didn't change?** Give it a few seconds. Still wrong? Ping a staff member", False),
                   ("🔒 Stay safe", "Bloxlink **never** asks for your Roblox password. Anything that does is a scam",
                    False)],
-                 footer="DPGS · Earn your spot · stuck? type /help or ping a staff member")
+                 footer="DPGS · Earn your spot · stuck? ping a staff member")
 
 
-# --- 🏍️ rideouts and 🎉 giveaways (2026-11-30, Shane) -------------------------------------------------------
+# --- 🏍️ rideouts (2026-11-30, Shane) -------------------------------------------------------
 def rideouts(g) -> discord.Embed:
-    """One card for #rideouts: planned rides + the Start a ride button (rides.card_view)."""
+    """One card for #rides: planned rides (the Start a ride button went with the rides tool, 2026-12-10)."""
     return house(PURPLE, "🏍️ RIDEOUTS", "Ride with the crew",
                  steps(["**Planned rides:** staff post them here. Tap **Interested** on the event (top of the channel "
                         "list › **Events**) and Discord reminds you",
-                        "**Fancy one now?** Tap **🏍️ Start a ride**. @Rideouts gets pinged and people tap **I'm in**",
-                        f"**3 riders and it's on.** Jump in {ch(g, 'Main VC')} and ride together"]),
+                        f"**Fancy one now?** Say so in {ch(g, 'main-chat')} and jump in {ch(g, 'Main VC')}"]),
                  [("Good to know", f"Turn on 🏍️ Rideouts in {ch(g, 'roles')} to get pinged · times show in your own "
-                                   "time zone · one ride call each per hour · you get a recap after every ride · "
-                                   f"rules and strikes: {ch(g, 'rules')}", False)])
-
-
-def giveaways(g) -> discord.Embed:
-    return house(PINK, "🎉 GIVEAWAYS", "Win stuff just for being here",
-                 steps(["**Tap 🎉 Enter** on a giveaway. Tap it again to back out",
-                        "**Wait for the draw.** Each giveaway shows when it ends",
-                        "**Winners get pinged** in a reply right here. Didn't win? There's always the next one"]),
-                 [("Good to know", f"Verified members only · winners have to still be in the server · turn on "
-                                   f"🎉 Giveaways in {ch(g, 'roles')} to hear about new ones", False)])
+                                   f"time zone · rules and strikes: {ch(g, 'rules')}", False)])
 
 
 # --- 🪤 trap (2026-11-30, replaces the Honeypot bot) ------------------------------------------------------
@@ -275,8 +211,6 @@ def staff_log(g) -> discord.Embed:
                  "Each kind of log has its own thread here. Open one, or **Follow** the ones you care about.\n\n"
                  "🛡️ **Mod log** · deleted and edited messages, nicknames, kicks, bans, leaves\n"
                  "⚠️ **Strikes** · strikes given and removed, plus the strikes guide\n"
-                 "💱 **Trades** · 🚩 reports (Uphold / Dismiss), removed listings, trade bans, plus the trades guide\n"
                  "🪤 **Spam trap** · accounts removed by the trap\n"
-                 "🎯 **Activity checks** · the monthly check-in report and 📨 Nudge\n"
-                 "❓ **Help desk** · questions `/help` couldn't answer: add the common ones to the handbook",
+                 "🎯 **Activity checks** · the monthly check-in report and 📨 Nudge",
                  footer="DPGS · Co-Owners and up, plus Temp Staff · testing still goes in bot-testing")

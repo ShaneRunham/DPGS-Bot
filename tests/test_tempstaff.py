@@ -40,13 +40,13 @@ class CountsAsStaff(unittest.TestCase):
                   guild_permissions=NS(administrator=False))
 
     def test_temp_staff_counts_as_staff(self):
-        import suggestions
+        import checkin
         class Top:
             def __ge__(self, other): return False
         m = self.member(tm.ROLE); m.top_role = Top()
-        self.assertTrue(suggestions.Suggestions.is_staff(None, m))
+        self.assertTrue(checkin.Checkins.is_staff(None, m))
         m2 = self.member("Verified"); m2.top_role = Top()
-        self.assertFalse(suggestions.Suggestions.is_staff(None, m2))
+        self.assertFalse(checkin.Checkins.is_staff(None, m2))
 
 
 if __name__ == "__main__":

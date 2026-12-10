@@ -21,7 +21,7 @@ import discord
 import stafflog
 
 from cards import house
-from suggestions import STAFF_FLOOR, TEMP_STAFF
+from staffroles import STAFF_FLOOR, TEMP_STAFF
 
 FILE = Path(__file__).resolve().parent / "checkins.json"
 CHANNEL, REPORT = "announcements", "bot-testing"  # #activity-check folded into announcements 2026-12-09 (Shane)

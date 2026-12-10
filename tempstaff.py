@@ -3,7 +3,7 @@
 /tempstaff give <member> <days>, /tempstaff remove <member>, /tempstaff list. Staff and above only (Manage Server).
 The role is made by the bot (below its own role); Shane sets its permissions in Server Settings: timeout, kick,
 delete messages, manage threads, move/mute in voice, no ban, no @everyone, no admin. Counts as staff to the bot
-(suggestions.TEMP_STAFF in every is_staff check), but not for the Apps-menu tools (those need Manage Server).
+(staffroles.TEMP_STAFF in every is_staff check), but not for the Apps-menu tools (those need Manage Server).
 Expiry is checked hourly (bot.py). Every give/remove/expiry is DMed to the member and logged in the 🛡️ Mod log.
 State: tempstaff.json (gitignored): {member id: until (unix time)}.
 """

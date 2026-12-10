@@ -1,4 +1,5 @@
-"""/rider card (2026-12-01): the Rider Licence look (licence.py) with the member's DPGS stats and garage."""
+"""/rider card (2026-12-01): the Rider Licence look (licence.py) with the member's DPGS stats and level badge
+(the bottom row showed their /garage until the garage was cut, 2026-12-10)."""
 import io
 import math
 from licence import BLACK, BOLD, DIM, F, H, ICON, INK, PINK, W, clean, glow, layer, tracked, tw
@@ -30,7 +31,7 @@ def background(accent):
     return grad
 
 
-def rider_card(avatar, name, stats, bikes, since, plate=None):
+def rider_card(avatar, name, stats, bikes, since, plate=None, row="BADGE"):
     """plate: the member's /plate PNG (bytes) or None. With a plate it sits bottom-right, level with GARAGE, and
     the join date moves up into the header ("CREW FILE · SINCE NOV 2026")."""
     name = clean(name).upper(); accent = PINK
@@ -57,7 +58,7 @@ def rider_card(avatar, name, stats, bikes, since, plate=None):
     for k, (lab, val, col) in enumerate(stats):
         cx, cy = x + (k % 3) * 285, 318 + (k // 3) * 132
         tracked(d, (cx, cy), lab, F(BOLD, 26), DIM, 3); tracked(d, (cx, cy + 28), val, F(BLACK, 60), col, 2)
-    tracked(d, (56, 650), "GARAGE", F(BOLD, 28), DIM, 4)
+    tracked(d, (56, 650), row, F(BOLD, 28), DIM, 4)
     text, font = garage_line(bikes, (W - 56 - PLATE_W - 36 if plate is not None else W - 56) - 56)
     tracked(d, (56, 684 + (46 - font.size) // 2), text, font, INK, 2)
     tracked(d, (56, 770), "EARN YOUR SPOT", F(BLACK, 48), accent, 8)

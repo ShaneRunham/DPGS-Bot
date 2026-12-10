@@ -29,7 +29,7 @@ from zoneinfo import ZoneInfo
 
 import discord
 
-from suggestions import STAFF_FLOOR, TEMP_STAFF
+from staffroles import STAFF_FLOOR, TEMP_STAFF
 
 FILE = Path(__file__).resolve().parent / "announce.json"
 EMOJI = json.loads((Path(__file__).resolve().parent / "assets/brand/emoji/ids.json").read_text())
@@ -50,7 +50,7 @@ TYPES = {  # key -> what it looks like, who it pings and where it goes by defaul
     "giveaway": dict(name="🎉 Giveaway", label="🎉 GIVEAWAY", emoji="🎉", colour=0xFF5C8A, role="Giveaways",
                      channel="announcements", style="b"),
     "trades": dict(name="💱 Trades", label="💱 TRADES", emoji="💱", colour=0x30A46C, role="Trades",
-                   channel="trades-chat", style="card"),
+                   channel="trades", style="card"),
     "alert": dict(name="⚠️ Heads up", label="⚠️ HEADS UP", emoji="⚠️", colour=0xF5A524, role="Announcements",
                   channel="announcements", style="card"),
 }

@@ -34,7 +34,7 @@ from zoneinfo import ZoneInfo
 
 import discord
 
-from suggestions import STAFF_FLOOR, TEMP_STAFF
+from staffroles import STAFF_FLOOR, TEMP_STAFF
 
 HERE = Path(__file__).resolve().parent
 FILE, CACHE = HERE / "plates.json", HERE / "plates_cache"

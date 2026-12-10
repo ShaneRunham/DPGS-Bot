@@ -15,7 +15,7 @@ import discord
 
 import stafflog
 
-from suggestions import STAFF_FLOOR, TEMP_STAFF
+from staffroles import STAFF_FLOOR, TEMP_STAFF
 
 CHANNEL = "trap"
 WIPE_SECONDS = 3600

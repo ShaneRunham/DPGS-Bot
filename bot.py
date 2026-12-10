@@ -1,17 +1,12 @@
 #!/usr/bin/env python3
-"""Inspection bot for one Discord server. /inspect (or every Monday 10:00) checks roles, permissions, bots,
-channels, safety settings and member activity and posts the report in #bot-testing.
+"""Inspection bot for one Discord server. /inspect checks roles, permissions, bots, channels, safety settings and
+member activity and posts the report in #bot-testing.
 Two things it does besides reporting (2026-11-26):
 - Activity: notes when each member last sent a message or joined voice (times only, never message content),
   kept in activity.json, so the report can list members quiet for 2+ weeks.
 - Names (self-renames get the handle added back too, 2026-12-01): when Bloxlink renames someone to "RobloxName (@RobloxUser)", it renames them to
   "TheirServerName (@RobloxUser)", using the names remembered in names.json (see nicknames.py).
 - Welcome: a Rider Licence card for each join, redrawn VERIFIED when they verify, REVOKED on leave (welcome.py).
-- Suggestions: a button-only suggestions channel with a staff queue and voting (suggestions.py, 2026-11-28).
-- Trades v2: members type trades in #trades, the bot threads each post, moves stray replies, clears after 7 days;
-  staff apps Move to trades-chat / Remove listing (trades2.py, 2026-11-29, TRADES2=on).
-- Trades v3: 🤝 per-trade confirms, trader ranks (traderank.py), reports with Uphold/Dismiss, /trades, member menus
-  Trade ban (staff) and Trades profile, thread renames after edits (2026-11-30).
 - Levels: XP for chat, voice and media clips, /rank card, /leaderboard, level badges, weekly top riders (levels.py,
   2026-11-30, LEVELS=silent|on; replaces Arcane).
 - Staff log: #staff-log with a thread per log (stafflog.py); mod log of deletes, edits, nicknames, kicks,
@@ -21,21 +16,20 @@ Two things it does besides reporting (2026-11-26):
 - Live BLS player count in a locked voice channel's name under #trap, every 10 min (blscount.py, BLS_COUNT=on, 2026-12-03).
 - Plates: /plate number plates (style, font, slogan, colour, condition), unique texts, staff Impound and Reset,
   shown on /rider and on the read-only #plate-wall (plates.py, platekit/, 2026-12-02; /plateaccess opens it).
-- Rides: Who's riding? ride calls, ride recaps; garage and /rider profile (rides.py, garage.py, 2026-12-01).
+- /rider: a rider's profile card with plate, level, crew rank and badge (rider.py, ridercard.py).
 - Spam trap: non-staff posting in #trap are softbanned (messages wiped), logged (trap.py, 2026-11-30, TRAP=on).
 - Media: #media is for bikes, clips and memes; posts get a 🔥 and a thread opens only when someone replies (the
   reply is moved in); chat is removed; a how-it-works card is kept near the bottom (media.py, MEDIA=on, MEDIA_V3).
 - Activity check: monthly ✅ I'm active card, day-4 DM reminder, report in bot-testing (checkin.py, CHECKINS=on).
 - Strikes: rideout rules and a staff strike record, member menu > Apps > Give strike (strikes.py, 2026-11-28).
-- Tryouts: Apply button + form, staff Accept/Decline, /tryout events that lock Tryout VC (tryouts.py, 2026-12-08, TRYOUTS=off|shane|on).
-- Help desk: /help answers questions from handbook.py, no AI (helpdesk.py, 2026-12-03, HELP_DESK=off|shane|on).
 - Purge: /purge <1-1000> [member], staff bulk delete with a confirm, pinned and 14+ day old kept, logged (purge.py, 2026-12-03, PURGE=off|shane|on).
 - Backup: every Sunday 04:00 it saves the whole layout to backups/auto-*.json (snapshot.py), keeping 12.
 - Night watch: while no staff are around it stops spam bots, floods and new-account links, times out people 3 members /report, slows chats in a raid, and DMs Shane everything (nightwatch.py, 2026-12-10, NIGHT_WATCH=off|shane|on).
 - New rider checklist: on verify a DM with 3 steps (plate, hi in #main-chat, voice) that tick themselves, XP for each (checklist.py, 2026-12-10, CHECKLIST=off|shane|on).
+Cut 2026-12-10 for lack of use (Shane): suggestions, trades system, garage, rides tool, giveaways, help desk,
+contact staff, tryouts, BLS update cards, the weekly /inspect report (all in git history).
 - Role audit: 1st of the month 12:00 a DM to Shane: staff roles and changes, permission changes, misfit roles, empty roles (roleaudit.py, 2026-12-10, ROLE_AUDIT=off|on).
-It changes nothing else: no roles or channels; the only messages it removes are in #trades (trades2.py) and #media
-(media.py), plus spam the night watch removes while no staff are around (nightwatch.py)."""
+It changes nothing else: no roles or channels; the only messages it removes are in #media (media.py), plus spam the night watch removes while no staff are around (nightwatch.py)."""
 import asyncio
 import datetime as dt
 import json
@@ -53,26 +47,19 @@ from dotenv import load_dotenv
 import announce
 import checkin
 import checks
-import giveaway
-import helpdesk
 import nicknames
 import selfroles
 import snapshot
 import strikes
-import suggestions
-import trades2
 import media
 import trap
 import levels
 import modlog
 import summary
-import rides
-import garage
 import plates
 import purge
+import rider
 import tempstaff
-import tryouts
-import contact
 import crew
 import stafflog
 import milestones
@@ -86,11 +73,9 @@ load_dotenv()
 TOKEN = os.environ["INSPECT_BOT_TOKEN"]
 GUILD_ID = int(os.environ.get("GUILD_ID") or 0)
 REPORT_CHANNEL = os.environ.get("REPORT_CHANNEL", "bot-testing")
-WEEKLY = dt.time(10, 0, tzinfo=ZoneInfo("Europe/London"))
 BACKUP_AT = dt.time(4, 0, tzinfo=ZoneInfo("Europe/London"))  # Sundays: snapshot.py layout backup
 AUDIT_AT = dt.time(12, 0, tzinfo=ZoneInfo("Europe/London"))  # 1st of the month: roleaudit.py DM to Shane
 MORNING_AT = dt.time(9, 0, tzinfo=ZoneInfo("Europe/London"))  # night watch report DM to Shane
-WEEKLY_ON = os.environ.get("WEEKLY_REPORT", "on") != "off"  # Shane turned it off 2026-11-27; /inspect still works
 COLOUR = {checks.RED: 0xE5484D, checks.AMBER: 0xF5A524, checks.GREEN: 0x30A46C, checks.INFO: 0x8B8D98}
 NO_PINGS = discord.AllowedMentions.none()
 # Decisions already made, so /inspect stops flagging them (comma-separated role names, in .env)
@@ -106,12 +91,11 @@ class InspectBot(discord.Client):
         intents = discord.Intents.none()
         intents.guilds = True
         intents.members = True  # for role member counts and bots; a privileged intent (Developer Portal)
-        intents.guild_messages = True  # activity: when someone posts; trades: the post itself
-        intents.message_content = True  # trades v2 names threads from posts (privileged, on since 2026-11-29)
+        intents.guild_messages = True  # activity, levels, media, night watch: when someone posts
+        intents.message_content = True  # media captions, night watch spam checks (privileged, on since 2026-11-29)
         intents.voice_states = True  # activity: when someone joins voice
         intents.guild_scheduled_events = True  # rideout events cancelled in Discord itself (announce.py)
         intents.moderation = True  # mod log: bans and unbans (modlog.py)
-        intents.dm_messages = True  # help desk preview: Shane types questions in the bot's DMs (helpdesk.py)
         super().__init__(intents=intents, allowed_mentions=NO_PINGS)
         self.tree = app_commands.CommandTree(self)
         data = json.loads(ACTIVITY.read_text()) if ACTIVITY.exists() else {}
@@ -119,15 +103,12 @@ class InspectBot(discord.Client):
         self.seen = {int(k): dt.datetime.fromisoformat(v) for k, v in data.get("seen", {}).items()}
         self.dirty = "since" not in data
         self.names = nicknames.load_names()
-        self.suggestions = suggestions.Suggestions(self)
         self.strikes = strikes.Strikes(self)
-        self.trades = trades2.Trades2(self)
         self.media = media.Media(self)
         self.levels = levels.Levels(self)
         self.modlog = modlog.ModLog(self)
         self.summary = summary.Summary(self)
-        self.rides = rides.Rides(self)
-        self.garage = garage.Garage(self)
+        self.rider = rider.Rider(self)
         self.plates = plates.Plates(self)
         self.tempstaff = tempstaff.TempStaff(self)
         self.blscount = blscount.BLSCount(self)
@@ -135,15 +116,11 @@ class InspectBot(discord.Client):
         self.checkins = checkin.Checkins(self)
         self.announce = announce.Announce(self)
         self.selfroles = selfroles.SelfRoles(self.guild)
-        self.giveaways = giveaway.Giveaways(self, self.announce.allowed)
-        self.helpdesk = helpdesk.HelpDesk(self)
         self.purge = purge.Purge(self)
-        self.tryouts = tryouts.Tryouts(self)
-        self.contact = contact.Contact(self)
         self.checklist = checklist.Checklist(self)   # 🏍️ new rider checklist DM (CHECKLIST=off|shane|on)
         self.nightwatch = nightwatch.NightWatch(self)   # 🌙 moderates while staff are away (NIGHT_WATCH=off|shane|on)
         self.milestones = milestones.Milestones(self)   # 🎉 member milestones + birthday (MILESTONES=off|shane|on)
-        self.crew = crew.Crew(self)   # crew ranks + time in crew (CREW=on; replaced the tryout sign-ups 2026-12-09)   # 🆘 Contact staff (CONTACT=off|shane|on)
+        self.crew = crew.Crew(self)   # crew ranks + time in crew (CREW=on; replaced the tryout sign-ups 2026-12-09)
         self.welcome = welcome.Welcome(os.environ.get("WELCOME_CARDS", "off") == "on")
 
     def guild(self) -> discord.Guild | None:
@@ -152,8 +129,6 @@ class InspectBot(discord.Client):
         return self.guilds[0] if len(self.guilds) == 1 else None
 
     async def on_ready(self):
-        if WEEKLY_ON and not weekly.is_running():
-            weekly.start()
         if not save_activity.is_running():
             save_activity.start()
         if not weekly_backup.is_running():
@@ -162,44 +137,34 @@ class InspectBot(discord.Client):
             role_audit.start()
         if not night_morning.is_running():
             night_morning.start()
-        if not suggestion_tick.is_running():
-            suggestion_tick.start()
-        if not giveaway_tick.is_running():
-            giveaway_tick.start()
+        if not hourly_tick.is_running():
+            hourly_tick.start()
+        if not announce_tick.is_running():
+            announce_tick.start()
         if not levels_tick.is_running():
             levels_tick.start()
         if not bls_count_tick.is_running():
             bls_count_tick.start()
         if not status_tick.is_running():
             status_tick.start()
-        if not tryouts_tick.is_running():
-            tryouts_tick.start()
         if not crew_tick.is_running():
             crew_tick.start()
         await self.set_up()
         await self.show_status()
         g = self.guild()
         if g:
-            await self.suggestions.ensure_panel(g)
             self.plates.schedule_wall(g)   # catch name/role changes made while the bot was off
             self.milestones.prime(g)
-            await self.trades.catch_up(g)
-        await self.helpdesk.send_preview()   # HELP_DESK=shane: panel DMed to Shane once
-        if g:
-            await self.helpdesk.ensure_panel(g)   # HELP_DESK=on: panel in #help-desk
-        await self.tryouts.send_preview()   # TRYOUTS=shane: panel DMed to Shane once
-        if g:
-            await self.tryouts.ensure_panel(g)   # TRYOUTS=on: panel in #tryouts
 
     async def on_interaction(self, interaction: discord.Interaction):
-        for box in (self.suggestions, self.strikes, self.trades, self.checkins, self.announce, self.selfroles,
-                    self.giveaways, self.levels, self.rides, self.garage, self.plates, self.helpdesk, self.purge, self.tryouts, self.contact, self.crew, self.nightwatch):  # buttons and forms of each feature
+        for box in (self.strikes, self.checkins, self.announce, self.selfroles, self.levels, self.rider, self.plates,
+                    self.purge, self.crew, self.nightwatch):  # buttons and forms of each feature
             if await box.handle(interaction):
                 return  # commands go to the tree
 
     async def show_status(self):
         """Profile status, rotating every few minutes (status_tick; Shane 2026-12-04): riders watched, the live BLS
-        count, /help, /plate. Also called on joins and leaves so the rider count is current."""
+        count, /plate (/help left with the help desk, 2026-12-10). Also called on joins and leaves so the rider count is current."""
         g = self.guild()
         if not g:
             return
@@ -208,8 +173,7 @@ class InspectBot(discord.Client):
         slides = [discord.Activity(type=discord.ActivityType.watching, name=f"{n} riders 🏍️")]
         if bls is not None:
             slides.append(discord.CustomActivity(name=f"🏍️ {bls:,} riding BLS right now"))
-        slides += [discord.CustomActivity(name="❓ Questions? Type /help"),
-                   discord.CustomActivity(name="🪪 Make yours: /plate")]
+        slides += [discord.CustomActivity(name="🪪 Make yours: /plate")]
         self.status_i = getattr(self, "status_i", -1)
         act = slides[self.status_i % len(slides)] if self.status_i >= 0 else slides[0]
         try:
@@ -224,9 +188,7 @@ class InspectBot(discord.Client):
                 self.summary.bump("leaves")
             await self.show_status()
             if not member.bot:
-                await self.tryouts.on_member_remove(member)  # frees their tryout place / queue spot
                 await self.welcome.left(member)  # REVOKED licence in arrivals
-                await self.trades.on_member_left(member)
                 self.plates.on_member_left(member)
 
     # --- activity -------------------------------------------------------------
@@ -236,43 +198,27 @@ class InspectBot(discord.Client):
             self.dirty = True
 
     async def on_message(self, message: discord.Message):
-        if message.guild is None:   # DMs: only the help desk preview reads them
-            return await self.helpdesk.on_dm(message)
+        if message.guild is None:   # DMs aren't read
+            return
         if isinstance(message.author, discord.Member):
             self.saw(message.author)
-        await self.trades.on_message(message)
         await self.media.on_message(message)
         await self.trap.on_message(message)
         await self.nightwatch.on_message(message)
         await self.checklist.on_message(message)
         await self.levels.on_message(message)
 
-    async def on_raw_message_edit(self, payload: discord.RawMessageUpdateEvent):
-        g = self.guild()
-        if g and payload.guild_id == g.id:
-            self.trades.on_post_edited(g, payload.message_id)  # trades v3: rename the thread after edits
-
     async def on_scheduled_event_update(self, before, after):
-        self.rides.on_event_update(after, self.announce.st)
-        await self.tryouts.on_event(after)   # tryout started: lock Tryout VC; ended: unlock
         if after.status == discord.EventStatus.cancelled:
             await self.announce.event_gone(after.guild, after.id)
 
     async def on_scheduled_event_delete(self, event):
-        await self.tryouts.on_event_deleted(event)
         await self.announce.event_gone(event.guild, event.id)
 
     async def on_raw_message_delete(self, payload: discord.RawMessageDeleteEvent):
         g = self.guild()
         if g and payload.guild_id == g.id:
-            await self.trades.on_post_deleted(g, payload.message_id)
             asyncio.create_task(self.modlog.on_delete(payload))
-
-    async def on_raw_bulk_message_delete(self, payload: discord.RawBulkMessageDeleteEvent):
-        g = self.guild()   # /purge and other bulk deletes: close any trade listings they removed
-        if g and payload.guild_id == g.id:
-            for mid in payload.message_ids:
-                await self.trades.on_post_deleted(g, mid)
 
     async def on_message_edit(self, before, after):
         if after.guild == self.guild():
@@ -293,7 +239,6 @@ class InspectBot(discord.Client):
     async def on_voice_state_update(self, member, before, after):
         if after.channel and after.channel != before.channel:
             self.saw(member)
-            self.tryouts.on_voice(member, after)   # attendance while a tryout is on
             await self.checklist.on_voice(member, after)
 
     def save_activity(self):
@@ -321,8 +266,6 @@ class InspectBot(discord.Client):
         if after.bot or after.guild != self.guild():
             return
         asyncio.create_task(self.modlog.on_member_update(before, after))
-        if before.roles != after.roles:
-            await self.tryouts.on_member_update(before, after)  # Trialist taken off by hand = dropped out
         if before.roles != after.roles:
             try:
                 line = await self.levels.guard(before, after)   # BADGE_GUARD=on: hand-given level badges are undone
@@ -463,23 +406,6 @@ async def announce_cmd(interaction: discord.Interaction, type: app_commands.Choi
     await bot.announce.start(interaction, type.value, ping, channel, everyone)
 
 
-@bot.tree.command(name="giveaway", description="Start a giveaway (you see a preview first)")
-@app_commands.describe(ping="Ping the Giveaways role (default: yes)", channel="Post somewhere else instead")
-@app_commands.default_permissions(manage_messages=True)
-@app_commands.guild_only()
-async def giveaway_cmd(interaction: discord.Interaction, ping: bool = True, channel: discord.TextChannel | None = None):
-    """/giveaway (giveaway.py): form, ephemeral preview, then Post it."""
-    await bot.giveaways.start(interaction, ping, channel)
-
-
-@bot.tree.context_menu(name="Manage giveaway")
-@app_commands.default_permissions(kick_members=True)  # Staff and above + Temp Staff
-@app_commands.guild_only()
-async def manage_giveaway(interaction: discord.Interaction, message: discord.Message):
-    """Message menu › Apps: end now, cancel, or reroll one winner (giveaway.py)."""
-    await bot.giveaways.open_manage(interaction, message)
-
-
 @bot.tree.context_menu(name="Cancel rideout")
 @app_commands.default_permissions(kick_members=True)  # Staff and above + Temp Staff
 @app_commands.guild_only()
@@ -495,14 +421,6 @@ async def give_strike(interaction: discord.Interaction, member: discord.Member):
     """Member menu > Apps > Give strike: a rideout strike (strikes.py). Higher Ups and above only."""
     await bot.strikes.open_form(interaction, member)
 
-
-
-@bot.tree.context_menu(name="Trade ban")
-@app_commands.default_permissions(kick_members=True)  # Staff and above + Temp Staff
-@app_commands.guild_only()
-async def trade_ban(interaction: discord.Interaction, member: discord.Member):
-    """Member menu › Apps: staff toggle the ⛔ Trade banned role, with a reason (trades2.py)."""
-    await bot.trades.open_ban(interaction, member)
 
 
 @bot.tree.context_menu(name="Crew rank")
@@ -563,21 +481,6 @@ async def toggle_handle(interaction: discord.Interaction, member: discord.Member
         log.exception("handle toggle: couldn't log")
 
 
-@bot.tree.context_menu(name="Trades profile")
-@app_commands.guild_only()
-async def trades_profile(interaction: discord.Interaction, member: discord.Member):
-    """Member menu › Apps: anyone's confirmed trades and trader rank (only you see it)."""
-    await interaction.response.send_message(bot.trades.profile(interaction.guild, member), ephemeral=True,
-                                            allowed_mentions=discord.AllowedMentions.none())
-
-
-@bot.tree.command(name="trades", description="Your confirmed trades and trader rank (only you see it)")
-@app_commands.guild_only()
-async def trades_cmd(interaction: discord.Interaction):
-    await interaction.response.send_message(bot.trades.profile(interaction.guild, interaction.user), ephemeral=True,
-                                            allowed_mentions=discord.AllowedMentions.none())
-
-
 @bot.tree.context_menu(name="Give strike")
 @app_commands.guild_only()
 @app_commands.default_permissions(kick_members=True)  # Staff and above + Temp Staff (Shane 2026-12-02)
@@ -588,20 +491,6 @@ async def give_strike_msg(interaction: discord.Interaction, message: discord.Mes
         return await interaction.response.send_message("They're not in the server any more.", ephemeral=True)
     await bot.strikes.open_form(interaction, member)
 
-@bot.tree.context_menu(name="Move to trades-chat")
-@app_commands.guild_only()
-@app_commands.default_permissions(kick_members=True)  # Staff and above + Temp Staff
-async def move_to_trades_chat(interaction: discord.Interaction, message: discord.Message):
-    """Message menu > Apps: staff move chat out of #trades into #trades-chat (trades2.py)."""
-    await bot.trades.move_to_chat(interaction, message)
-
-
-@bot.tree.context_menu(name="Remove listing")
-@app_commands.guild_only()
-async def remove_listing(interaction: discord.Interaction, message: discord.Message):
-    """Message menu > Apps: staff remove a trade post with a reason (DMed, logged in #trade-log)."""
-    await bot.trades.open_remove(interaction, message)
-
 
 @bot.tree.command(name="purge", description="Delete recent messages here, up to 1000 (staff; you confirm first)")
 @app_commands.describe(amount="How many, 1-1000", member="Only this member's messages")
@@ -611,14 +500,6 @@ async def purge_cmd(interaction: discord.Interaction, amount: app_commands.Range
                     member: discord.Member | None = None):
     """Bulk delete (purge.py)."""
     await bot.purge.start(interaction, amount, member)
-
-
-if helpdesk.mode() == "on":   # not registered in preview, so members never see /help before Shane's go
-    @bot.tree.command(name="help", description="Ask a question about DPGS (only you see the answer)")
-    @app_commands.describe(question="Ask in your own words, or leave it empty for topics")
-    @app_commands.guild_only()
-    async def help_cmd(interaction: discord.Interaction, question: app_commands.Range[str, 2, helpdesk.MAX_Q] | None = None):
-        await bot.helpdesk.command(interaction, question)
 
 
 if nightwatch.mode() == "on":   # members only see /report once Shane says go
@@ -636,18 +517,6 @@ async def night_morning():
         await bot.nightwatch.morning()
     except Exception:
         log.exception("night watch morning DM failed")
-
-
-@tasks.loop(time=WEEKLY)
-async def weekly():
-    if dt.datetime.now(WEEKLY.tzinfo).weekday() != 0:  # Mondays only
-        return
-    g = bot.guild()
-    if g:
-        try:
-            await bot.report(g, "Weekly check")
-        except Exception:
-            log.exception("weekly report failed")
 
 
 @tasks.loop(time=BACKUP_AT)
@@ -677,18 +546,16 @@ async def role_audit():
 
 
 @tasks.loop(hours=1)
-async def suggestion_tick():
+async def hourly_tick():
     g = bot.guild()
     if g:
         try:
-            await bot.suggestions.tick(g)
-            await bot.trades.tick(g)
             await bot.checkins.tick(g)
             await bot.media.tick(g)
             await bot.plates.tick(g)
             await bot.tempstaff.tick(g)
         except Exception:
-            log.exception("suggestions tick failed")
+            log.exception("hourly tick failed")
 
 
 @tasks.loop(minutes=4)
@@ -716,13 +583,6 @@ async def rank_cmd(interaction: discord.Interaction, member: discord.Member | No
     await bot.levels.rank(interaction, member)
 
 
-@bot.tree.command(name="ride", description="Call a ride: ping @Rideouts and see who's in")
-@app_commands.guild_only()
-async def ride_cmd(interaction: discord.Interaction):
-    """Who's riding? (rides.py)."""
-    await bot.rides.start(interaction)
-
-
 tempstaff_cmd = app_commands.Group(name="tempstaff", description="Temporary moderator role (Staff and above)", guild_only=True,
                                    default_permissions=discord.Permissions(manage_guild=True))
 
@@ -744,42 +604,6 @@ async def tempstaff_list(interaction: discord.Interaction):
 
 
 bot.tree.add_command(tempstaff_cmd)
-
-
-garage_cmd = app_commands.Group(name="garage", description="Your bikes and quads", guild_only=True)
-
-
-@garage_cmd.command(name="add", description="Add a bike or quad to your garage")
-async def garage_add(interaction: discord.Interaction, bike: str):
-    await bot.garage.add(interaction, bike)
-
-
-@garage_cmd.command(name="remove", description="Take a bike out of your garage")
-async def garage_remove(interaction: discord.Interaction, bike: str):
-    await bot.garage.remove(interaction, bike)
-
-
-@garage_remove.autocomplete("bike")
-async def garage_remove_ac(interaction: discord.Interaction, current: str):
-    return await bot.garage.complete_mine(interaction, current)
-
-
-@garage_cmd.command(name="view", description="See your garage, or someone else's (only you see it)")
-async def garage_view(interaction: discord.Interaction, member: discord.Member | None = None):
-    await bot.garage.view(interaction, member)
-
-
-@garage_cmd.command(name="find", description="Who owns this bike? (only you see it)")
-async def garage_find(interaction: discord.Interaction, bike: str):
-    await bot.garage.find(interaction, bike)
-
-
-@garage_find.autocomplete("bike")
-async def garage_find_ac(interaction: discord.Interaction, current: str):
-    return await bot.garage.complete_all(interaction, current)
-
-
-bot.tree.add_command(garage_cmd)
 
 
 @bot.tree.command(name="plate", description="Make your DPGS number plate, or show the one you've got")
@@ -812,8 +636,8 @@ async def plate_tools(interaction: discord.Interaction, member: discord.Member):
 @bot.tree.command(name="rider", description="A rider's DPGS profile card (only you see it)")
 @app_commands.guild_only()
 async def rider_cmd(interaction: discord.Interaction, member: discord.Member | None = None):
-    """Rider profile (garage.py)."""
-    await bot.garage.rider(interaction, member)
+    """Rider profile (rider.py)."""
+    await bot.rider.rider(interaction, member)
 
 
 @bot.tree.command(name="leaderboard", description="Top 10 riders by XP (only you see it)")
@@ -842,10 +666,6 @@ async def levels_tick():
             await bot.summary.tick(g)
         except Exception:
             log.exception("summary tick failed")
-        try:
-            await bot.rides.tick(g)
-        except Exception:
-            log.exception("rides tick failed")
 
 
 @tasks.loop(hours=6)
@@ -862,24 +682,10 @@ async def crew_tick():
             log.exception("milestones tick failed")
 
 
-@tasks.loop(minutes=1)
-async def tryouts_tick():
-    g = bot.guild()
-    if g:
-        try:
-            await bot.tryouts.tick(g)
-        except Exception:
-            log.exception("tryouts tick failed")
-
-
 @tasks.loop(seconds=30)
-async def giveaway_tick():
+async def announce_tick():
     g = bot.guild()
     if g:
-        try:
-            await bot.giveaways.tick(g)
-        except Exception:
-            log.exception("giveaway tick failed")
         try:
             await bot.announce.tick(g)
         except Exception:

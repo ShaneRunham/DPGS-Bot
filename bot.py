@@ -31,9 +31,10 @@ Two things it does besides reporting (2026-11-26):
 - Help desk: /help answers questions from handbook.py, no AI (helpdesk.py, 2026-12-03, HELP_DESK=off|shane|on).
 - Purge: /purge <1-1000> [member], staff bulk delete with a confirm, pinned and 14+ day old kept, logged (purge.py, 2026-12-03, PURGE=off|shane|on).
 - Backup: every Sunday 04:00 it saves the whole layout to backups/auto-*.json (snapshot.py), keeping 12.
+- Night watch: while no staff are around it stops spam bots, floods and new-account links, times out people 3 members /report, slows chats in a raid, and DMs Shane everything (nightwatch.py, 2026-12-10, NIGHT_WATCH=off|shane|on).
 - Role audit: 1st of the month 12:00 a DM to Shane: staff roles and changes, permission changes, misfit roles, empty roles (roleaudit.py, 2026-12-10, ROLE_AUDIT=off|on).
 It changes nothing else: no roles or channels; the only messages it removes are in #trades (trades2.py) and #media
-(media.py)."""
+(media.py), plus spam the night watch removes while no staff are around (nightwatch.py)."""
 import asyncio
 import datetime as dt
 import json
@@ -75,6 +76,7 @@ import crew
 import stafflog
 import milestones
 import roleaudit
+import nightwatch
 import blscount
 import welcome
 
@@ -85,6 +87,7 @@ REPORT_CHANNEL = os.environ.get("REPORT_CHANNEL", "bot-testing")
 WEEKLY = dt.time(10, 0, tzinfo=ZoneInfo("Europe/London"))
 BACKUP_AT = dt.time(4, 0, tzinfo=ZoneInfo("Europe/London"))  # Sundays: snapshot.py layout backup
 AUDIT_AT = dt.time(12, 0, tzinfo=ZoneInfo("Europe/London"))  # 1st of the month: roleaudit.py DM to Shane
+MORNING_AT = dt.time(9, 0, tzinfo=ZoneInfo("Europe/London"))  # night watch report DM to Shane
 WEEKLY_ON = os.environ.get("WEEKLY_REPORT", "on") != "off"  # Shane turned it off 2026-11-27; /inspect still works
 COLOUR = {checks.RED: 0xE5484D, checks.AMBER: 0xF5A524, checks.GREEN: 0x30A46C, checks.INFO: 0x8B8D98}
 NO_PINGS = discord.AllowedMentions.none()
@@ -135,6 +138,7 @@ class InspectBot(discord.Client):
         self.purge = purge.Purge(self)
         self.tryouts = tryouts.Tryouts(self)
         self.contact = contact.Contact(self)
+        self.nightwatch = nightwatch.NightWatch(self)   # 🌙 moderates while staff are away (NIGHT_WATCH=off|shane|on)
         self.milestones = milestones.Milestones(self)   # 🎉 member milestones + birthday (MILESTONES=off|shane|on)
         self.crew = crew.Crew(self)   # crew ranks + time in crew (CREW=on; replaced the tryout sign-ups 2026-12-09)   # 🆘 Contact staff (CONTACT=off|shane|on)
         self.welcome = welcome.Welcome(os.environ.get("WELCOME_CARDS", "off") == "on")
@@ -153,6 +157,8 @@ class InspectBot(discord.Client):
             weekly_backup.start()
         if not role_audit.is_running():
             role_audit.start()
+        if not night_morning.is_running():
+            night_morning.start()
         if not suggestion_tick.is_running():
             suggestion_tick.start()
         if not giveaway_tick.is_running():
@@ -184,7 +190,7 @@ class InspectBot(discord.Client):
 
     async def on_interaction(self, interaction: discord.Interaction):
         for box in (self.suggestions, self.strikes, self.trades, self.checkins, self.announce, self.selfroles,
-                    self.giveaways, self.levels, self.rides, self.garage, self.plates, self.helpdesk, self.purge, self.tryouts, self.contact, self.crew):  # buttons and forms of each feature
+                    self.giveaways, self.levels, self.rides, self.garage, self.plates, self.helpdesk, self.purge, self.tryouts, self.contact, self.crew, self.nightwatch):  # buttons and forms of each feature
             if await box.handle(interaction):
                 return  # commands go to the tree
 
@@ -234,6 +240,7 @@ class InspectBot(discord.Client):
         await self.trades.on_message(message)
         await self.media.on_message(message)
         await self.trap.on_message(message)
+        await self.nightwatch.on_message(message)
         await self.levels.on_message(message)
 
     async def on_raw_message_edit(self, payload: discord.RawMessageUpdateEvent):
@@ -267,6 +274,10 @@ class InspectBot(discord.Client):
         if after.guild == self.guild():
             asyncio.create_task(self.modlog.on_edit(before, after))
 
+    async def on_audit_log_entry_create(self, entry: discord.AuditLogEntry):
+        if entry.guild == self.guild():
+            await self.nightwatch.on_audit(entry)   # someone deleting channels/roles or mass-banning: DM Shane
+
     async def on_member_ban(self, g, user):
         if g == self.guild():
             asyncio.create_task(self.modlog.on_ban(g, user))
@@ -293,6 +304,7 @@ class InspectBot(discord.Client):
             await self.show_status()
             await self.welcome.joined(member)  # Rider Licence welcome in arrivals
             await self.milestones.check(member.guild)
+            await self.nightwatch.on_join(member)
 
     def remember(self, member):
         """Keep the member's own server name, as long as it isn't a "(@roblox)" one."""
@@ -603,6 +615,23 @@ if helpdesk.mode() == "on":   # not registered in preview, so members never see 
         await bot.helpdesk.command(interaction, question)
 
 
+if nightwatch.mode() == "on":   # members only see /report once Shane says go
+    @bot.tree.command(name="report", description="Report someone breaking the rules (only staff see it)")
+    @app_commands.describe(member="Who you're reporting", reason="What they did")
+    @app_commands.guild_only()
+    async def report_cmd(interaction: discord.Interaction, member: discord.Member,
+                         reason: app_commands.Range[str, 3, 300]):
+        await bot.nightwatch.report(interaction, member, reason)
+
+
+@tasks.loop(time=MORNING_AT)
+async def night_morning():
+    try:
+        await bot.nightwatch.morning()
+    except Exception:
+        log.exception("night watch morning DM failed")
+
+
 @tasks.loop(time=WEEKLY)
 async def weekly():
     if dt.datetime.now(WEEKLY.tzinfo).weekday() != 0:  # Mondays only
@@ -795,6 +824,10 @@ async def levels_tick():
             await bot.levels.tick(g)
         except Exception:
             log.exception("levels tick failed")
+        try:
+            await bot.nightwatch.tick(g)   # raid slowmode back to normal
+        except Exception:
+            log.exception("night watch tick failed")
         try:
             await bot.summary.tick(g)
         except Exception:

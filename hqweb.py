@@ -150,6 +150,15 @@ a { color:inherit; text-decoration:none; }
 body { background:var(--bg); color:var(--t1); font:500 15px/1.45 Inter, system-ui, sans-serif; max-width:520px; margin:0 auto;
   min-height:100vh; min-height:100dvh; padding-bottom:96px; font-feature-settings:"cv11","ss01","tnum"; -webkit-font-smoothing:antialiased; }
 .i { flex:none; display:block; }
+/* moving background (2026-12-10, Shane): a slow DPGS pink/purple glow drifting behind everything; cards stay solid */
+body::before { content:""; position:fixed; inset:-25%; z-index:-1; pointer-events:none; will-change:transform;
+  background:radial-gradient(32% 28% at 22% 18%, rgba(255,45,111,.17), transparent 70%),
+             radial-gradient(30% 26% at 78% 62%, rgba(150,70,255,.13), transparent 70%),
+             radial-gradient(26% 24% at 55% 92%, rgba(255,45,111,.10), transparent 70%);
+  animation:hqdrift 38s ease-in-out infinite alternate; }
+@keyframes hqdrift { 0% { transform:translate3d(0,0,0) rotate(0deg) scale(1); }
+  50% { transform:translate3d(5%,4%,0) rotate(9deg) scale(1.06); } 100% { transform:translate3d(-4%,6%,0) rotate(-7deg) scale(1.02); } }
+@media (prefers-reduced-motion: reduce) { body::before { animation:none; } }
 .top { display:flex; align-items:center; gap:10px; padding:14px 20px 6px; }
 .top .logo { width:26px; height:26px; border-radius:50%; }
 .top .brand { font-weight:800; font-size:15px; letter-spacing:.02em; }

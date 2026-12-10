@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import re
 import logging
 import os
 import time
@@ -43,9 +44,20 @@ def is_staff(member) -> bool:
     return _is_staff(member) or any(r.name == "Higher Ups" for r in getattr(member, "roles", []))
 
 
+def base(name: str) -> str:
+    """A role name without its leading emoji: "💯 Certi Rider" -> "Certi Rider". Crew roles are matched on this, so
+    changing a role's emoji doesn't break them (Certi Rider got a 💯 on 2026-12-09 and the bot lost all 18 Certis)."""
+    return re.sub(r"^[^\w]+", "", name).strip()
+
+
+def find_role(g, name: str):
+    b = base(name)
+    return next((r for r in g.roles if base(r.name) == b), None)
+
+
 def rank_of(member) -> str | None:
-    names = {r.name for r in member.roles}
-    return next((r for r in reversed(RANKS) if r in names), None)
+    names = {base(r.name) for r in member.roles}
+    return next((r for r in reversed(RANKS) if base(r) in names), None)
 
 
 def tenure_role(days: float) -> str | None:
@@ -77,7 +89,7 @@ class Crew:
             return
         if str(member.id) in self.st["known"] or rank_of(member):
             return   # was here before tryouts, or already in the crew (re-verified)
-        role = discord.utils.get(member.guild.roles, name=NEW)
+        role = find_role(member.guild, NEW)
         if role and role not in member.roles:
             try:
                 await member.add_roles(role, reason="New member: not tried out yet")
@@ -90,7 +102,7 @@ class Crew:
         old = rank_of(member)
         if old == rank:
             return f"{member.mention} is already **{rank or 'not in the crew'}**."
-        roles = {n: discord.utils.get(g.roles, name=n) for n in RANKS + (NEW,) + tuple(n for _, n in TENURE)}
+        roles = {n: find_role(g, n) for n in RANKS + (NEW,) + tuple(n for _, n in TENURE)}
         why = f"Crew rank set by {by}"
         add = [roles[rank]] if rank and roles.get(rank) else []
         drop = [r for n, r in roles.items() if r and r in member.roles and n != rank and (n in RANKS or n == NEW)]
@@ -221,9 +233,9 @@ class Crew:
     async def tenure(self, g, member, now: float | None = None) -> str | None:
         """Give the right 📅 role (and only that one) to a crew member; none for non-crew."""
         want = tenure_role(self.days_in(member, now)) if rank_of(member) else None
-        have = [r for r in member.roles if r.name in {n for _, n in TENURE}]
-        drop = [r for r in have if r.name != want]
-        add = discord.utils.get(g.roles, name=want) if want and not any(r.name == want for r in have) else None
+        have = [r for r in member.roles if base(r.name) in {base(n) for _, n in TENURE}]
+        drop = [r for r in have if not want or base(r.name) != base(want)]
+        add = find_role(g, want) if want and not any(base(r.name) == base(want) for r in have) else None
         try:
             if drop:
                 await member.remove_roles(*drop, reason="Time in the crew")

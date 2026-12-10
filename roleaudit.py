@@ -111,13 +111,13 @@ def misfits(g, xp: dict, badge_ids: list[int]) -> list[str]:
     tenure = {n for _, n in crew.TENURE}
     out = []
     for m in sorted((m for m in g.members if not m.bot), key=lambda m: m.display_name.lower()):
-        names = [r.name for r in m.roles]
-        ranks = [n for n in crew.RANKS if n in names]
-        dated = [n for n in names if n in tenure]
+        names = [crew.base(r.name) for r in m.roles]
+        ranks = [n for n in crew.RANKS if crew.base(n) in names]
+        dated = [r.name for r in m.roles if crew.base(r.name) in {crew.base(t) for t in tenure}]
         bad = []
         if len(ranks) > 1:
             bad.append(f"{len(ranks)} crew ranks ({', '.join(ranks)})")
-        if ranks and crew.NEW in names:
+        if ranks and crew.base(crew.NEW) in names:
             bad.append(f"{crew.NEW} and a crew rank")
         if len(dated) > 1:
             bad.append(f"{len(dated)} 📅 roles")

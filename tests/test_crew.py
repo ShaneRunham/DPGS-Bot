@@ -95,6 +95,23 @@ class Ranks(unittest.IsolatedAsyncioTestCase):
 
 
 @mock.patch.dict(os.environ, {"CREW": "on"})
+class RenamedRoles(unittest.IsolatedAsyncioTestCase):
+    """2026-12-09: "Certi Rider" became "💯 Certi Rider" and the bot stopped seeing every Certi."""
+    def test_emoji_on_a_rank_still_counts(self):
+        self.assertEqual(crew.rank_of(Member("💯 Certi Rider")), crew.CERTI)
+        self.assertEqual(crew.base("💯 Certi Rider"), "Certi Rider")
+
+    async def test_renamed_rank_keeps_time_role_and_can_be_given(self):
+        certi, month = NS(name="💯 Certi Rider"), NS(name="📅 1 Month")
+        g = NS(roles=[certi, month, NS(name=crew.PROSPECT), NS(name=crew.ELITE), NS(name=crew.NEW)],
+               text_channels=[], members=[])
+        m = Member(roles={"c": certi, "m": month}, *("c", "m"), joined=NOW - 40 * DAY)
+        with mock.patch.object(crew.time, "time", return_value=NOW):
+            await box().tenure(g, m, now=NOW)
+        self.assertIn(month, m.roles)                         # not stripped as "not in the crew"
+        self.assertIs(crew.find_role(g, crew.CERTI), certi)
+
+
 class Tenure(unittest.IsolatedAsyncioTestCase):
     def test_tiers(self):
         self.assertIsNone(crew.tenure_role(29))

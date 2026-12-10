@@ -194,6 +194,8 @@ class NewFeatures(unittest.TestCase):
         g = NS(get_member=lambda i: NS(display_name="Jay", name="jay") if i == 7 else None, get_channel=lambda i: None)
         out = hqweb.discord_plain("**Flood** by <@7> in <#9>\n-# hxxp://x", g)
         self.assertEqual(out, "Flood by @Jay in #channel\nhxxp://x")
+        self.assertEqual(hqweb.discord_plain("Before: `<@7>`", g), "Before: @Jay")
+        self.assertEqual(hqweb.discord_plain("After: <@\u200b7>", g), "After: @Jay")
 
 
 class PlateMaker(unittest.TestCase):

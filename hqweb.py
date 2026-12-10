@@ -305,6 +305,8 @@ nav a.on .pill { background:var(--acc-s); color:var(--acc); }
 .code::placeholder { color:var(--t3); letter-spacing:.1em; font-size:15px; font-weight:500; }
 .or { display:flex; align-items:center; gap:12px; color:var(--t3); font-size:13px; margin:18px 0 14px; }
 body:not(.app) { padding-bottom:0; }
+.center-screen { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:16px;
+  padding:calc(24px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom)); text-align:center; overflow:auto; }
 .loginwrap { min-height:100vh; min-height:100dvh; display:flex; flex-direction:column; padding:0 24px 40px;
   background:radial-gradient(120% 60% at 50% 22%, rgba(255,45,111,.18), transparent 60%); }
 .loginwrap .grow { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:20px; text-align:center; }
@@ -570,7 +572,7 @@ MANIFEST = {
 }
 
 # Service worker: keeps the font and icons, and shows a friendly page when the PC (and so the site) is offline.
-SW = """const C = 'dpgs-hq-v5';
+SW = """const C = 'dpgs-hq-v6';
 const KEEP = ['/offline', '/static/Inter-latin.woff2', '/static/icon-192.png', '/static/icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(KEEP))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k))))); self.clients.claim(); });
@@ -665,12 +667,13 @@ def discord_plain(text: str, g) -> str:
     def who(mt):
         m = g.get_member(int(mt.group(1))) if g else None
         return "@" + (clean_name(m) if m else "someone")
-    text = re.sub(r"<@!?(\d+)>", who, text)
+    text = text.replace("`", "")   # before mentions: a mention inside `code` is still a mention
+    text = re.sub(r"<@[\u200b!&]*(\d+)>", who, text)   # the logs break mentions with a zero-width space so they can't ping
     text = re.sub(r"<#(\d+)>", lambda mt: "#" + (getattr(g.get_channel(int(mt.group(1))), "name", "channel").split("・")[-1] if g else "channel"), text)
     text = re.sub(r"<t:(\d+)(?::\w)?>", lambda mt: dt.datetime.fromtimestamp(int(mt.group(1)), levels.UK).strftime("%-I:%M%p"), text)
     text = re.sub(r"<a?:\w+:\d+>", "", text)   # custom emoji
     text = re.sub(r"^-# ", "", text, flags=re.M)
-    return text.replace("**", "").replace("__", "").replace("`", "")
+    return text.replace("**", "").replace("__", "")
 
 
 def clean_name(m) -> str:
@@ -770,7 +773,7 @@ class HQ:
             return self.message_page("Something went wrong", "That's on us, not you. Try again in a minute.", status=500)
 
     def message_page(self, title: str, text: str, status: int = 200, refresh: int = 0) -> web.Response:
-        r = self.html(title, f"""<div style="min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center">
+        r = self.html(title, f"""<div class="center-screen">
 <img src="/static/icon-192.png" alt="" style="width:88px;height:88px;border-radius:50%"><div style="font-size:24px;font-weight:750">{esc(title)}</div>
 <div class="t2" style="max-width:330px">{esc(text)}</div><button class="btn" data-act="reload">Try again</button></div>""", bare=True)
         r.set_status(status)
@@ -1386,7 +1389,7 @@ class HQ:
         return web.Response(text=SW, content_type="application/javascript", headers={"Cache-Control": "no-cache"})
 
     async def offline(self, request):
-        return self.html("Offline", f"""<div style="min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center">
+        return self.html("Offline", f"""<div class="center-screen">
 <img src="/static/icon-192.png" alt="" style="width:88px;height:88px;border-radius:50%"><div style="font-size:24px;font-weight:750">DPGS HQ can't be reached</div>
 <div class="t2" style="max-width:330px">It might be restarting, which takes a few seconds. Check your connection too.</div>
 <button class="btn" data-act="reload">Try again</button></div>""", bare=True)

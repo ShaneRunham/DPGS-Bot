@@ -78,6 +78,7 @@ class NightWatch:
         self.st.setdefault("log", [])
         self.st.setdefault("slow", {})        # channel id -> slowmode before the raid
         self.st.setdefault("slow_until", 0)
+        self.st.setdefault("inbox", [])      # DPGS HQ Staff › Night watch: [{"t", "text", "uid", "done"}], newest last
         self.msgs = defaultdict(deque)        # member id -> (time, channel id, message, key)
         self.joins = deque()
         self.reports = defaultdict(dict)      # target id -> {reporter id: time}
@@ -117,6 +118,9 @@ class NightWatch:
             text = "🧪 **Dry run, nothing was done.** " + text.replace("**Did:**", "**Would have:**")
         if keep:
             self.st["log"].append([time.time(), text.split("\n")[0][:300]])
+            uid = next((int(c.custom_id.split(":")[2]) for c in (view.children if view else [])
+                        if getattr(c, "custom_id", "") and c.custom_id.startswith("nw:")), None)
+            self.st["inbox"] = (self.st.get("inbox", []) + [{"t": time.time(), "text": text[:1500], "uid": uid, "done": None}])[-100:]
             self.save()
         try:
             user = self.bot.get_user(SHANE) or await self.bot.fetch_user(SHANE)
@@ -301,8 +305,14 @@ class NightWatch:
             await interaction.response.send_message("Only Shane can use these.", ephemeral=True)
             return True
         _, action, uid = cid.split(":")
+        result = await self.act(action, int(uid))
+        await interaction.response.edit_message(content=f"{interaction.message.content}\n**{result}**"[:2000], view=None)
+        return True
+
+    async def act(self, action: str, uid: int) -> str:
+        """Ban / Kick / Time out / Let off: Shane's buttons in his DMs and in the app (Staff › Night watch)."""
         g = self.bot.guild()
-        member = g.get_member(int(uid)) if g else None
+        member = g.get_member(uid) if g else None
         try:
             if action == "ban":
                 await g.ban(discord.Object(int(uid)), delete_message_seconds=0, reason="Night watch: Shane's call")
@@ -319,9 +329,12 @@ class NightWatch:
                 await member.timeout(None, reason="Night watch: Shane let them off")
                 result = "✅ Let off: timeout removed."
         except discord.HTTPException as e:
-            result = f"⚠️ Couldn't: {e}"
-        await interaction.response.edit_message(content=f"{interaction.message.content}\n**{result}**"[:2000], view=None)
-        return True
+            return f"⚠️ Couldn't: {e}"
+        for it in self.st.setdefault("inbox", []):
+            if it.get("uid") == uid and not it.get("done"):
+                it["done"] = result
+        self.save()
+        return result
 
 
 def snip(text: str) -> str:

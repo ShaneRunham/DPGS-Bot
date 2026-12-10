@@ -11,6 +11,7 @@ CREW in .env: off / on. State: crew.json (gitignored).
 """
 from __future__ import annotations
 
+import asyncio
 import datetime as dt
 import json
 import re
@@ -114,6 +115,11 @@ class Crew:
             await member.add_roles(*add, reason=why)
         if old is None and rank:            # joined the crew
             self.st["since"][str(member.id)] = time.time()
+            hq = getattr(getattr(self, "bot", None), "hq", None)
+            if hq:   # DPGS HQ notifications (Crew)
+                import levels
+                asyncio.create_task(hq.notify("crew", "🎉 New rider in the crew", f"{levels.levels_name(member)} passed their tryout. Say welcome!",
+                                              f"/u/{member.id}"))
             if self.st["count"] is not None:
                 self.st["count"] += 1
         elif old and rank is None:          # left the crew

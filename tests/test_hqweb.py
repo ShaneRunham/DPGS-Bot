@@ -147,5 +147,43 @@ class Bombproof(unittest.TestCase):
         self.assertEqual(r.headers["X-Frame-Options"], "DENY")
 
 
+class NewFeatures(unittest.TestCase):
+    def test_member_api_needs_header(self):
+        h = hq([member()])
+        req = make_mocked_request("POST", "/api/m/push-topics", match_info={"action": "push-topics"})
+        req["m"] = member()
+        self.assertEqual(asyncio.run(h.mapi(req)).status, 403)
+
+    def test_push_rejects_bad_subscription(self):
+        import hqpush
+        with mock.patch.object(hqpush, "FILE", Path(tempfile.mkdtemp()) / "p.json"):
+            p = hqpush.Push()
+            self.assertFalse(p.add(5, {"endpoint": "http://plain"}, ["rides"]))
+            self.assertTrue(p.add(5, {"endpoint": "https://fcm.example/x", "keys": {"p256dh": "a", "auth": "b"}}, ["rides", "evil"]))
+            self.assertEqual(p.topics_for("https://fcm.example/x", 5), ["rides"])
+            self.assertIsNone(p.topics_for("https://fcm.example/x", 6))   # someone else's device
+
+    def test_discord_text_made_plain(self):
+        g = NS(get_member=lambda i: NS(display_name="Jay", name="jay") if i == 7 else None, get_channel=lambda i: None)
+        out = hqweb.discord_plain("**Flood** by <@7> in <#9>\n-# hxxp://x", g)
+        self.assertEqual(out, "Flood by @Jay in #channel\nhxxp://x")
+
+
+class PlateMaker(unittest.TestCase):
+    def test_options_not_offered_are_ignored(self):
+        import plates
+        pl = plates.Plates.__new__(plates.Plates)
+        m = NS(id=5)
+        with mock.patch.object(pl, "styles_for", lambda m: [("classic", "Classic"), ("navy", "Navy")]), \
+             mock.patch.object(pl, "fonts_for", lambda m: plates.FONTS), \
+             mock.patch.object(pl, "adds", lambda m: False), mock.patch.object(pl, "finishes_for", lambda m, s: {}):
+            r = pl.web_apply(m, {"text": "X", "style": "classic"}, {"style": "gold", "font": "slab", "frame": "gold", "slogan": "HACKED", "letter": "pink"})
+        self.assertEqual(r["style"], "classic")      # Gold is staff-only
+        self.assertEqual(r["font"], "slab")
+        self.assertNotIn("frame", r)                 # add-ons not open to them
+        self.assertIsNone(r.get("slogan"))
+        self.assertEqual(r["ink"], "pink")
+
+
 if __name__ == "__main__":
     unittest.main()

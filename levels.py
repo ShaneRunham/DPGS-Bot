@@ -83,6 +83,10 @@ def short(n: int) -> str:
     return f"{n:,}" if n < 1000 else f"{n / 1000:.1f}k".replace(".0k", "k")
 
 
+def levels_name(m) -> str:
+    return bare(plain(m.display_name)) or m.name
+
+
 def plain(name: str) -> str:
     return re.sub(r"\s*\(@[^)]*\)\s*$", "", name) or name
 
@@ -201,6 +205,14 @@ class Levels:
             self.st["weekly_done"] = stamp
             if mode() == "on":
                 await self.post_weekly(g, now)
+            board = self.ranked(g, self.st["week"])
+            hq = getattr(self.bot, "hq", None)
+            if board and hq:   # DPGS HQ notifications (Ranks): who won, and where you finished
+                win, wx = board[0]
+                mine = {m.id: f"You finished #{n} with {x:,} XP. {levels_name(win)} won with {wx:,}." for n, (m, x) in enumerate(board, 1)}
+                mine[win.id] = f"You won the week with {wx:,} XP 🏆"
+                asyncio.create_task(hq.notify("ranks", "🏆 This week's leaderboard is in", f"{levels_name(win)} won with {wx:,} XP. New week starts now.",
+                                              "/ranks", per_user=mine))
             self.st["week"], self.st["week_start"] = {}, time.time()
             self.dirty = True
         self.save()

@@ -222,6 +222,8 @@ class InspectBot(discord.Client):
         await self.levels.on_message(message)
 
     async def on_scheduled_event_update(self, before, after):
+        if after.status == discord.EventStatus.active and before.status != discord.EventStatus.active:
+            await self.hq.notify("rides", "🏍️ Rideout starting now", f"{after.name}: get in Main VC and ride out!", "/")
         if after.status == discord.EventStatus.cancelled:
             await self.announce.event_gone(after.guild, after.id)
 

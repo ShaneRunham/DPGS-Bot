@@ -367,7 +367,8 @@ class Plates:
         return k if k != "default" and k in {c for c, _ in inks_for(style)} else None
 
     # --- rendering ---------------------------------------------------------------------------------
-    async def render(self, member, r: dict) -> discord.File:
+    async def draw(self, member, r: dict) -> bytes:
+        """The plate as PNG bytes, nothing saved (the app's live preview)."""
         async with self.gate:
             proc = await asyncio.create_subprocess_exec(sys.executable, "-m", "platekit.render", cwd=str(HERE),
                                                         stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE,
@@ -375,6 +376,10 @@ class Plates:
             png, err = await asyncio.wait_for(proc.communicate(json.dumps(self.spec(member, r)).encode()), 60)
         if proc.returncode or not png.startswith(b"\x89PNG"):
             raise RuntimeError(f"plate render failed: {err.decode(errors='replace')[-400:]}")
+        return png
+
+    async def render(self, member, r: dict) -> discord.File:
+        png = await self.draw(member, r)
         (CACHE / f"{member.id}.png").write_bytes(png)
         return discord.File(io.BytesIO(png), filename="plate.png")
 
@@ -553,6 +558,80 @@ class Plates:
                     "Only you can change it.")
         return f"🪪 {member.mention}'s plate"
 
+    def check_text(self, m, r: dict | None, text: str, when=None) -> tuple[str, str | None]:
+        """The plate text cleaned up, and why it can't be used (None = fine). /plate and the app's plate maker.
+        when: how to show the next-change time (Discord timestamp by default)."""
+        t = clean_text(text)
+        why = text_problem(t)
+        if not why and self.name_clash(m, t):
+            why = "That's another member's name. Pick something of your own."
+        owner = self.taken_by(t)
+        if not why and owner and owner != m.id:
+            why = "Someone's already got that plate. Plates are one of a kind, so pick another."
+        if not why and self.impounded(m.id):
+            why = "Your plate's impounded. You can change it once it's released."
+        if not why and r and r["text"] != t and time.time() - r.get("changed", 0) < WEEK:
+            nxt = r["changed"] + WEEK
+            why = f"You can change your plate text once a week. Next change {when(nxt) if when else f'<t:{int(nxt)}:R>'}."
+        return t, why
+
+    def set_text(self, m, r: dict | None, t: str) -> dict:
+        if not r:
+            r = {"text": t, "style": "classic", "font": "classic", "slogan": None, "condition": "clean", "changed": time.time()}
+            r.update(self.st.get("kept", {}).pop(str(m.id), {}))   # after a staff reset: same look, new text
+        elif r["text"] != t:
+            r["text"], r["changed"] = t, time.time()
+        self.st["plates"][str(m.id)] = r
+        self.save()
+        return r
+
+    # --- the DPGS HQ app's plate maker (hqweb /plate, 2026-12-10) ----------------------------------------
+    def web_options(self, member, r: dict) -> dict:
+        """Every choice this member has for this plate, in the same groups and wording as the Discord menus."""
+        styles = self.styles_for(member)
+        groups = {g: (emo, name, []) for g, emo, name, _ in GROUPS}
+        for k, lab in styles:
+            groups[group_of(k)][2].append((k, lab, ("🔒 Staff only · " if k not in MEMBER_KEYS and not k.startswith("role:")
+                                                     and k not in ("sunset", "bandana", "kosmodo") else "")
+                                           + ("Your role's colour, gold trim" if k.startswith("role:") else STYLE_INFO.get(k, ""))))
+        adds = self.adds(member)
+        letters = [("plain", "Colours", [(k, "Plate's own colour" if k == "default" else lab, "") for k, lab in inks_for(r["style"])])]
+        fins = self.finishes_for(member, r["style"])
+        letters += [(g, n, fins[g]) for g, _, n in LETTER_GROUPS if g != "plain" and fins.get(g)]
+        fin = self.finish(member, r)
+        return {"styles": [(g, emo, name, items) for g, (emo, name, items) in groups.items() if items],
+                "fonts": [(k, lab, FONT_DESC.get(k, "")) for k, lab in self.fonts_for(member)],
+                "letters": letters, "letter": fin or (self.ink(r["style"], r) or "default"),
+                "slogans": [] if r["style"].startswith("role:") else SLOGANS,
+                "frames": FRAMES if adds else [], "stickers": STICKERS if adds else [],
+                "conditions": [(k, lab, WEAR_DESC.get(k, "")) for k, lab in CONDITIONS],
+                "lights": bool(fin and fin.startswith("glow-"))}
+
+    def web_apply(self, member, r: dict, data: dict) -> dict:
+        """A copy of the plate with the app's choices applied: anything not offered to this member is ignored."""
+        r = dict(r)
+        if data.get("style") in {k for k, _ in self.styles_for(member)}:
+            r["style"] = data["style"]
+        if data.get("font") in {k for k, _ in self.fonts_for(member)}:
+            r["font"] = data["font"]
+        letter = data.get("letter")
+        if letter in {k for k, _ in inks_for(r["style"])}:
+            r["ink"], r["finish"] = letter, None
+        elif letter and any(letter == k for g in self.finishes_for(member, r["style"]).values() for k, _, _ in g):
+            r["finish"] = letter
+        if data.get("slogan") in SLOGANS:
+            r["slogan"] = data["slogan"]
+        if self.adds(member):
+            if data.get("frame") in {k for k, _, _ in FRAMES}:
+                r["frame"] = None if data["frame"] == "none" else data["frame"]
+            if data.get("sticker") in {k for k, _ in STICKERS}:
+                r["sticker"] = None if data["sticker"] == "none" else data["sticker"]
+        if data.get("condition") in {k for k, _ in CONDITIONS}:
+            r["condition"] = data["condition"]
+        if data.get("lights") in ("on", "off"):
+            r["lights"] = data["lights"]
+        return r
+
     # --- /plate ------------------------------------------------------------------------------------
     async def command(self, interaction: discord.Interaction, text: str | None, post_to=None):
         """/plate, or the wall's 🪪 Make my plate form (post_to = #bot-cmds: the plate goes there, with a link back)."""
@@ -570,26 +649,10 @@ class Plates:
                 return await interaction.response.send_message("You haven't got a plate yet. Make one: `/plate BLACKI`.",
                                                                ephemeral=True)
         else:
-            t = clean_text(text)
-            why = text_problem(t)
-            if not why and self.name_clash(m, t):
-                why = "That's another member's name. Pick something of your own."
-            owner = self.taken_by(t)
-            if not why and owner and owner != m.id:
-                why = "Someone's already got that plate. Plates are one of a kind, so pick another."
-            if not why and self.impounded(m.id):
-                why = "Your plate's impounded. You can change it once it's released."
-            if not why and r and r["text"] != t and time.time() - r.get("changed", 0) < WEEK:
-                why = f"You can change your plate text once a week. Next change <t:{int(r['changed'] + WEEK)}:R>."
+            t, why = self.check_text(m, r, text)
             if why:
                 return await interaction.response.send_message(why, ephemeral=True)
-            if not r:
-                r = {"text": t, "style": "classic", "font": "classic", "slogan": None, "condition": "clean", "changed": time.time()}
-                r.update(self.st.get("kept", {}).pop(str(m.id), {}))   # after a staff reset: same look, new text
-            elif r["text"] != t:
-                r["text"], r["changed"] = t, time.time()
-            self.st["plates"][str(m.id)] = r
-            self.save()
+            r = self.set_text(m, r, t)
         await interaction.response.defer(thinking=True, ephemeral=post_to is not None)
         try:
             f = await self.render(m, r)

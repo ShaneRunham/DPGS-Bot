@@ -24,6 +24,7 @@ import html
 import json
 import logging
 import os
+import re
 import secrets
 import time
 from pathlib import Path
@@ -33,6 +34,7 @@ import discord
 from aiohttp import web
 
 import crew
+import hqpush
 import levels
 import stafflog
 
@@ -104,6 +106,9 @@ ICONS = {
  "pen": '<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/>',
  "send": '<path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/>',
  "key": '<path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4"/><path d="m21 2-9.6 9.6"/><circle cx="7.5" cy="15.5" r="5.5"/>',
+ "film": '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M7 3v18"/><path d="M3 7.5h4"/><path d="M3 12h18"/><path d="M3 16.5h4"/><path d="M17 3v18"/><path d="M17 7.5h4"/><path d="M17 16.5h4"/>',
+ "bell": '<path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/>',
+ "search": '<path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/>',
  "minus": '<path d="M5 12h14"/>', "plus": '<path d="M5 12h14"/><path d="M12 5v14"/>',
 }
 
@@ -180,6 +185,52 @@ section { display:flex; flex-direction:column; gap:10px; }
 .opt { display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; }
 .opt button { white-space:nowrap; }
 .ctl { flex-wrap:wrap; row-gap:10px; }
+.search { display:flex; align-items:center; gap:10px; background:var(--s1); border:1px solid var(--line); border-radius:12px; padding:0 14px; height:44px; color:var(--t3); }
+.search input { flex:1; min-width:0; background:none; border:0; outline:0; color:var(--t1); font:500 15px Inter, sans-serif; height:100%; }
+.search input::placeholder { color:var(--t3); }
+.search:focus-within { border-color:color-mix(in srgb, var(--acc) 60%, transparent); }
+.hide { display:none !important; }
+.clips { display:grid; grid-template-columns:repeat(2, 1fr); gap:10px; }
+.tile { display:flex; flex-direction:column; gap:8px; min-width:0; }
+.tile .media { position:relative; aspect-ratio:4/5; border-radius:14px; overflow:hidden; background:var(--s2); border:1px solid var(--line); display:block; }
+.tile .media img, .tile .media video { width:100%; height:100%; object-fit:cover; display:block; }
+.tile .badge { position:absolute; left:8px; bottom:8px; display:inline-flex; align-items:center; gap:5px; padding:4px 8px; border-radius:99px;
+  background:rgba(0,0,0,.6); color:#fff; font-size:12px; font-weight:600; backdrop-filter:blur(6px); }
+.tile .site { position:absolute; inset:0; display:grid; place-items:center; color:var(--t2); font-weight:650; font-size:14px; text-align:center; padding:12px; }
+.tile .by { display:flex; align-items:center; gap:7px; font-size:13px; color:var(--t2); min-width:0; padding:0 2px; }
+.tile .by .nm { font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--t1); }
+.tile .cap { font-size:13px; color:var(--t2); padding:0 2px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; margin-top:-4px; }
+.lightbox video { max-width:100%; max-height:100%; border-radius:12px; }
+.pm-top { display:flex; flex-direction:column; gap:12px; }
+.pm-prev { position:relative; padding:18px; display:grid; place-items:center; min-height:150px; }
+.pm-prev img { width:100%; max-width:460px; display:block; transition:opacity .2s; }
+.pm-prev.busy img { opacity:.45; }
+.pm-prev .spin { position:absolute; width:28px; height:28px; border-radius:50%; border:3px solid var(--s3); border-top-color:var(--acc); animation:spin .8s linear infinite; display:none; }
+.pm-prev.busy .spin { display:block; }
+@keyframes spin { to { transform:rotate(360deg); } }
+.field { display:flex; flex-direction:column; gap:8px; }
+.field > input[type=text] { height:48px; border-radius:12px; background:var(--s1); border:1px solid var(--line); color:var(--t1); padding:0 14px;
+  font:700 18px Inter, sans-serif; letter-spacing:.06em; text-transform:uppercase; }
+.field > input[type=text]:focus { outline:0; border-color:color-mix(in srgb, var(--acc) 60%, transparent); }
+.chips { display:flex; flex-wrap:wrap; gap:8px; }
+.chips label { position:relative; cursor:pointer; }
+.chips input { position:absolute; opacity:0; pointer-events:none; }
+.chips span { display:inline-flex; align-items:center; min-height:36px; padding:0 13px; border-radius:10px; background:var(--s2); border:1px solid var(--line);
+  color:var(--t2); font-size:14px; font-weight:600; }
+.chips input:checked + span { color:var(--t1); border-color:var(--acc); background:var(--acc-s); }
+.chips input:focus-visible + span { outline:2px solid var(--acc); outline-offset:2px; }
+.grp { font-size:12px; font-weight:650; color:var(--t3); text-transform:uppercase; letter-spacing:.05em; margin:6px 2px 0; }
+.pm-save { position:sticky; bottom:calc(84px + env(safe-area-inset-bottom)); z-index:5; box-shadow:0 10px 30px rgba(0,0,0,.5); width:100%; }
+.note { color:var(--t3); font-size:13px; padding:0 2px; }
+.err { color:#ff8a8a; font-size:13px; font-weight:600; padding:0 2px; }
+.sw { display:flex; align-items:center; gap:12px; padding:12px 0; cursor:pointer; }
+.sw + .sw { border-top:1px solid var(--line); }
+.sw input { appearance:none; -webkit-appearance:none; width:44px; height:26px; border-radius:99px; background:var(--s3); position:relative; flex:none; margin-left:auto; cursor:pointer; transition:background .15s; }
+.sw input::after { content:""; position:absolute; top:3px; left:3px; width:20px; height:20px; border-radius:50%; background:#fff; transition:transform .15s; }
+.sw input:checked { background:var(--acc); } .sw input:checked::after { transform:translateX(18px); }
+.inbox .row { align-items:flex-start; }
+.inbox .txt { font-size:14px; line-height:1.4; white-space:pre-line; word-break:break-word; }
+.inbox .acts { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
 @media (max-width: 420px) {
   .opt { grid-template-columns:1fr 1fr; }
   .ctl > .r { margin-left:0; width:100%; }
@@ -239,7 +290,8 @@ nav { view-transition-name: nav; }
 }
 a:focus-visible, button:focus-visible, input:focus-visible { outline:2px solid var(--acc); outline-offset:2px; }
 a.row:focus-visible { outline-offset:-2px; border-radius:12px; }
-@media (max-width: 480px) { .vcempty { flex-wrap:wrap; } .vcempty .btn { width:100%; margin-left:0; } }
+@media (max-width: 480px) { .vcempty { flex-wrap:wrap; } .vcempty .btn { width:100%; margin-left:0; }
+  .install.show { flex-wrap:wrap; } .install > div { flex:1 1 calc(100% - 60px) !important; } .install .later { margin-left:auto; } }
 .install .later { background:none; border:0; color:var(--t3); font:600 13px Inter, sans-serif; cursor:pointer; padding:0 8px; height:40px; }
 /* Tablet portrait (600-767px): the phone layout, a bit wider */
 nav { max-width:none; padding-left:max(8px, calc(50% - 252px)); padding-right:max(8px, calc(50% - 252px)); }
@@ -266,6 +318,9 @@ a.row { transition:background .15s; } a.row:active { background:rgba(255,255,255
   body.app .hero { width:100%; max-width:560px; align-self:center; }
   body.app { max-width:none; padding:0 0 48px 232px; }
   body.app > :not(nav):not(.toast) { max-width:900px; margin-left:auto; margin-right:auto; }
+  .clips { grid-template-columns:repeat(4, 1fr); }
+  .pm-top { display:grid; grid-template-columns:1fr; }
+  .pm-save { bottom:16px; }
   body.app nav { left:0; top:0; bottom:0; transform:none; width:232px; max-width:none; flex-direction:column; gap:4px;
     border-top:0; border-right:1px solid var(--line); padding:76px 14px 24px; }
   body.app nav a { flex:none; flex-direction:row; gap:12px; font-size:15px; padding:4px 6px; border-radius:12px; }
@@ -316,7 +371,7 @@ addEventListener('click', e => {
     hq(b.dataset.api, body, b.dataset.confirm); return;
   }
   const a = e.target.closest('[data-act]'); if (!a) return;
-  ({share: () => shareCard(a.dataset.url), install: installApp, later: laterInstall, reload: () => location.reload()})[a.dataset.act]?.();
+  ({share: () => shareCard(a.dataset.url), install: installApp, later: laterInstall, reload: () => location.reload(), push: pushOn})[a.dataset.act]?.();
 });
 addEventListener('load', e => { if (e.target.matches && e.target.matches('.cardimg, .plateimg')) e.target.style.animation = 'none'; }, true);
 addEventListener('click', e => {
@@ -342,6 +397,83 @@ setInterval(() => {
   const s = Math.round((Date.now() - liveAt) / 1000);
   u.textContent = s < 45 ? 'Updated just now' : 'Updated ' + Math.round(s / 60) + ' min ago';
 }, 15000);
+// Crew search: filters the list as you type (fancy fonts read as plain letters)
+const fold = s => s.normalize('NFKD').replace(/[^\\p{L}\\p{N}]/gu, '').toLowerCase();
+addEventListener('input', e => {
+  if (e.target.id !== 'q') return;
+  const q = fold(e.target.value); let shown = 0;
+  document.querySelectorAll('[data-name]').forEach(r => { const hit = !q || r.dataset.name.includes(q); r.classList.toggle('hide', !hit); shown += hit; });
+  document.querySelectorAll('main section').forEach(sec => { const rows = sec.querySelectorAll('[data-name]'); if (rows.length) sec.classList.toggle('hide', ![...rows].some(r => !r.classList.contains('hide'))); });
+  const none = document.getElementById('q-none'); if (none) { none.classList.toggle('hide', shown > 0); none.querySelector('b').textContent = e.target.value; }
+});
+// Clips: a video opens full screen and plays
+addEventListener('click', e => {
+  const a = e.target.closest('a[data-video]'); if (!a) return;
+  e.preventDefault();
+  const lb = document.createElement('div'); lb.className = 'lightbox';
+  const v = document.createElement('video'); v.src = a.dataset.video; v.controls = true; v.autoplay = true; v.playsInline = true;
+  v.onclick = ev => ev.stopPropagation();
+  const t = document.createElement('span'); t.textContent = 'Tap outside to close';
+  lb.append(v, t); lb.onclick = () => lb.remove(); document.body.appendChild(lb);
+}, true);
+// Plate maker: live preview as you choose, Save when happy
+let pmTimer = null, pmSeq = 0;
+function pmData() { const f = document.getElementById('pm'); return Object.fromEntries(new FormData(f)); }
+async function pmPreview() {
+  const box = document.querySelector('.pm-prev'), seq = ++pmSeq; box.classList.add('busy');
+  try {
+    const r = await fetch('/api/m/plate-preview', {method:'POST', headers:{'Content-Type':'application/json','X-HQ':'1'}, body:JSON.stringify(pmData())});
+    const j = await r.json(); if (seq !== pmSeq) return;
+    document.getElementById('pm-err').textContent = j.error || '';
+    if (j.img) document.getElementById('pm-img').src = j.img;
+    if (j.opts) { const o = document.getElementById('pm-opts'); const y = scrollY; o.innerHTML = j.opts; scrollTo(0, y); }
+  } catch (e) {} finally { if (seq === pmSeq) box.classList.remove('busy'); }
+}
+addEventListener('change', e => { if (e.target.closest('#pm') && e.target.type === 'radio') pmPreview(); });
+addEventListener('input', e => { if (e.target.id === 'pm-text') { clearTimeout(pmTimer); pmTimer = setTimeout(pmPreview, 700); } });
+addEventListener('submit', async e => {
+  if (e.target.id !== 'pm') return; e.preventDefault();
+  const b = e.target.querySelector('.pm-save'); b.disabled = true; b.textContent = 'Saving…';
+  const r = await fetch('/api/m/plate-save', {method:'POST', headers:{'Content-Type':'application/json','X-HQ':'1'}, body:JSON.stringify(pmData())});
+  const j = await r.json().catch(() => ({error:'Something went wrong'}));
+  if (j.error) { document.getElementById('pm-err').textContent = j.error; b.disabled = false; b.textContent = 'Save plate'; return; }
+  const t = document.createElement('div'); t.className = 'toast'; t.textContent = j.text; document.body.appendChild(t);
+  setTimeout(() => location.href = '/me', 1200);
+});
+// Notifications (Me): turn on for this device, pick what you get
+const b64 = s => Uint8Array.from(atob((s + '='.repeat((4 - s.length % 4) % 4)).replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+async function pushPost(path, body) {
+  return (await fetch(path, {method:'POST', headers:{'Content-Type':'application/json','X-HQ':'1'}, body:JSON.stringify(body)})).json().catch(() => ({}));
+}
+async function pushInit() {
+  const box = document.getElementById('push'); if (!box) return;
+  const state = document.getElementById('push-state'), btn = document.getElementById('push-on'), opts = document.getElementById('push-opts');
+  if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+    state.textContent = /iphone|ipad|ipod/i.test(navigator.userAgent) ? 'On iPhone, install the app first (Share › Add to Home Screen), then open it from there.' : "This browser can't do notifications.";
+    btn.classList.add('hide'); return;
+  }
+  const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription();
+  if (Notification.permission === 'denied') { state.textContent = 'Notifications are blocked for this site. Allow them in your browser settings.'; btn.classList.add('hide'); return; }
+  if (!sub) { state.textContent = 'Off on this device'; btn.classList.remove('hide'); opts.classList.add('hide'); return; }
+  const j = await pushPost('/api/m/push-topics', {endpoint: sub.endpoint});
+  if (!j.topics) { await sub.unsubscribe(); return pushInit(); }
+  state.textContent = 'On for this device'; btn.classList.add('hide'); opts.classList.remove('hide');
+  opts.querySelectorAll('input').forEach(i => i.checked = j.topics.includes(i.value));
+}
+async function pushOn() {
+  if (await Notification.requestPermission() !== 'granted') return pushInit();
+  const reg = await navigator.serviceWorker.ready;
+  const sub = await reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:b64(document.getElementById('push').dataset.key)});
+  const topics = [...document.querySelectorAll('#push-opts input')].map(i => i.value);
+  await pushPost('/api/m/push-sub', {sub:sub.toJSON(), topics}); pushInit();
+}
+addEventListener('change', async e => {
+  if (!e.target.closest('#push-opts')) return;
+  const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription(); if (!sub) return pushInit();
+  const topics = [...document.querySelectorAll('#push-opts input:checked')].map(i => i.value);
+  await pushPost('/api/m/push-sub', {sub:sub.toJSON(), topics});
+});
+addEventListener('DOMContentLoaded', pushInit);
 async function shareCard(url) {
   try {
     const b = await (await fetch(url)).blob(); const f = new File([b], 'rider-card.png', {type:'image/png'});
@@ -366,7 +498,7 @@ MANIFEST = {
 }
 
 # Service worker: keeps the font and icons, and shows a friendly page when the PC (and so the site) is offline.
-SW = """const C = 'dpgs-hq-v3';
+SW = """const C = 'dpgs-hq-v4';
 const KEEP = ['/offline', '/static/Inter-latin.woff2', '/static/icon-192.png', '/static/icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(KEEP))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k))))); self.clients.claim(); });
@@ -377,6 +509,19 @@ self.addEventListener('fetch', e => {
   if (r.mode === 'navigate') { e.respondWith(fetch(r).then(res => res.status >= 500 ? caches.match('/offline').then(o => o || res) : res)
                                                     .catch(() => caches.match('/offline'))); return; }
   if (new URL(r.url).pathname.startsWith('/static/')) e.respondWith(caches.match(r).then(hit => hit || fetch(r)));
+});
+self.addEventListener('push', e => {
+  let d = {}; try { d = e.data.json(); } catch (x) {}
+  e.waitUntil(self.registration.showNotification(d.title || 'DPGS HQ', {body: d.body || '', icon: '/static/icon-192.png',
+    badge: '/static/icon-192.png', tag: d.tag, data: {url: d.url || '/'}}));
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const url = new URL(e.notification.data.url || '/', self.location.origin).href;
+  e.waitUntil(clients.matchAll({type: 'window', includeUncontrolled: true}).then(ws => {
+    const w = ws.find(x => x.url.startsWith(self.location.origin));
+    return w ? w.focus().then(w => w.navigate(url)) : clients.openWindow(url);
+  }));
 });
 """
 
@@ -390,7 +535,7 @@ VERSION = hashlib.sha1((CSS + JS).encode()).hexdigest()[:10]   # changes wheneve
 SECURITY_HEADERS = {
     "X-Frame-Options": "DENY", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "same-origin",
     "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
-    "Content-Security-Policy": "default-src 'self'; img-src 'self' data: https://cdn.discordapp.com; style-src 'self' 'unsafe-inline'; "
+    "Content-Security-Policy": "default-src 'self'; img-src 'self' data: https://cdn.discordapp.com https://media.discordapp.net https://*.discordapp.net; media-src https://cdn.discordapp.com https://media.discordapp.net; style-src 'self' 'unsafe-inline'; "
                                "script-src 'self' 'sha256-" + base64.b64encode(hashlib.sha256(SPECULATION.encode()).digest()).decode() + "'; "
                                "connect-src 'self'; font-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
 }
@@ -432,6 +577,30 @@ def sort_key(name: str) -> str:
     return "".join(ch for ch in unicodedata.normalize("NFKD", name) if ch.isalnum()).casefold() or name.casefold()
 
 
+def ago_text(when: dt.datetime) -> str:
+    s = (dt.datetime.now(dt.timezone.utc) - when).total_seconds()
+    if s < 3600:
+        return f"{max(1, int(s // 60))}m"
+    if s < 86400:
+        return f"{int(s // 3600)}h"
+    if s < 7 * 86400:
+        return f"{int(s // 86400)}d"
+    return when.astimezone(levels.UK).strftime("%-d %b")
+
+
+def discord_plain(text: str, g) -> str:
+    """A night-watch DM as plain text: mentions become names, timestamps become times, no ** or -#."""
+    def who(mt):
+        m = g.get_member(int(mt.group(1))) if g else None
+        return "@" + (clean_name(m) if m else "someone")
+    text = re.sub(r"<@!?(\d+)>", who, text)
+    text = re.sub(r"<#(\d+)>", lambda mt: "#" + (getattr(g.get_channel(int(mt.group(1))), "name", "channel").split("・")[-1] if g else "channel"), text)
+    text = re.sub(r"<t:(\d+)(?::\w)?>", lambda mt: dt.datetime.fromtimestamp(int(mt.group(1)), levels.UK).strftime("%-I:%M%p"), text)
+    text = re.sub(r"<a?:\w+:\d+>", "", text)   # custom emoji
+    text = re.sub(r"^-# ", "", text, flags=re.M)
+    return text.replace("**", "").replace("__", "").replace("`", "")
+
+
 def clean_name(m) -> str:
     n = levels.bare(levels.plain(m.display_name))
     return n if any(ch.isalnum() for ch in n) else f"{m.display_name} ({m.name})"
@@ -449,6 +618,8 @@ class HQ:
         self.nudged: dict[int, float] = {}
         self.codes: dict[str, tuple[int, float]] = {}   # 6-character login code -> (member id, expiry)
         self.runner = None
+        self.push = hqpush.Push()
+        self.clip_cache: tuple[float, list] = (0, [])
 
     # --- server ------------------------------------------------------------------------------------------------
     async def start(self):
@@ -456,11 +627,11 @@ class HQ:
             return
         app = web.Application(middlewares=[self.guard])
         app.add_routes([web.get("/", self.home), web.get("/me", self.me), web.get("/ranks", self.ranks),
-                        web.get("/crew", self.crew), web.get("/u/{uid}", self.profile), web.get("/staff", self.staff),
+                        web.get("/crew", self.crew), web.get("/u/{uid}", self.profile), web.get("/staff", self.staff), web.get("/clips", self.clips_page), web.get("/plate", self.plate_page),
                         web.get("/login", self.login), web.post("/login", self.login_code), web.get("/logout", self.logout),
                         web.get("/manifest.webmanifest", self.manifest), web.get("/sw.js", self.sw), web.get("/offline", self.offline),
                         web.get("/card/{uid}.png", self.card_png), web.get("/plate/{uid}.png", self.plate_png),
-                        web.get("/static/{name}", self.static), web.post("/api/{action}", self.api)])
+                        web.get("/static/{name}", self.static), web.post("/api/m/{action}", self.mapi), web.post("/api/{action}", self.api)])
         self.runner = web.AppRunner(app)
         await self.runner.setup()
         await web.TCPSite(self.runner, "127.0.0.1", port()).start()
@@ -608,7 +779,7 @@ class HQ:
 
     def page(self, request, tab: str, title: str, body: str, sub: str = "", upd: bool = False, back: str | None = None):
         me = request["m"]
-        tabs = [("/", "home", "Home"), ("/me", "user", "Me"), ("/ranks", "trophy", "Ranks"), ("/crew", "users", "Crew")]
+        tabs = [("/", "home", "Home"), ("/me", "user", "Me"), ("/ranks", "trophy", "Ranks"), ("/crew", "users", "Crew"), ("/clips", "film", "Clips")]
         if crew.is_staff(me):
             tabs.append(("/staff", "shield", "Staff"))
         nav = ('<a href="/" class="side-brand"><img src="/static/icon.png"><span>DPGS <b>HQ</b></span></a>'
@@ -698,6 +869,7 @@ class HQ:
   <a class="btn sm sec r" href="https://www.roblox.com/games/114502773150473">{ic("play", 16)}Play BLS</a></div>
 <section><div class="sh"><h3>In voice</h3><span class="live"><i></i>Live</span></div>{voice}</section>
 <section><div class="sh"><h3>Next rideout</h3></div>{ride}</section>
+{self.clip_section(await self.clips(), 4)}
 <section><div class="sh"><h3>Top this week</h3><a href="/ranks">Leaderboard{ic("chev", 16)}</a></div><div class="card list">{top3 or '<div class="row t2">No XP yet this week</div>'}</div></section>"""
         return self.page(request, "/", "Home", body, sub=f"{greet}, {esc(clean_name(me))}", upd=True)
 
@@ -719,18 +891,21 @@ class HQ:
         m = request["m"]
         lv, into, need = levels.level_of(self.lv().xp(m.id))
         nxt = next(((l, n) for l, n in levels.badges() if l > lv), None)
-        wall = self.bot.plates.wall_channel(self.guild()) if hasattr(self.bot.plates, "wall_channel") else None
-        plate_link = f"https://discord.com/channels/{self.guild().id}/{wall.id}" if wall else f"https://discord.com/channels/{self.guild().id}"
         body = f"""
 <a class="card hero zoom" style="overflow:hidden;padding:0" href="/card/{m.id}.png?w=1400"><img class="cardimg" src="/card/{m.id}.png" alt="Rider card"></a>
 <div class="grid2 hero"><button class="btn" data-act="share" data-url="/card/{m.id}.png?w=1400&amp;fmt=png">{ic("share", 18)}Share card</button>
-  <a class="btn sec" href="{plate_link}">{ic("pen", 18)}Edit plate</a></div>
+  <a class="btn sec" href="/plate">{ic("pen", 18)}{"Edit plate" if self.bot.plates.rec(m.id) else "Make your plate"}</a></div>
 <section><div class="sh"><h3>Progress</h3></div><div class="card pad">
   <div class="row"><div class="nm">Level {lv}</div><div class="r t2 sm">{need - into:,} XP to level {lv + 1}</div></div>
   <div class="bar" style="margin:12px 0 16px"><i style="width:{int(100 * into / need) if need else 0}%"></i></div>
   <div class="row"><div class="iconbox">{nxt[1].split(" ")[0] if nxt else "🐐"}</div><div><div class="nm">{esc(levels.bare(nxt[1])) if nxt else "Every badge earned"}</div>
   <div class="t2 sm">{f"Next badge at level {nxt[0]}" if nxt else "Top of the ladder"}</div></div></div></div></section>
 {self.stats_tiles(m)}
+<section><div class="sh"><h3>Notifications</h3></div><div class="card pad" id="push" data-key="{self.push.public}">
+  <div class="row"><div class="iconbox">{ic("bell")}</div><div style="flex:1;min-width:0"><div class="nm">On this device</div><div class="t2 sm" id="push-state">Checking…</div></div>
+    <button class="btn sm hide" id="push-on" data-act="push">Turn on</button></div>
+  <div id="push-opts" class="hide" style="margin-top:6px">{"".join(f'<label class="sw"><div><div class="nm" style="font-size:14px">{lab}</div></div><input type="checkbox" value="{k}" aria-label="{lab}"></label>' for k, lab in hqpush.TOPICS.items())}</div>
+</div></section>
 {INSTALL}
 <div class="t3 sm phone-only" style="text-align:center"><a href="/logout" style="display:inline-block;padding:12px 20px">Log out</a></div>"""
         return self.page(request, "/me", "Your profile", body, sub=self.sub_line(m))
@@ -754,7 +929,7 @@ class HQ:
         people = self.humans()
         xp = self.lv().xp
         if everyone:
-            rows = "".join(f'<a class="row" href="/u/{m.id}">{self.av(m, 36)}<div><div class="nm">{esc(clean_name(m))}</div>'
+            rows = "".join(f'<a class="row" data-name="{esc(sort_key(clean_name(m)) + " " + sort_key(m.name))}" href="/u/{m.id}">{self.av(m, 36)}<div><div class="nm">{esc(clean_name(m))}</div>'
                            f'<div class="meta">{self.chip(m)}<span>Level {levels.level_of(xp(m.id))[0]}</span></div></div><div class="r">{self.plate(m)}</div></a>'
                            for m in sorted(people, key=lambda m: sort_key(clean_name(m))))
             groups = f'<div class="card list">{rows}</div>'
@@ -762,13 +937,16 @@ class HQ:
             groups = ""
             for title, key in (("Elite Riders", crew.ELITE), ("Certi Riders", crew.CERTI), ("Prospects", crew.PROSPECT)):
                 ms = sorted([m for m in people if crew.rank_of(m) == key], key=lambda m: -xp(m.id))
-                rows = "".join(f'<a class="row" href="/u/{m.id}">{self.av(m, 36)}<div><div class="nm">{esc(clean_name(m))}</div>'
+                rows = "".join(f'<a class="row" data-name="{esc(sort_key(clean_name(m)) + " " + sort_key(m.name))}" href="/u/{m.id}">{self.av(m, 36)}<div><div class="nm">{esc(clean_name(m))}</div>'
                                f'<div class="meta">Level {levels.level_of(xp(m.id))[0]}{" · " + esc(t.name.replace("📅", "").strip()) if (t := next((r for r in m.roles if r.name.startswith("📅")), None)) else ""}</div></div>'
                                f'<div class="r">{self.plate(m)}</div></a>' for m in ms)
                 groups += (f'<section><div class="sh"><h3><span style="width:8px;height:8px;border-radius:50%;background:{RANK_LOOK[key][1]}"></span>'
                            f'{title} · {len(ms)}</h3></div><div class="card list">{rows or "<div class=row><span class=t3>Nobody yet</span></div>"}</div></section>')
         n_crew = sum(1 for m in people if crew.rank_of(m))
-        body = f"""<div class="seg"><a href="/crew" class="{"" if everyone else "on"}">Crew</a><a href="/crew?all=1" class="{"on" if everyone else ""}">Everyone</a></div>{groups}"""
+        body = (f'<label class="search">{ic("search", 18)}<input id="q" type="search" placeholder="Search the crew" autocomplete="off" enterkeyhint="search" aria-label="Search the crew"></label>'
+                f'<div class="seg"><a href="/crew" class="{"" if everyone else "on"}">Crew</a><a href="/crew?all=1" class="{"on" if everyone else ""}">Everyone</a></div>{groups}'
+                '<div id="q-none" class="card empty hide"><div class="iconbox">' + ic("search") + '</div><div><div class="nm">Nobody called “<b></b>”</div>'
+                f'<div class="t2 sm" style="margin-top:2px">{"Try Everyone, they might not be in the crew yet." if not everyone else "Check the spelling, or they might have left."}</div></div></div>')
         return self.page(request, "/crew", "The crew", body, sub=f"{n_crew} riders in the crew · {len(people)} in the server")
 
     async def profile(self, request):
@@ -838,11 +1016,219 @@ class HQ:
 {f'<div class="card list">{tryouts}</div>' if tryouts else '<div class="card empty"><div class="iconbox">' + ic("users") + '</div><div><div class="nm">Nobody waiting</div><div class="t2 sm" style="margin-top:2px">New members show up here when they verify.</div></div></div>'}</section>
 <section><div class="sh"><h3>Night watch</h3></div><div class="card empty"><div class="iconbox">{ic("moon")}</div><div style="flex:1">
   <div class="row"><div class="nm">{nw_text[0]}</div><span class="chip r" style="--c:{nw_text[1]}"><i></i>{nw_text[0]}</span></div>
-  <div class="t2 sm" style="margin-top:2px">{nw_text[2]} Alerts go to Shane's DMs with Ban, Kick, Time out and Let off.</div></div></div></section>
+  <div class="t2 sm" style="margin-top:2px">{nw_text[2]} Alerts go to Shane's DMs and show here{", with Ban, Kick, Time out and Let off" if me.id == SHANE else ""}.</div></div></div>
+{self.inbox(me)}</section>
 <section><div class="sh"><h3>Quiet members · {len(quiet)}</h3></div>
 <div class="t2 sm" style="padding:0 4px">{f"{len(never)} not seen since tracking began on {since:%-d %b}. " if never and since else ""}Nudge sends them a friendly DM (once a week each).</div>
 <div class="card list">{qrows or '<div class="row t2">Everyone has been around lately</div>'}</div></section>"""
         return self.page(request, "/staff", "Staff", body, sub="Only staff see this tab", upd=True)
+
+    # --- night watch inbox (Staff) ---------------------------------------------------------------------------------
+    def inbox(self, me) -> str:
+        items = list(reversed(self.bot.nightwatch.st.get("inbox", [])))[:15]
+        if not items:
+            return '<div class="t3 sm" style="padding:0 4px">Nothing flagged yet. Alerts from the watch and /report land here.</div>'
+        g = self.guild()
+        rows = ""
+        for it in items:
+            who = g.get_member(it["uid"]) if it.get("uid") else None
+            when = dt.datetime.fromtimestamp(it["t"], levels.UK)
+            ago = "Today" if when.date() == dt.datetime.now(levels.UK).date() else f"{when:%a %-d %b}"
+            btns = ""
+            if it.get("done"):
+                btns = f'<span class="chip" style="--c:#34d399">{esc(it["done"].replace("**", ""))}</span>'
+            elif it.get("uid") and me.id == SHANE:
+                name = clean_name(who) if who else "them"
+                btns = "".join(act("/api/watch", {"uid": str(it["uid"]), "do": k}, lab, cls="ibtn", confirm=f"{lab}: {name}?")
+                               for k, lab in (("ban", "Ban"), ("kick", "Kick"), ("mute", "Time out 1 day"), ("off", "Let off")))
+            rows += (f'<div class="row">{self.av(who, 32) if who else "<div class=iconbox style=width:32px;height:32px>" + ic("moon", 16) + "</div>"}'
+                     f'<div style="flex:1;min-width:0"><div class="t3 sm">{ago} · {when:%-I:%M%p}</div>'
+                     f'<div class="txt">{esc(discord_plain(it["text"], g))}</div>{f"<div class=acts>{btns}</div>" if btns else ""}</div></div>')
+        return f'<div class="card list inbox">{rows}</div>'
+
+    # --- clips from #media --------------------------------------------------------------------------------------------
+    async def clips(self) -> list[dict]:
+        """The newest photos, videos and clip links in #media (cached 3 min; Discord's file links are signed for a day)."""
+        now = time.time()
+        if now - self.clip_cache[0] < 180:
+            return self.clip_cache[1]
+        g = self.guild()
+        ch = next((c for c in g.text_channels if c.name.split("・")[-1] == "media"), None) if g else None
+        out = []
+        if ch:
+            import media
+            try:
+                async for msg in ch.history(limit=120):
+                    if msg.author.bot or msg.webhook_id or len(out) >= 24:
+                        continue
+                    fires = sum(r.count for r in msg.reactions)
+                    cap = discord_plain(re.sub(r"https?://\S+", "", msg.content or ""), g).strip()
+                    base = {"by": msg.author, "t": msg.created_at, "cap": cap[:140], "fires": fires, "jump": msg.jump_url}
+                    a = next((a for a in msg.attachments if (a.content_type or "").startswith(("image/", "video/"))), None)
+                    if a and a.content_type.startswith("video/"):
+                        out.append({**base, "kind": "video", "src": a.url, "thumb": a.proxy_url + ("&" if "?" in a.proxy_url else "?") + "format=webp&width=480&height=600"})
+                    elif a:
+                        w, h = a.width or 480, a.height or 600
+                        out.append({**base, "kind": "image", "src": a.url,
+                                    "thumb": a.proxy_url + ("&" if "?" in a.proxy_url else "?") + f"format=webp&width=480&height={max(1, round(h * 480 / w))}"})
+                    else:
+                        url = next((u for u in re.findall(r"https?://\S+", msg.content or "") if any(d in u for d in media.CLIPS)), None)
+                        if url:
+                            e = next((e for e in msg.embeds if e.thumbnail and e.thumbnail.proxy_url), None)
+                            site = next(d for d in media.CLIPS if d in url).split(".")[0].replace("youtu", "youtube").replace("youtubebe", "youtube").title()
+                            out.append({**base, "kind": "link", "src": url, "thumb": e.thumbnail.proxy_url if e else None,
+                                        "site": {"Youtube": "YouTube", "Tiktok": "TikTok"}.get(site, site)})
+            except discord.HTTPException as e:
+                log.warning("hq: couldn't read #media: %s", e)
+        self.clip_cache = (now, out)
+        return out
+
+    def clip_tiles(self, items) -> str:
+        tiles = ""
+        for c in items:
+            ago = ago_text(c["t"])
+            if c["kind"] == "link":
+                inner = (f'<img src="{esc(c["thumb"])}" alt="" loading="lazy">' if c["thumb"] else f'<span class="site">{esc(c["site"])} clip</span>')
+                media_html = f'<a class="media" href="{esc(c["src"])}" target="_blank" rel="noopener">{inner}<span class="badge">{ic("play", 12)}{esc(c["site"])}</span></a>'
+            elif c["kind"] == "video":
+                media_html = (f'<a class="media" href="{esc(c["jump"])}" data-video="{esc(c["src"])}"><img src="{esc(c["thumb"])}" alt="" loading="lazy">'
+                              f'<span class="badge">{ic("play", 12)}Video</span></a>')
+            else:
+                media_html = f'<a class="media zoom" href="{esc(c["src"])}"><img src="{esc(c["thumb"])}" alt="{esc(c["cap"])}" loading="lazy"></a>'
+            tiles += (f'<div class="tile">{media_html}<div class="by">{self.av(c["by"], 20)}<span class="nm">{esc(clean_name(c["by"]))}</span>'
+                      f'<span class="r t3" style="white-space:nowrap">{f"🔥 {c['fires']} · " if c["fires"] else ""}{ago}</span></div>'
+                      f'{f"<div class=cap>{esc(c['cap'])}</div>" if c["cap"] else ""}</div>')
+        return f'<div class="clips">{tiles}</div>'
+
+    def clip_section(self, items, n: int) -> str:
+        if not items:
+            return ""
+        return (f'<section><div class="sh"><h3>Latest clips</h3><a href="/clips">All clips{ic("chev", 16)}</a></div>'
+                f'{self.clip_tiles(items[:n])}</section>')
+
+    async def clips_page(self, request):
+        items = await self.clips()
+        g = self.guild()
+        ch = next((c for c in g.text_channels if c.name.split("・")[-1] == "media"), None)
+        post = f'<a class="btn sec" href="https://discord.com/channels/{g.id}/{ch.id}">{ic("film", 18)}Post yours in #media</a>' if ch else ""
+        body = (self.clip_tiles(items) if items else
+                f'<div class="card empty"><div class="iconbox">{ic("film")}</div><div><div class="nm">No clips yet</div>'
+                '<div class="t2 sm" style="margin-top:2px">Photos, videos and clip links posted in #media show up here.</div></div></div>') + post
+        return self.page(request, "/clips", "Clips", body, sub="The latest from #media · posting earns XP")
+
+    # --- plate maker --------------------------------------------------------------------------------------------------
+    def plate_rec(self, m) -> dict:
+        return dict(self.bot.plates.rec(m.id) or {"text": "", "style": "classic", "font": "classic", "slogan": None, "condition": "clean"})
+
+    def plate_opts(self, m, r: dict) -> str:
+        o = self.bot.plates.web_options(m, r)
+        def chips(name, items, cur):
+            return '<div class="chips">' + "".join(
+                f'<label title="{esc(d or "")}"><input type="radio" name="{name}" value="{esc(k)}"{" checked" if k == cur else ""}><span>{esc(lab)}</span></label>'
+                for k, lab, d in items) + "</div>"
+        def field(title, inner, note=""):
+            return f'<div class="field"><div class="lbl">{title}</div>{inner}{f"<div class=note>{note}</div>" if note else ""}</div>'
+        style = "".join(f'<div class="grp">{emo} {esc(name)}</div>' + chips("style", items, r["style"]) for _, emo, name, items in o["styles"])
+        letters = "".join((f'<div class="grp">{esc(n)}</div>' if len(o["letters"]) > 1 else "") + chips("letter", items, o["letter"]) for _, n, items in o["letters"])
+        out = field("Design", style) + field("Font", chips("font", o["fonts"], r.get("font", "classic"))) + field("Letters", letters)
+        if o["slogans"]:
+            out += field("Slogan", chips("slogan", [(x, x, "") for x in o["slogans"]], r.get("slogan") or o["slogans"][0]), "Small print at the bottom")
+        if o["frames"]:
+            out += field("Frame", chips("frame", o["frames"], r.get("frame") or "none"))
+        if o["stickers"]:
+            out += field("Sticker", chips("sticker", [(k, lab, "") for k, lab in o["stickers"]], r.get("sticker") or "none"))
+        out += field("Wear", chips("condition", o["conditions"], r.get("condition", "clean")))
+        if o["lights"]:
+            out += field("Lights", chips("lights", [("on", "Lights on", ""), ("off", "Lights off", "")], r.get("lights") or "off"))
+        return f'<section style="gap:18px">{out}</section>'
+
+    async def plate_page(self, request):
+        m, pl = request["m"], self.bot.plates
+        mode = pl.access()
+        if m.id != SHANE and (mode == "off" or (mode == "staff" and not pl.is_staff(m))):
+            return self.page(request, "/me", "Your plate", '<div class="card empty"><div class="iconbox">' + ic("pen") + '</div><div><div class="nm">Plates aren\'t open yet</div>'
+                             '<div class="t2 sm" style="margin-top:2px">Keep an eye on announcements.</div></div></div>', back=("/me", "Me"))
+        imp = pl.impounded(m.id)
+        if imp:
+            until = dt.datetime.fromtimestamp(imp["until"], levels.UK)
+            return self.page(request, "/me", "Your plate", f'<div class="card empty"><div class="iconbox">🚨</div><div><div class="nm">Your plate is impounded</div>'
+                             f'<div class="t2 sm" style="margin-top:2px">You can change it after {until:%a %-d %b, %-I:%M%p}.</div></div></div>', back=("/me", "Me"))
+        r = self.plate_rec(m)
+        have = bool(pl.rec(m.id))
+        img = f"/plate/{m.id}.png?w=920" if have and pl.cached(m.id) else "data:,"
+        locked = have and time.time() - r.get("changed", 0) < 7 * 86400
+        note = (f"You can change the text once a week (next: {dt.datetime.fromtimestamp(r['changed'] + 7 * 86400, levels.UK):%a %-d %b}). Everything else, any time."
+                if locked else "One of a kind: nobody else can have the same text. You can change it once a week.")
+        body = f"""<form id="pm" class="pm-top" autocomplete="off">
+<div class="card pm-prev"><img id="pm-img" src="{img}" alt="Your plate"><div class="spin"></div></div>
+<div class="field"><div class="lbl">Plate text</div><input type="text" id="pm-text" name="text" value="{esc(r["text"])}" maxlength="12" placeholder="YOUR NAME" required>
+<div class="note">{note}</div><div class="err" id="pm-err"></div></div>
+<div id="pm-opts">{self.plate_opts(m, r)}</div>
+<button class="btn pm-save" type="submit">Save plate</button></form>"""
+        return self.page(request, "/me", "Your plate" if have else "Make your plate", body, back=("/me", "Me"))
+
+    # --- member actions (plate maker, notifications) ----------------------------------------------------------------
+    async def mapi(self, request):
+        me = request["m"]
+        if request.headers.get("X-HQ") != "1":
+            return web.json_response({"error": "Bad request"}, status=403)
+        try:
+            data = await request.json()
+        except ValueError:
+            data = {}
+        action, pl = request.match_info["action"], self.bot.plates
+        if action == "push-sub":
+            ok = self.push.add(me.id, data.get("sub") or {}, list(data.get("topics") or []))
+            return web.json_response({"ok": ok}, status=200 if ok else 400)
+        if action == "push-topics":
+            return web.json_response({"topics": self.push.topics_for(str(data.get("endpoint", "")), me.id)})
+        if action in ("plate-preview", "plate-save"):
+            mode = pl.access()
+            if (me.id != SHANE and (mode == "off" or (mode == "staff" and not pl.is_staff(me)))) or pl.impounded(me.id):
+                return web.json_response({"error": "You can't change your plate right now."}, status=403)
+            old = pl.rec(me.id)
+            base = self.plate_rec(me)
+            raw = str(data.get("text", ""))[:40]
+            t, why = pl.check_text(me, old, raw, when=lambda ts: dt.datetime.fromtimestamp(ts, levels.UK).strftime("%a %-d %b"))
+            if action == "plate-preview":
+                if not t:
+                    why = why or "Type your plate text"
+                # a text that can't be used is shown as the error, and the preview keeps the saved text
+                r = pl.web_apply(me, {**base, "text": (base["text"] or "DPGS") if why else t}, data)
+                try:
+                    png = await pl.draw(me, r)
+                except Exception:
+                    log.exception("hq: plate preview failed")
+                    return web.json_response({"error": "Couldn't draw that just now. Try again in a minute."}, status=502)
+                img = await asyncio.to_thread(shrink, png, 920, "webp")
+                return web.json_response({"img": "data:image/webp;base64," + base64.b64encode(img).decode(), "opts": self.plate_opts(me, r),
+                                          "error": why or ""})
+            if why or not t:
+                return web.json_response({"error": why or "Type your plate text"}, status=400)
+            if me.id in pl.busy:
+                return web.json_response({"error": "Still drawing your last change, give it a second."}, status=429)
+            r = pl.set_text(me, old, t)
+            r.update(pl.web_apply(me, r, data))
+            pl.st["plates"][str(me.id)] = r
+            pl.save()
+            pl.busy.add(me.id)
+            try:
+                await pl.render(me, r)
+            finally:
+                pl.busy.discard(me.id)
+            pl.schedule_wall(self.guild())
+            self.cards.pop(me.id, None)
+            self.imgs = {k: v for k, v in self.imgs.items() if k[1] != me.id}
+            log.info("hq: %s saved plate %s", me, t)
+            return web.json_response({"text": "Plate saved 🏍️"})
+        return web.json_response({"error": "Unknown action"}, status=404)
+
+    async def notify(self, topic: str, title: str, body: str, url: str = "/", per_user=None):
+        """Web push to everyone who turned this on (only Shane can sign in while the site is private)."""
+        try:
+            await self.push.send(topic, title, body, url, only={SHANE} if private() else None, per_user=per_user)
+        except Exception:
+            log.exception("hq: push %s failed", topic)
 
     # --- app (installable web app) -------------------------------------------------------------------------------------
     async def manifest(self, request):
@@ -950,6 +1336,11 @@ class HQ:
                 await self.bot.crew.crew_check(g)
                 text = f"In-game crew now {n}/50"
                 await self.logline(g, f"🏍️ {me.mention} set the in-game crew to **{n}/50** (website)")
+            elif action == "watch":
+                if me.id != SHANE or data.get("do") not in ("ban", "kick", "mute", "off") or not str(data.get("uid", "")).isdigit():
+                    return web.json_response({"text": "Only Shane can use these."}, status=403)
+                text = (await self.bot.nightwatch.act(data["do"], int(data["uid"]))).replace("**", "")
+                await self.logline(g, f"🌙 {me.mention} night watch call on <@{data['uid']}>: {text} (website)")
             elif not target or target.bot:
                 return web.json_response({"text": "They're not in the server any more."}, status=404)
             elif action == "rank":

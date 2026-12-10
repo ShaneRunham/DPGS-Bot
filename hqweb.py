@@ -41,6 +41,10 @@ import stafflog
 log = logging.getLogger("inspect-bot.hqweb")
 HERE = Path(__file__).resolve().parent
 ASSETS = HERE / "hq"
+BIKES = [tuple(b) for b in json.loads((Path(__file__).resolve().parent / "bike-list" / "bls_bikes.json").read_text())["bikes"]]
+BIKE_NAMES = {n for n, _ in BIKES}
+BIKES_FILE = Path(__file__).resolve().parent / "hq_bikes.json"   # member id -> bike names (My bikes)
+BIKES_MAX = 150   # BLS garages: 40 as standard, 150 with the garage extension pass (Shane 2026-12-10); we can't see the pass, so the higher one
 SECRET_FILE = HERE / "hq_secret"
 SESSION_DAYS, LINK_MIN, NUDGE_DAYS = 30, 10, 7
 esc = html.escape
@@ -257,6 +261,9 @@ section { display:flex; flex-direction:column; gap:10px; }
 .sw input::after { content:""; position:absolute; top:3px; left:3px; width:20px; height:20px; border-radius:50%; background:#fff; transition:transform .15s; }
 .sw input:checked { background:var(--acc); } .sw input:checked::after { transform:translateX(18px); }
 .inbox .row { align-items:flex-start; }
+.bikes { display:flex; flex-wrap:wrap; gap:8px; }
+.bike { display:inline-flex; align-items:center; min-height:32px; padding:0 12px; border-radius:99px; background:var(--s2); border:1px solid var(--line); font-size:13.5px; font-weight:600; }
+.bikepick input:checked + span::before { content:"✓"; color:var(--acc); margin-right:6px; }
 .accs { overflow:hidden; }
 details.acc + details.acc { border-top:1px solid var(--line); }
 details.acc summary { list-style:none; display:flex; align-items:center; gap:10px; padding:15px 16px; cursor:pointer; min-height:52px; }
@@ -492,6 +499,19 @@ async function pmPreview() {
     pmDirty();
   } catch (e) {} finally { if (seq === pmSeq) box.classList.remove('busy'); }
 }
+let bikeTimer = null;
+addEventListener('change', e => {
+  if (!e.target.closest('.bikepick')) return;
+  const picked = [...document.querySelectorAll('.bikepick input:checked')].map(i => i.value);
+  const c = document.getElementById('bikecount'), max = +c.dataset.max;
+  if (picked.length > max) { e.target.checked = false; c.textContent = `That's the most you can pick (${max}). Remove one first.`; return; }
+  c.textContent = `${picked.length} of ${max} picked · saving…`;
+  clearTimeout(bikeTimer);
+  bikeTimer = setTimeout(async () => {
+    const r = await fetch('/api/m/bikes', {method:'POST', headers:{'Content-Type':'application/json','X-HQ':'1'}, body:JSON.stringify({bikes: picked})});
+    c.textContent = r.ok ? `${picked.length} of ${max} picked · saved` : "Couldn't save, try again";
+  }, 400);
+});
 let pmStart = null;
 function pmDirty() {
   const f = document.getElementById('pm'); if (!f) return;
@@ -706,7 +726,7 @@ class HQ:
             return
         app = web.Application(middlewares=[self.guard])
         app.add_routes([web.get("/", self.home), web.get("/me", self.me), web.get("/ranks", self.ranks),
-                        web.get("/crew", self.crew), web.get("/u/{uid}", self.profile), web.get("/staff", self.staff), web.get("/clips", self.clips_page), web.get("/staff/log", self.modlog_page), web.get("/plate", self.plate_page),
+                        web.get("/crew", self.crew), web.get("/u/{uid}", self.profile), web.get("/staff", self.staff), web.get("/clips", self.clips_page), web.get("/staff/log", self.modlog_page), web.get("/plate", self.plate_page), web.get("/bikes", self.bikes_page),
                         web.get("/login", self.login), web.post("/login", self.login_code), web.get("/logout", self.logout),
                         web.get("/manifest.webmanifest", self.manifest), web.get("/sw.js", self.sw), web.get("/offline", self.offline),
                         web.get("/card/{uid}.png", self.card_png), web.get("/plate/{uid}.png", self.plate_png),
@@ -982,6 +1002,7 @@ class HQ:
   <div class="row"><div class="iconbox">{nxt[1].split(" ")[0] if nxt else "🐐"}</div><div><div class="nm">{esc(levels.bare(nxt[1])) if nxt else "Every badge earned"}</div>
   <div class="t2 sm">{f"Next badge at level {nxt[0]}" if nxt else "Top of the ladder"}</div></div></div></div></section>
 {self.stats_tiles(m)}
+{self.bikes_section(m, mine=True)}
 <section><div class="sh"><h3>Notifications</h3></div><div class="card pad" id="push" data-key="{self.push.public}">
   <div class="row"><div class="iconbox">{ic("bell")}</div><div style="flex:1;min-width:0"><div class="nm">On this device</div><div class="t2 sm" id="push-state">Checking…</div></div>
     <button class="btn sm hide" id="push-on" data-act="push">Turn on</button></div>
@@ -1044,6 +1065,7 @@ class HQ:
         body = (f'<a class="card hero zoom" style="overflow:hidden;padding:0" href="/card/{m.id}.png?w=1400"><img class="cardimg" src="/card/{m.id}.png" alt="Rider card"></a>'
                 f'<a class="btn sec hero" href="https://discord.com/users/{m.id}">{ic("send", 18)}Open in Discord</a>'
                 + self.stats_tiles(m)
+                + self.bikes_section(m)
                 + (f'<section><div class="sh"><h3>Plate</h3></div><a class="card pad hero zoom" href="/plate/{m.id}.png?w=1400"><img class="plateimg" src="/plate/{m.id}.png" alt="Plate"></a></section>'
                    if self.bot.plates.cached(m.id) else ""))
         if crew.is_staff(me):
@@ -1129,6 +1151,44 @@ class HQ:
                      f'<div style="flex:1;min-width:0"><div class="t3 sm">{ago} · {when:%-I:%M%p}</div>'
                      f'<div class="txt">{esc(discord_plain(it["text"], g))}</div>{f"<div class=acts>{btns}</div>" if btns else ""}</div></div>')
         return f'<div class="card list inbox">{rows}</div>'
+
+    # --- My bikes (2026-12-10, Shane: from the BLS list, 134 names) ---------------------------------------------
+    def bikes_of(self, uid: int) -> list[str]:
+        try:
+            st = json.loads(BIKES_FILE.read_text())
+        except (OSError, ValueError):
+            st = {}
+        return [b for b in st.get(str(uid), []) if b in BIKE_NAMES]
+
+    def bikes_section(self, m, mine: bool = False) -> str:
+        have = self.bikes_of(m.id)
+        if not have and not mine:
+            return ""
+        chips = "".join(f'<span class="bike">{esc(b)}</span>' for b in have)
+        edit = f'<a href="/bikes">{"Edit" if have else "Add"}{ic("chev", 16)}</a>' if mine else ""
+        inner = (f'<div class="card pad"><div class="bikes">{chips}</div></div>' if have else
+                 f'<a class="card empty" href="/bikes" style="align-items:center"><div class="iconbox">🏍️</div><div style="flex:1"><div class="nm">Add the bikes you ride</div>'
+                 f'<div class="t2 sm" style="margin-top:2px">They show on your profile for the crew to see.</div></div>{ic("chev")}</a>')
+        return f'<section><div class="sh"><h3>{"My bikes" if mine else "Bikes"}{f" · {len(have)}" if have else ""}</h3>{edit}</div>{inner}</section>'
+
+    async def bikes_page(self, request):
+        m = request["m"]
+        have = set(self.bikes_of(m.id))
+        makes: dict[str, list[str]] = {}
+        for n, mk in BIKES:
+            makes.setdefault(mk or "Other", []).append(n)
+        order = sorted(makes, key=lambda k: (k == "Other", -len(makes[k]), k))
+        groups = "".join(
+            f'<section><div class="sh"><h3>{esc(mk)} · {len(makes[mk])}</h3></div><div class="card pad"><div class="chips bikepick">'
+            + "".join(f'<label data-name="{esc(sort_key(n))}"><input type="checkbox" name="bike" value="{esc(n)}"{" checked" if n in have else ""}><span>{esc(n)}</span></label>'
+                      for n in sorted(makes[mk], key=sort_key))
+            + "</div></div></section>" for mk in order)
+        body = (f'<label class="search">{ic("search", 18)}<input id="q" type="search" placeholder="Search {len(BIKES)} bikes" autocomplete="off" enterkeyhint="search" aria-label="Search bikes"></label>'
+                f'<div class="note" id="bikecount" data-max="{BIKES_MAX}">{len(have)} of {BIKES_MAX} picked · tap a bike to add or remove it, it saves straight away</div>'
+                + groups +
+                '<div id="q-none" class="card empty hide"><div class="iconbox">' + ic("search") + '</div><div><div class="nm">No bike called “<b></b>”</div>'
+                '<div class="t2 sm" style="margin-top:2px">This list comes from the BLS trade site. Missing one? Tell staff.</div></div></div>')
+        return self.page(request, "/me", "My bikes", body, back=("/me", "Me"))
 
     # --- mod log (Staff) ----------------------------------------------------------------------------------------------
     async def modlog_page(self, request):
@@ -1322,10 +1382,26 @@ class HQ:
             data = await request.json()
         except ValueError:
             data = {}
-        action, pl = request.match_info["action"], self.bot.plates
+        action, pl = request.match_info["action"], getattr(self.bot, "plates", None)
         if action == "push-sub":
             ok = self.push.add(me.id, data.get("sub") or {}, list(data.get("topics") or []))
             return web.json_response({"ok": ok}, status=200 if ok else 400)
+        if action == "bikes":
+            picked = [b for b in dict.fromkeys(data.get("bikes") or []) if isinstance(b, str) and b in BIKE_NAMES]
+            if len(picked) > BIKES_MAX:
+                return web.json_response({"error": f"Up to {BIKES_MAX} bikes"}, status=400)
+            try:
+                st = json.loads(BIKES_FILE.read_text())
+            except (OSError, ValueError):
+                st = {}
+            if picked:
+                st[str(me.id)] = picked
+            else:
+                st.pop(str(me.id), None)
+            tmp = BIKES_FILE.with_suffix(".tmp")
+            tmp.write_text(json.dumps(st, ensure_ascii=False))
+            tmp.replace(BIKES_FILE)
+            return web.json_response({"count": len(picked)})
         if action == "push-test":
             ep = str(data.get("endpoint", ""))
             if self.push.topics_for(ep, me.id) is None:

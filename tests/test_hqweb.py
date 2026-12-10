@@ -208,6 +208,24 @@ class NewFeatures(unittest.TestCase):
         self.assertEqual(hqweb.discord_plain("After: <@\u200b7>", g), "After: @Jay")
 
 
+class Bikes(unittest.TestCase):
+    def test_only_real_bikes_and_a_cap(self):
+        h = hq([member()])
+        async def post(bikes):
+            req = make_mocked_request("POST", "/api/m/bikes", headers={"X-HQ": "1"}, match_info={"action": "bikes"})
+            req["m"] = member()
+            req.json = mock.AsyncMock(return_value={"bikes": bikes})
+            return await h.mapi(req)
+        with mock.patch.object(hqweb, "BIKES_FILE", Path(tempfile.mkdtemp()) / "b.json"):
+            real = hqweb.BIKES[0][0]
+            r = asyncio.run(post([real, "My Made Up Bike", real]))
+            self.assertEqual(r.status, 200)
+            self.assertEqual(h.bikes_of(5), [real])                       # fake name dropped, duplicate once
+            with mock.patch.object(hqweb, "BIKES_MAX", 2):
+                self.assertEqual(asyncio.run(post([n for n, _ in hqweb.BIKES[:3]])).status, 400)
+            self.assertEqual(len(hqweb.BIKES), 134)
+
+
 class PlateMaker(unittest.TestCase):
     def test_options_not_offered_are_ignored(self):
         import plates

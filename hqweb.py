@@ -426,6 +426,12 @@ def act(api: str, body: dict, label: str, cls: str = "ibtn", confirm: str | None
     return f'<button class="{cls}"{data}{attrs}>{label}</button>'
 
 
+def sort_key(name: str) -> str:
+    """A-Z order that reads fancy fonts as plain letters (𝕶𝖎𝖓𝖌𝖕𝖎𝖓 -> kingpin, Ķ4PŻ -> k4pz)."""
+    import unicodedata
+    return "".join(ch for ch in unicodedata.normalize("NFKD", name) if ch.isalnum()).casefold() or name.casefold()
+
+
 def clean_name(m) -> str:
     n = levels.bare(levels.plain(m.display_name))
     return n if any(ch.isalnum() for ch in n) else f"{m.display_name} ({m.name})"
@@ -666,7 +672,7 @@ class HQ:
                 vc_html += "".join(f'<a class="row" href="/u/{m.id}">{self.av(m, 36)}<div><div class="nm">{esc(clean_name(m))}</div>'
                                    f'<div class="meta">{self.chip(m)}<span>Level {levels.level_of(self.lv().xp(m.id))[0]}</span></div></div></a>' for m in people)
             if quiet:
-                vc_html += f'<div class="vch" style="padding-bottom:14px">{ic("mic", 16)}<span class="t3">{esc(" · ".join(quiet))}: empty</span></div>'
+                vc_html += f'<div class="vch" style="padding-bottom:14px">{ic("mic", 16)}<span class="t3">{esc(quiet[0] + " is empty" if len(quiet) == 1 else ", ".join(quiet[:-1]) + " and " + quiet[-1] + " are empty")}</span></div>'
             voice = f'<div class="card list">{vc_html}</div>'
         else:
             join = (f'<a class="btn sm sec r" href="https://discord.com/channels/{g.id}/{main_vc.id}">{ic("mic", 16)}Join Main VC</a>' if main_vc else "")
@@ -750,7 +756,7 @@ class HQ:
         if everyone:
             rows = "".join(f'<a class="row" href="/u/{m.id}">{self.av(m, 36)}<div><div class="nm">{esc(clean_name(m))}</div>'
                            f'<div class="meta">{self.chip(m)}<span>Level {levels.level_of(xp(m.id))[0]}</span></div></div><div class="r">{self.plate(m)}</div></a>'
-                           for m in sorted(people, key=lambda m: clean_name(m).lower()))
+                           for m in sorted(people, key=lambda m: sort_key(clean_name(m))))
             groups = f'<div class="card list">{rows}</div>'
         else:
             groups = ""

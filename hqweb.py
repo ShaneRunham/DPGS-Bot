@@ -1350,11 +1350,10 @@ class HQ:
                 # a text that can't be used is shown as the error, and the preview keeps the saved text
                 r = pl.web_apply(me, {**base, "text": (base["text"] or "DPGS") if why else t}, data)
                 try:
-                    png = await pl.draw(me, r)
+                    img = await pl.draw(me, r, preview=True)   # small WebP straight from the renderer
                 except Exception:
                     log.exception("hq: plate preview failed")
                     return web.json_response({"error": "Couldn't draw that just now. Try again in a minute."}, status=502)
-                img = await asyncio.to_thread(shrink, png, 920, "webp")
                 return web.json_response({"img": "data:image/webp;base64," + base64.b64encode(img).decode(), "opts": self.plate_opts(me, r),
                                           "error": why or ""})
             if why or not t:

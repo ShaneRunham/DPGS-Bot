@@ -15,6 +15,9 @@ import real  # noqa: E402
 import real3, real4, real5, real6, real7, real8, real9, real10, sunset2  # noqa: E402,E401
 import real11, real12, real14  # noqa: E402,E401  (UK, bike, trade, Christmas jumper: 2026-12-05)
 import real15  # noqa: E402  (add-ons: finishes, frames, stickers, Camo, Diamond Plate: 2026-12-07)
+import fastrank  # noqa: E402
+
+fastrank.install()   # same pixels, ~1/3 faster (2026-12-10, every design compared)
 
 # style key -> drawing function. Staff role plates are "role:<key>".
 STYLES = {
@@ -66,7 +69,8 @@ def draw(spec: dict):
     return STYLES[style](text)
 
 
-def render(spec: dict, width: int = 1200) -> bytes:
+def render(spec: dict, width: int = 1200, preview: bool = False) -> bytes:
+    """preview: a 920-wide WebP for the app's plate maker (no slow PNG squeeze; it's thrown away after showing)."""
     style = spec["style"]
     framed = spec.get("frame") in real15.FRAME_KINDS and style != "impound"
     keep = style in real15.KEEP_SLOGAN or style.startswith("role:")
@@ -98,11 +102,16 @@ def render(spec: dict, width: int = 1200) -> bytes:
         im = draw(spec)
         if spec.get("sticker") or framed:
             im = real15.apply(im, spec, None, [])
+    if preview:
+        width = 920
     im = im.resize((width, int(im.height * width / im.width)), real.Image.LANCZOS)
     buf = io.BytesIO()
-    im.save(buf, "PNG", optimize=True)
+    if preview:
+        im.save(buf, "WEBP", quality=85)
+    else:
+        im.save(buf, "PNG", optimize=True)
     return buf.getvalue()
 
 
 if __name__ == "__main__":
-    sys.stdout.buffer.write(render(json.load(sys.stdin)))
+    sys.stdout.buffer.write(render(json.load(sys.stdin), preview="--preview" in sys.argv))

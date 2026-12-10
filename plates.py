@@ -367,14 +367,14 @@ class Plates:
         return k if k != "default" and k in {c for c, _ in inks_for(style)} else None
 
     # --- rendering ---------------------------------------------------------------------------------
-    async def draw(self, member, r: dict) -> bytes:
-        """The plate as PNG bytes, nothing saved (the app's live preview)."""
+    async def draw(self, member, r: dict, preview: bool = False) -> bytes:
+        """The plate as PNG bytes, nothing saved. preview: a small WebP for the app's live preview."""
         async with self.gate:
-            proc = await asyncio.create_subprocess_exec(sys.executable, "-m", "platekit.render", cwd=str(HERE),
+            proc = await asyncio.create_subprocess_exec(sys.executable, "-m", "platekit.render", *(["--preview"] if preview else []), cwd=str(HERE),
                                                         stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE,
                                                         stderr=asyncio.subprocess.PIPE)
             png, err = await asyncio.wait_for(proc.communicate(json.dumps(self.spec(member, r)).encode()), 60)
-        if proc.returncode or not png.startswith(b"\x89PNG"):
+        if proc.returncode or not (png.startswith(b"\x89PNG") or (preview and png[8:12] == b"WEBP")):
             raise RuntimeError(f"plate render failed: {err.decode(errors='replace')[-400:]}")
         return png
 

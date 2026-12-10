@@ -24,7 +24,7 @@ def staff_guide():
              f"Trade report in {LOG} → **Uphold** or **Dismiss**\n"
              "Bad listing → long-press it › **Remove listing**\n"
              "Offensive plate → long-press them › **Plate tools**", False),
-            ("🎧 Music", "Use the pinned **Open music player** card", False),
+            ("🎧 Music", "In the VC's chat: `/play` · `/skip` · `/disconnect` to make it leave", False),
             ("🆘 Not sure?", "Ask BlackiChan", False),
         ], footer="DPGS · Everything you do is logged in #staff-log")
 

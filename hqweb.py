@@ -60,8 +60,16 @@ def private() -> bool:
     return access() != "on"
 
 
+# Never let in, whatever the launch stage (Shane 2026-12-10: the other two Co-Owners, "don't need the app"). They get the
+# same "isn't open yet" as anyone else who can't get in, so nothing gives it away.
+NEVER = {000000000000000000,   # tee1one (T K)
+         000000000000000000}   # maverick0151_ (HARLZ)
+
+
 def allowed(m) -> bool:
     """May this member use the site right now (they're already known to be in DPGS and verified or staff)?"""
+    if m.id in NEVER:
+        return False
     a = access()
     return a == "on" or m.id == SHANE or (a == "staff" and crew.is_staff(m))
 

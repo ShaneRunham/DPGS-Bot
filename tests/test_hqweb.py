@@ -70,6 +70,13 @@ class Tokens(unittest.TestCase):
             self.assertIsNone(h.member(req(7)))
             self.assertTrue(hqweb.private())
 
+    def test_blocked_co_owners_never_get_in(self):
+        for mode in ("staff", "on"):
+            with mock.patch.dict(os.environ, {"HQ_PUBLIC": mode}), mock.patch.object(hqweb.crew, "is_staff", lambda m: True):
+                for uid in hqweb.NEVER:
+                    self.assertFalse(hqweb.allowed(member(uid)), (mode, uid))
+                self.assertTrue(hqweb.allowed(member(hqweb.SHANE)))
+
     @mock.patch.dict(os.environ, {"HQ_PUBLIC": "on"})
     def test_session_needs_verified_member(self):
         ok, outsider = member(5), member(6, roles=())

@@ -689,7 +689,7 @@ class HQ:
         self.cards: dict[int, tuple[float, bytes]] = {}
         self.imgs: dict[tuple, bytes] = {}
         self.warming: set[int] = set()
-        self.fails: list[float] = []             # wrong login codes (time), for the lock-out
+        self.fails: dict[str, list[float]] = {}  # wrong login codes per device (IP) -> times, for the lock-out
         self.health = {"bad": 0, "told": False}   # site self-check   # (kind, uid, mtime/stamp, width, fmt) -> encoded image
         self.nudged: dict[int, float] = {}
         self.codes: dict[str, tuple[int, float]] = {}   # 6-character login code -> (member id, expiry)
@@ -731,13 +731,17 @@ class HQ:
 
     async def login_code(self, request):
         now = time.time()
-        self.fails = [t for t in self.fails if now - t < 600]
-        if len(self.fails) >= 20:   # guessing: 20 wrong codes in 10 minutes locks code login for a while
+        # Guessing: 10 wrong codes in 10 minutes locks code login for that device only, so nobody on the internet can lock
+        # everyone else out (Funnel, 2026-12-11). Codes are 6 of 32 characters (~1 billion), live 10 minutes, use once.
+        ip = (request.headers.get("X-Forwarded-For", "").split(",")[0].strip() or request.remote or "?")
+        self.fails = {k: [t for t in v if now - t < 600] for k, v in self.fails.items()}
+        self.fails = {k: v for k, v in self.fails.items() if v}
+        if len(self.fails.get(ip, [])) >= 10:
             return self.login_page("Too many wrong codes. Wait 10 minutes, or use the button from /hq instead.")
         code = "".join(ch for ch in str((await request.post()).get("code", "")).upper() if ch.isalnum())[:6]
         hit = self.codes.pop(code, None)
         if not hit or hit[1] < now:
-            self.fails.append(now)
+            self.fails.setdefault(ip, []).append(now)
             return self.login_page("That code didn't work. Codes run out after 10 minutes: type /hq for a new one.")
         return self.session(hit[0])
 

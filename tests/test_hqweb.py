@@ -145,10 +145,20 @@ class Bombproof(unittest.TestCase):
             req = make_mocked_request("POST", "/login", headers={"Content-Type": "application/x-www-form-urlencoded"})
             req.post = mock.AsyncMock(return_value={"code": c})
             return await h.login_code(req)
-        for _ in range(20):
+        for _ in range(10):
             asyncio.run(post("AAAAAA"))
         real = h.code_for(5)
         self.assertIn("Too many wrong codes", asyncio.run(post(real)).text)
+
+    def test_guessing_only_locks_the_guesser(self):
+        h = hq([member()])
+        async def post(c, ip):
+            req = make_mocked_request("POST", "/login", headers={"Content-Type": "application/x-www-form-urlencoded", "X-Forwarded-For": ip})
+            req.post = mock.AsyncMock(return_value={"code": c})
+            return await h.login_code(req)
+        for _ in range(30):
+            asyncio.run(post("AAAAAA", "203.0.113.9"))
+        self.assertEqual(asyncio.run(post(h.code_for(5), "198.51.100.7")).status, 302)   # someone else still gets in
 
     def test_security_headers(self):
         csp = hqweb.SECURITY_HEADERS["Content-Security-Policy"]

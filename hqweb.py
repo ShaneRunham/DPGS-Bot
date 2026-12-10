@@ -120,7 +120,7 @@ CSS = """
 * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
 a { color:inherit; text-decoration:none; }
 body { background:var(--bg); color:var(--t1); font:500 15px/1.45 Inter, system-ui, sans-serif; max-width:520px; margin:0 auto;
-  min-height:100vh; padding-bottom:96px; font-feature-settings:"cv11","ss01","tnum"; -webkit-font-smoothing:antialiased; }
+  min-height:100vh; min-height:100dvh; padding-bottom:96px; font-feature-settings:"cv11","ss01","tnum"; -webkit-font-smoothing:antialiased; }
 .i { flex:none; display:block; }
 .top { display:flex; align-items:center; gap:10px; padding:14px 20px 6px; }
 .top .logo { width:26px; height:26px; border-radius:50%; }
@@ -134,7 +134,7 @@ main { padding:8px 16px; display:flex; flex-direction:column; gap:24px; }
 section { display:flex; flex-direction:column; gap:10px; }
 .sh { display:flex; align-items:baseline; justify-content:space-between; padding:0 4px; }
 .sh h3 { font-size:13px; font-weight:650; letter-spacing:.06em; text-transform:uppercase; color:var(--t3); display:flex; align-items:center; gap:8px; }
-.sh a { color:var(--acc); font-size:14px; font-weight:600; display:flex; align-items:center; gap:2px; }
+.sh a { color:var(--acc); font-size:14px; font-weight:600; display:flex; align-items:center; gap:2px; padding:10px 0; margin:-10px 0; }
 .card { background:var(--s1); border:1px solid var(--line); border-radius:16px; }
 .pad { padding:16px; }
 .row { display:flex; align-items:center; gap:12px; }
@@ -208,7 +208,8 @@ nav a.on .pill { background:var(--acc-s); color:var(--acc); }
   font:700 22px Inter, sans-serif; letter-spacing:.35em; text-align:center; text-transform:uppercase; }
 .code::placeholder { color:var(--t3); letter-spacing:.1em; font-size:15px; font-weight:500; }
 .or { display:flex; align-items:center; gap:12px; color:var(--t3); font-size:13px; margin:18px 0 14px; }
-.loginwrap { min-height:100vh; display:flex; flex-direction:column; padding:0 24px 40px;
+body:not(.app) { padding-bottom:0; }
+.loginwrap { min-height:100vh; min-height:100dvh; display:flex; flex-direction:column; padding:0 24px 40px;
   background:radial-gradient(120% 60% at 50% 22%, rgba(255,45,111,.18), transparent 60%); }
 .loginwrap .grow { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:20px; text-align:center; }
 @media (min-width: 700px) {
@@ -239,9 +240,10 @@ nav { view-transition-name: nav; }
 a:focus-visible, button:focus-visible, input:focus-visible { outline:2px solid var(--acc); outline-offset:2px; }
 a.row:focus-visible { outline-offset:-2px; border-radius:12px; }
 @media (max-width: 480px) { .vcempty { flex-wrap:wrap; } .vcempty .btn { width:100%; margin-left:0; } }
-.install .later { background:none; border:0; color:var(--t3); font:600 13px Inter, sans-serif; cursor:pointer; padding:0 6px; }
+.install .later { background:none; border:0; color:var(--t3); font:600 13px Inter, sans-serif; cursor:pointer; padding:0 8px; height:40px; }
 /* Tablet portrait (600-767px): the phone layout, a bit wider */
-@media (min-width: 600px) and (max-width: 767px) { body.app { max-width:680px; } body.app nav { max-width:680px; } }
+nav { max-width:none; padding-left:max(8px, calc(50% - 252px)); padding-right:max(8px, calc(50% - 252px)); }
+@media (min-width: 600px) and (max-width: 767px) { body.app { max-width:680px; } body.app nav { padding-left:calc(50% - 332px); padding-right:calc(50% - 332px); } }
 a.row:active, .btn:active, .ibtn:active, nav a:active, .seg a:active, .opt button:active { opacity:.75; }
 a.row { transition:background .15s; } a.row:active { background:rgba(255,255,255,.04); }
 .lightbox { position:fixed; inset:0; background:rgba(5,5,7,.97); display:flex; flex-direction:column; align-items:center;
@@ -260,7 +262,7 @@ a.row { transition:background .15s; } a.row:active { background:rgba(255,255,255
     padding:10px; border-radius:14px; background:var(--s1); border:1px solid var(--line); }
   body.app nav .side-me img { width:34px; height:34px; border-radius:50%; }
   body.app nav .side-me .nm { font-size:14px; color:var(--t1); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  body.app nav .side-me a { color:var(--t3); font-size:12px; font-weight:600; padding:0; }
+  body.app nav .side-me a { color:var(--t3); font-size:12px; font-weight:600; padding:8px 12px 8px 0; display:inline-block; margin:-8px 0; }
   body.app .hero { width:100%; max-width:560px; align-self:center; }
   body.app { max-width:none; padding:0 0 48px 232px; }
   body.app > :not(nav):not(.toast) { max-width:900px; margin-left:auto; margin-right:auto; }
@@ -349,7 +351,7 @@ async function shareCard(url) {
 }
 """
 
-INSTALL = ('<div class="card install" id="install"><img src="/static/icon-192.png" style="width:44px;height:44px;border-radius:12px">'
+INSTALL = ('<div class="card install" id="install"><img src="/static/icon-192.png" alt="" style="width:44px;height:44px;border-radius:12px">'
            '<div style="flex:1"><div class="nm">Get the DPGS HQ app</div><div class="t2 sm" id="install-hint">Opens straight from your home screen or desktop</div></div>'
            '<button class="later" data-act="later">Not now</button><button class="btn sm" data-act="install">Install</button></div>')
 
@@ -518,7 +520,7 @@ class HQ:
             return self.message_page("Something went wrong", "That's on us, not you. Try again in a minute.", status=500)
 
     def message_page(self, title: str, text: str, status: int = 200, refresh: int = 0) -> web.Response:
-        r = self.html(title, f"""<div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center">
+        r = self.html(title, f"""<div style="min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center">
 <img src="/static/icon-192.png" alt="" style="width:88px;height:88px;border-radius:50%"><div style="font-size:24px;font-weight:750">{esc(title)}</div>
 <div class="t2" style="max-width:330px">{esc(text)}</div><button class="btn" data-act="reload">Try again</button></div>""", bare=True)
         r.set_status(status)
@@ -634,7 +636,7 @@ class HQ:
 
     @staticmethod
     def av(m, s: int = 40) -> str:
-        return f'<img class="av" style="width:{s}px;height:{s}px" src="{m.display_avatar.replace(size=128, format="png").url}">'
+        return f'<img class="av" alt="" style="width:{s}px;height:{s}px" src="{m.display_avatar.replace(size=128, format="png").url}">'
 
     def plate(self, m) -> str:
         return (f'<img class="plate" src="/plate/{m.id}.png?w=160" alt="">' if self.bot.plates.cached(m.id)
@@ -724,7 +726,7 @@ class HQ:
   <div class="t2 sm">{f"Next badge at level {nxt[0]}" if nxt else "Top of the ladder"}</div></div></div></div></section>
 {self.stats_tiles(m)}
 {INSTALL}
-<div class="t3 sm phone-only" style="text-align:center"><a href="/logout">Log out</a></div>"""
+<div class="t3 sm phone-only" style="text-align:center"><a href="/logout" style="display:inline-block;padding:12px 20px">Log out</a></div>"""
         return self.page(request, "/me", "Your profile", body, sub=self.sub_line(m))
 
     async def ranks(self, request):
@@ -793,9 +795,9 @@ class HQ:
   <div><div class="lbl" style="margin-bottom:8px">Crew rank</div><div class="opt">{btns}</div></div>
   <div class="row ctl"><div><div class="lbl">Time in the crew</div><div class="nm">{esc(tenure or ("Under a month" if cur else "Not in the crew"))}</div>
     <div class="t3 sm">{f"Since {dt.datetime.fromtimestamp(since, levels.UK):%-d %b %Y}" if since else "From their Discord join date"}</div></div>
-    <div class="r row" style="gap:6px"><input type="date" id="since">{act("/api/since", {"uid": str(m.id)}, "Set", read={"date": "since"})}</div></div>
+    <div class="r row" style="gap:6px"><input type="date" id="since" value="{dt.datetime.fromtimestamp(since, levels.UK).date() if since else (m.joined_at.astimezone(levels.UK).date() if m.joined_at else "")}" max="{dt.datetime.now(levels.UK).date()}">{act("/api/since", {"uid": str(m.id)}, "Set", read={"date": "since"})}</div></div>
   <div class="row ctl"><div><div class="lbl">Temp Staff</div><div class="nm">{f"Until {dt.datetime.fromtimestamp(temp, levels.UK):%-d %b, %-I:%M%p}" if temp else "Not temp staff"}</div></div>
-    <div class="r row" style="gap:6px"><input type="number" id="days" min="1" max="30" value="3">{act("/api/temp", {"uid": str(m.id)}, ic("key", 14) + "Give", confirm=f"Make {clean_name(m)} Temp Staff?", read={"days": "days"})}</div></div>
+    <div class="r row" style="gap:6px"><input type="number" id="days" min="1" max="30" value="3" aria-label="Days"><span class="t3 sm">days</span>{act("/api/temp", {"uid": str(m.id)}, ic("key", 14) + "Give", confirm=f"Make {clean_name(m)} Temp Staff?", read={"days": "days"})}</div></div>
   <div class="t3 sm">Every change is logged in #staff-log with your name.</div>
 </div></section>"""
         return self.page(request, "/crew", clean_name(m), body, sub=self.sub_line(m), back=("/crew", "Crew"))
@@ -814,8 +816,8 @@ class HQ:
         dated = sorted([m for m in quiet if seen.get(m.id)], key=lambda m: seen[m.id])
         nudge = lambda m: (f'<span class="t3 sm r">Nudged</span>' if now - self.nudged.get(m.id, 0) < NUDGE_DAYS * 86400 else
                            act("/api/nudge", {"uid": str(m.id)}, ic("send", 14) + "Nudge", cls="ibtn r", confirm=f"Send {clean_name(m)} a friendly DM?"))
-        qrows = "".join(f'<div class="row">{self.av(m, 36)}<div><a class="nm" href="/u/{m.id}">{esc(clean_name(m))}</a><div class="meta">{self.chip(m)}'
-                        f'{f"<span>{int((now - seen[m.id].timestamp()) // 86400)} days</span>" if seen.get(m.id) else ""}</div></div>{nudge(m)}</div>'
+        qrows = "".join(f'<div class="row"><a class="row" style="flex:1;min-width:0;align-self:stretch" href="/u/{m.id}">{self.av(m, 36)}<div><div class="nm">{esc(clean_name(m))}</div><div class="meta">{self.chip(m)}'
+                        f'{f"<span>{int((now - seen[m.id].timestamp()) // 86400)} days</span>" if seen.get(m.id) else ""}</div></div></a>{nudge(m)}</div>'
                         for m in dated + never)
         tryouts = "".join(f'<a class="row" href="/u/{m.id}">{self.av(m, 36)}<div class="nm">{esc(clean_name(m))}</div><span class="ibtn r">Crew rank</span></a>' for m in newr)
         import nightwatch
@@ -827,7 +829,7 @@ class HQ:
   <div class="bar" style="margin-top:14px"><i style="width:{min(100, cc * 2)}%;background:#f5a524"></i></div>
   <div class="t3 sm" style="margin-top:8px">{max(0, 50 - cc)} spots left · goes up by itself when someone passes a tryout</div></div>
 <section><div class="sh"><h3>Tryouts to do</h3>{f'<span class="chip" style="--c:#f5a524">{len(newr)} waiting</span>' if newr else ''}</div>
-<div class="card list">{tryouts or '<div class="row t2 sm">Nobody waiting. New members show up here when they verify.</div>'}</div></section>
+{f'<div class="card list">{tryouts}</div>' if tryouts else '<div class="card empty"><div class="iconbox">' + ic("users") + '</div><div><div class="nm">Nobody waiting</div><div class="t2 sm" style="margin-top:2px">New members show up here when they verify.</div></div></div>'}</section>
 <section><div class="sh"><h3>Night watch</h3></div><div class="card empty"><div class="iconbox">{ic("moon")}</div><div style="flex:1">
   <div class="row"><div class="nm">{nw_text[0]}</div><span class="chip r" style="--c:{nw_text[1]}"><i></i>{nw_text[0]}</span></div>
   <div class="t2 sm" style="margin-top:2px">{nw_text[2]} Alerts go to Shane's DMs with Ban, Kick, Time out and Let off.</div></div></div></section>
@@ -844,8 +846,8 @@ class HQ:
         return web.Response(text=SW, content_type="application/javascript", headers={"Cache-Control": "no-cache"})
 
     async def offline(self, request):
-        return self.html("Offline", f"""<div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center">
-<img src="/static/icon-192.png" style="width:88px;height:88px;border-radius:50%"><div style="font-size:24px;font-weight:750">DPGS HQ can't be reached</div>
+        return self.html("Offline", f"""<div style="min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center">
+<img src="/static/icon-192.png" alt="" style="width:88px;height:88px;border-radius:50%"><div style="font-size:24px;font-weight:750">DPGS HQ can't be reached</div>
 <div class="t2" style="max-width:330px">It might be restarting, which takes a few seconds. Check your connection too (and Tailscale while the app is private).</div>
 <button class="btn" data-act="reload">Try again</button></div>""", bare=True)
 

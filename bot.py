@@ -32,6 +32,7 @@ Two things it does besides reporting (2026-11-26):
 - Purge: /purge <1-1000> [member], staff bulk delete with a confirm, pinned and 14+ day old kept, logged (purge.py, 2026-12-03, PURGE=off|shane|on).
 - Backup: every Sunday 04:00 it saves the whole layout to backups/auto-*.json (snapshot.py), keeping 12.
 - Night watch: while no staff are around it stops spam bots, floods and new-account links, times out people 3 members /report, slows chats in a raid, and DMs Shane everything (nightwatch.py, 2026-12-10, NIGHT_WATCH=off|shane|on).
+- New rider checklist: on verify a DM with 3 steps (plate, hi in #main-chat, voice) that tick themselves, XP for each (checklist.py, 2026-12-10, CHECKLIST=off|shane|on).
 - Role audit: 1st of the month 12:00 a DM to Shane: staff roles and changes, permission changes, misfit roles, empty roles (roleaudit.py, 2026-12-10, ROLE_AUDIT=off|on).
 It changes nothing else: no roles or channels; the only messages it removes are in #trades (trades2.py) and #media
 (media.py), plus spam the night watch removes while no staff are around (nightwatch.py)."""
@@ -77,6 +78,7 @@ import stafflog
 import milestones
 import roleaudit
 import nightwatch
+import checklist
 import blscount
 import welcome
 
@@ -138,6 +140,7 @@ class InspectBot(discord.Client):
         self.purge = purge.Purge(self)
         self.tryouts = tryouts.Tryouts(self)
         self.contact = contact.Contact(self)
+        self.checklist = checklist.Checklist(self)   # 🏍️ new rider checklist DM (CHECKLIST=off|shane|on)
         self.nightwatch = nightwatch.NightWatch(self)   # 🌙 moderates while staff are away (NIGHT_WATCH=off|shane|on)
         self.milestones = milestones.Milestones(self)   # 🎉 member milestones + birthday (MILESTONES=off|shane|on)
         self.crew = crew.Crew(self)   # crew ranks + time in crew (CREW=on; replaced the tryout sign-ups 2026-12-09)   # 🆘 Contact staff (CONTACT=off|shane|on)
@@ -241,6 +244,7 @@ class InspectBot(discord.Client):
         await self.media.on_message(message)
         await self.trap.on_message(message)
         await self.nightwatch.on_message(message)
+        await self.checklist.on_message(message)
         await self.levels.on_message(message)
 
     async def on_raw_message_edit(self, payload: discord.RawMessageUpdateEvent):
@@ -290,6 +294,7 @@ class InspectBot(discord.Client):
         if after.channel and after.channel != before.channel:
             self.saw(member)
             self.tryouts.on_voice(member, after)   # attendance while a tryout is on
+            await self.checklist.on_voice(member, after)
 
     def save_activity(self):
         data = {"since": self.since.isoformat(), "seen": {str(k): v.isoformat() for k, v in self.seen.items()}}
@@ -334,6 +339,7 @@ class InspectBot(discord.Client):
             await self.welcome.verified_now(after)  # their welcome licence turns VERIFIED
             await self.selfroles.verified_dm(after)  # PING_DM=on: pick-your-pings card in their DMs
             await self.crew.on_verified(after)  # CREW=on: new since tryouts opened → 🆕 New Rider (not tried out yet)
+            await self.checklist.start(after)  # CHECKLIST: 3 first steps in their DMs
         if before.nick == after.nick:
             return
         if not nicknames.SUFFIX.search(after.display_name):
@@ -824,6 +830,10 @@ async def levels_tick():
             await bot.levels.tick(g)
         except Exception:
             log.exception("levels tick failed")
+        try:
+            await bot.checklist.tick(g)   # plates made, old checklists closed
+        except Exception:
+            log.exception("checklist tick failed")
         try:
             await bot.nightwatch.tick(g)   # raid slowmode back to normal
         except Exception:

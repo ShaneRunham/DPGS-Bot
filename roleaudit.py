@@ -1,6 +1,6 @@
 """Monthly role audit (2026-12-10, Shane): on the 1st of each month at 12:00 UK the bot DMs Shane:
   🔄 what changed since about a month ago (from snapshot.py's backups), one plain line each: whose top staff role
-     changed ("ShowTime: Co-Owner → Founder"), and roles whose dangerous permissions changed;
+     changed ("Rider A: Co-Owner → Founder"), and roles whose dangerous permissions changed;
   👥 the staff now, each person once, under their highest staff role (Shane found per-role lists confusing);
   ⚠️ members holding roles that don't fit together (crew ranks, 📅 time-in-crew, level badges, Verified/Unverified);
   🗑️ roles nobody holds (KEEP_EMPTY_ROLES, badges, crew ranks and 📅 roles are left out: empty on purpose).
@@ -47,7 +47,7 @@ def is_staff_role(role) -> bool:
 
 
 def name(m) -> str:
-    """Display name, with _ * ~ escaped so names like capone0151_ don't turn the text italic."""
+    """Display name, with _ * ~ escaped so names like rider_99_ don't turn the text italic."""
     return discord.utils.escape_markdown(m.display_name)
 
 

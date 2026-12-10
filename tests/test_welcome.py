@@ -21,7 +21,7 @@ class Licence(unittest.TestCase):
 
     def test_names(self):
         self.assertEqual(licence.clean("Rookie (@Rookie_2AM)"), "Rookie")
-        self.assertEqual(licence.clean("𝐂𝐀𝐏𝐎𝐍𝐄😎"), "CAPONE")
+        self.assertEqual(licence.clean("𝐌𝐀𝐕𝐄𝐑𝐈𝐂𝐊😎"), "MAVERICK")
         self.assertEqual(licence.clean("كوباسيتيك<", "rider_two"), "rider_two")
         self.assertEqual(licence.clean("🔥🔥"), "New rider")
 

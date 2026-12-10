@@ -5,7 +5,7 @@ member styles, Condition (Clean / Used / Beat-up). Only the plate's owner can us
 Rules: letters, numbers and spaces, up to 8; swears/slurs and other members' names refused; every plate text is unique
 (first come); the text can change once a week (the rest any time).
 Who gets what: 11 member styles for everyone; staff (Higher Ups and up) also get the staff styles and the Staff plate in
-their top role's colour; Sunset is Shane's alone, Bandana ShowTime's alone. Every style takes a condition (staff too), except Impound.
+their top role's colour; Sunset is Shane's alone, Bandana Kingpin's alone. Every style takes a condition (staff too), except Impound.
 Reset: member menu › Apps › Plate tools › Reset text (staff) frees the text (look kept, weekly limit waived).
 Impound: member menu › Apps › Plate tools › Impound (staff): 1, 3 or 7 days (or Release); the member can't change their plate
 meanwhile and it shows impounded; it goes back by itself (hourly tick in bot.py).
@@ -41,8 +41,8 @@ FILE, CACHE = HERE / "plates.json", HERE / "plates_cache"
 CHANNELS = ("bot-cmds", "bot-testing")
 MAX_LEN, WEEK = 8, 7 * 86400
 SHANE = 000000000000000000
-BANDIT = 000000000000000000  # Wheelie bandit; Kosmodo is his alone (Shane, 2026-12-02)
-SHOWTIME = 000000000000000000  # Founder; Bandana is his alone (Shane, 2026-12-02)
+RACER = 000000000000000000  # Wheelie racer; Kosmodo is his alone (Shane, 2026-12-02)
+KINGPIN = 000000000000000000  # Founder; Bandana is his alone (Shane, 2026-12-02)
 UK = ZoneInfo("Europe/London")
 log = logging.getLogger("inspect-bot.plates")
 
@@ -315,9 +315,9 @@ class Plates:
             out += STAFF_STYLES
         if member.id == SHANE:
             out.append(("sunset", "Sunset (yours only)"))
-        if member.id == SHOWTIME:
+        if member.id == KINGPIN:
             out.append(("bandana", "Bandana (yours only)"))
-        if member.id == BANDIT:
+        if member.id == RACER:
             out.append(("kosmodo", "Kosmodo (yours only)"))
         return out
 
@@ -855,7 +855,7 @@ class Plates:
 
     async def set_access(self, interaction: discord.Interaction, mode: str):
         if interaction.user.id != SHANE:
-            return await interaction.response.send_message("Only BlackiChan can change that.", ephemeral=True)
+            return await interaction.response.send_message("Only TopDog can change that.", ephemeral=True)
         self.st["access"] = mode
         self.save()
         say = {"off": "🔒 Plates are **closed** (only you can use `/plate`).",

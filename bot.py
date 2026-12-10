@@ -755,7 +755,7 @@ async def plate_cmd(interaction: discord.Interaction, text: str | None = None):
     await bot.plates.command(interaction, text)
 
 
-@bot.tree.command(name="plateaccess", description="Who can use /plate (BlackiChan only)")
+@bot.tree.command(name="plateaccess", description="Who can use /plate (TopDog only)")
 @app_commands.guild_only()
 @app_commands.default_permissions(kick_members=True)  # Staff and above + Temp Staff (Shane 2026-12-02)
 @app_commands.choices(mode=[app_commands.Choice(name="Closed (just me)", value="off"),

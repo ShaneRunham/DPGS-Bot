@@ -25,7 +25,7 @@ def staff_guide():
              "Bad listing → long-press it › **Remove listing**\n"
              "Offensive plate → long-press them › **Plate tools**", False),
             ("🎧 Music", "In the VC's chat: `/play` · `/skip` · `/disconnect` to make it leave", False),
-            ("🆘 Not sure?", "Ask BlackiChan", False),
+            ("🆘 Not sure?", "Ask TopDog", False),
         ], footer="DPGS · Everything you do is logged in #staff-log")
 
 

@@ -420,7 +420,7 @@ class CrewCap(unittest.IsolatedAsyncioTestCase):
     async def test_warns_at_45_once(self):
         box = await self.check(45)
         self.assertIn("45/50", box.nudge.call_args[0][1])
-        self.assertTrue(box.nudge.call_args.kwargs["owner"])     # ShowTime pinged too
+        self.assertTrue(box.nudge.call_args.kwargs["owner"])     # Kingpin pinged too
         (await self.check(46, warned=45)).nudge.assert_not_called()
 
     async def test_full_at_50(self):

@@ -57,7 +57,7 @@ def is_v3(ch) -> bool:
 
 
 def plain_name(name: str) -> str:
-    """Fancy Unicode letters to plain, emoji and the " (@roblox)" tail dropped: "𝕾𝖍𝖔𝖜𝕿𝖎𝖒𝖊♛" -> "ShowTime"."""
+    """Fancy Unicode letters to plain, emoji and the " (@roblox)" tail dropped: "𝕶𝖎𝖓𝖌𝖕𝖎𝖓♛" -> "Kingpin"."""
     raw = re.sub(r"\s*\(@[^)]*\)\s*$", "", name or "")
     s = "".join(ch for ch in unicodedata.normalize("NFKC", raw) if ch.isascii() and (ch.isalnum() or ch in " -_.'!&"))
     s = re.sub(r"\s+", " ", s).strip(" -_.'")

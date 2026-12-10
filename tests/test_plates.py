@@ -51,7 +51,7 @@ class Text(unittest.TestCase):
     def test_filter_catches_lookalikes(self):
         for bad in ("SH1T", "FUCK", "N1GG4", "D I C K"):
             self.assertIsNotNone(pm.text_problem(pm.clean_text(bad)), bad)
-        self.assertIsNone(pm.text_problem("SHOWTIME"))
+        self.assertIsNone(pm.text_problem("KINGPIN"))
         for ok in ("GRAPE", "ESSEX", "CANAL", "SPICY", "COCOON", "RACCOON", "PEACOCK", "SCUMBAG"):
             self.assertIsNone(pm.text_problem(ok), ok)
         self.assertIsNotNone(pm.text_problem("SEXY"))
@@ -73,10 +73,10 @@ class Access(unittest.TestCase):
         staff = [k for k, _ in b.styles_for(member(9, roles=[role("Staff", 3)], staff=True))]
         self.assertIn("carbon", staff); self.assertIn("role:staff", staff); self.assertNotIn("sunset", staff)
         self.assertIn("sunset", [k for k, _ in b.styles_for(member(pm.SHANE, staff=True))])
-        self.assertIn("bandana", [k for k, _ in b.styles_for(member(pm.SHOWTIME))])
+        self.assertIn("bandana", [k for k, _ in b.styles_for(member(pm.KINGPIN))])
         self.assertNotIn("bandana", [k for k, _ in b.styles_for(member(1, guild=FakeGuild(owner_id=1)))])
         self.assertNotIn("impound", staff)
-        self.assertIn("kosmodo", [k for k, _ in b.styles_for(member(pm.BANDIT))])
+        self.assertIn("kosmodo", [k for k, _ in b.styles_for(member(pm.RACER))])
         self.assertNotIn("kosmodo", plain)
 
     def test_ink_rules(self):
@@ -103,9 +103,9 @@ class Ownership(unittest.TestCase):
         b = box(); b.st["plates"]["2"] = {"text": "BLACKI", "style": "classic"}
         self.assertEqual(b.taken_by("BLACKI"), 2)
         self.assertIsNone(b.taken_by("JAY"))
-        g = FakeGuild(members=[member(3, "Riptide")])
-        self.assertTrue(b.name_clash(member(4, "me", guild=g), "RIPTIDE"))
-        self.assertFalse(b.name_clash(member(3, "Riptide", guild=g), "RIPTIDE"))
+        g = FakeGuild(members=[member(3, "Rapids")])
+        self.assertTrue(b.name_clash(member(4, "me", guild=g), "RAPIDS"))
+        self.assertFalse(b.name_clash(member(3, "Rapids", guild=g), "RAPIDS"))
 
     def test_impound_and_expiry(self):
         import asyncio
@@ -177,13 +177,13 @@ class Reset(unittest.TestCase):
     def test_reset_frees_text_keeps_look_waives_limit(self):
         import asyncio
         b = box(); b.schedule_wall = lambda g: None; b.bot = None
-        b.st["plates"]["5"] = {"text": "RIPTIDE", "style": "pink", "font": "slab", "ink": "white", "changed": time.time()}
+        b.st["plates"]["5"] = {"text": "RAPIDS", "style": "pink", "font": "slab", "ink": "white", "changed": time.time()}
         said = []
         async def edit(content=None, view=None): said.append(content)
         it = NS(user=member(1, staff=True), guild=NS(get_member=lambda u: None, text_channels=[]),
                 response=NS(edit_message=edit, send_message=edit))
         asyncio.run(b.apply_reset(it, 5, True))
-        self.assertIsNone(b.taken_by("RIPTIDE"))
+        self.assertIsNone(b.taken_by("RAPIDS"))
         self.assertIn("free again", said[0])
         self.assertEqual(b.st["kept"]["5"]["style"], "pink")
         # their next /plate: new text straight away, same look
@@ -227,10 +227,10 @@ class Render(unittest.TestCase):
 
     def test_real_renders(self):
         from platekit import render
-        for spec in ({"text": "SHOWTIME", "style": "classic", "condition": "beat", "font": "western", "slogan": "RIDE OR DIE"},
+        for spec in ({"text": "KINGPIN", "style": "classic", "condition": "beat", "font": "western", "slogan": "RIDE OR DIE"},
                      {"text": "JAY", "style": "yankton", "condition": "used", "font": "oldenglish"},
                      {"text": "BOSS", "style": "role:owner"},
-                     {"text": "BANDIT", "style": "kosmodo", "ink": "pink"},
+                     {"text": "RACER", "style": "kosmodo", "ink": "pink"},
                      {"text": "JAY", "style": "carbon", "ink": "gold", "slogan": "DON'T PANIC • JUST RIDE"}):
             png = render.render(spec, width=400)
             self.assertTrue(png.startswith(b"\x89PNG"), spec["style"])

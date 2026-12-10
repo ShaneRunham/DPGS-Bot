@@ -156,8 +156,8 @@ class Checks(unittest.TestCase):
     def test_nickname_fits_discord_limit(self):
         import nicknames
         self.assertEqual(nicknames.nickname("Ghost", "rider_nova"), "Ghost (@rider_nova)")
-        self.assertLessEqual(len(nicknames.nickname("DrivaDaveOfficial", "Jauntethebigboss")), 32)
-        self.assertTrue(nicknames.SUFFIX.search("jdot (@RiderJay1)"))
+        self.assertLessEqual(len(nicknames.nickname("DrivaDaveOfficial", "Thebigbossman")), 32)
+        self.assertTrue(nicknames.SUFFIX.search("jay (@RiderJay1)"))
 
     def test_safety_settings_off(self):
         everyone = role("@everyone", 0, default=True)

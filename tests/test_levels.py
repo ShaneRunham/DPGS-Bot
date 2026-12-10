@@ -33,9 +33,9 @@ class Curve(unittest.TestCase):
     def test_formatting(self):
         self.assertEqual([lv.short(n) for n in (950, 1000, 31240)], ["950", "1k", "31.2k"])
         self.assertEqual(lv.plain("Jay (@RiderJay1)"), "Jay")
-        self.assertEqual(lv.bare("🌇 BlackiChan69 🌆"), "BlackiChan69")
-        self.assertEqual(lv.bare("Wheelie bandit 👨🏻\u200d🦽🌬"), "Wheelie bandit")
-        self.assertEqual(lv.bare("𝕾𝖍𝖔𝖜𝕿𝖎𝖒𝖊♛"), "𝕾𝖍𝖔𝖜𝕿𝖎𝖒𝖊")
+        self.assertEqual(lv.bare("🌇 TopDog69 🌆"), "TopDog69")
+        self.assertEqual(lv.bare("Wheelie racer 👨🏻\u200d🦽🌬"), "Wheelie racer")
+        self.assertEqual(lv.bare("𝕶𝖎𝖓𝖌𝖕𝖎𝖓♛"), "𝕶𝖎𝖓𝖌𝖕𝖎𝖓")
         self.assertEqual(lv.bare("❄️"), "❄️")  # nothing left: keep the name as it is
 
 

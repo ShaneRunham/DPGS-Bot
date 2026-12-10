@@ -26,8 +26,8 @@ STYLES = {
     "carbon": real3.carbon, "city": real4.city, "storm": real6.storm, "aurora": real6.aurora,
     "oilslick": real8.holo, "gold": real5.gold, "blackgold": real5.black_gold, "enforcement": real5.enforcement,
     "impound": real4.impound, "sunset": lambda t: sunset2.sunset2(t, "a"),   # Shane's pick (golden hour)
-    "bandana": lambda t: real9.bandana_y(t, header="YANKTON", gold=True, red=True),   # ShowTime's pick (option F)
-    "kosmodo": real10.kosmodo,   # Wheelie bandit's own
+    "bandana": lambda t: real9.bandana_y(t, header="YANKTON", gold=True, red=True),   # Kingpin's pick (option F)
+    "kosmodo": real10.kosmodo,   # Wheelie racer's own
     "ukrear": real11.uk_rear, "ukfront": real11.uk_front, "ukbike": real12.uk_bike, "usbike": real12.us_bike,
     "trade": real12.trade, "jumper": real14.jumper,
     **real15.DESIGNS,

@@ -37,10 +37,10 @@ STAFF_CHANNEL = "staff-talk"
 CREW = "Certi Rider"   # the crew role: given automatically when staff mark a rider as passed (Shane 2026-12-08)
 NEW = "🆕 New Rider"   # given on verify to people who joined after tryouts opened; only they (and staff) see #tryouts
 SPOTS = 1   # 1-on-1 tryouts (Shane 2026-12-08, was 5); staff can change one tryout with /tryout spots:
-CREW_MAX, CREW_WARN = 50, 45   # the in-game crew holds 50: warn at 45 and 50 so ShowTime can make a second crew
+CREW_MAX, CREW_WARN = 50, 45   # the in-game crew holds 50: warn at 45 and 50 so Kingpin can make a second crew
 STAFF_ROLES = ("Higher Ups", "🔑 Temp Staff")   # may always join the locked VC (admins can anyway)
 STAFF_PING = ("Co-Owner", "Higher Ups", "🔑 Temp Staff")   # pinged for nudges in the staff thread
-OWNER_PING = ("Founder 👑",)   # also pinged for crew-size warnings (ShowTime makes the in-game crews)
+OWNER_PING = ("Founder 👑",)   # also pinged for crew-size warnings (Kingpin makes the in-game crews)
 HERE = Path(__file__).resolve().parent
 CONNECT, VIEW, SPEAK = 1 << 20, 1 << 10, 1 << 21
 COOLDOWN = 4   # seconds between presses of the sign-up button, per member
@@ -444,7 +444,7 @@ class Tryouts:
                                         "someone passes a tryout.", ephemeral=True)
 
     async def crew_check(self, g):
-        """Warn staff and ShowTime as the in-game crew (max 50) fills up. Tryouts keep running."""
+        """Warn staff and Kingpin as the in-game crew (max 50) fills up. Tryouts keep running."""
         n = self.crew_count(g)
         if n is None:
             return
@@ -462,7 +462,7 @@ class Tryouts:
             self.save()
 
     async def nudge(self, g, text: str, owner: bool = False):
-        """A message for staff in their thread, pinging the staff roles (live only); owner=True adds ShowTime's role."""
+        """A message for staff in their thread, pinging the staff roles (live only); owner=True adds Kingpin's role."""
         place = await self.staff_place(g)
         names = STAFF_PING + (OWNER_PING if owner else ())
         roles = [r for r in (discord.utils.get(g.roles, name=n) for n in names) if r] if mode() == "on" else []

@@ -12,7 +12,7 @@ NOW = 1_800_000_000.0
 class ThreadName(unittest.TestCase):
     def test_one_liners(self):
         self.assertEqual(t2.thread_name("Trading Jason", "Nova"), "Jason · Nova")
-        self.assertEqual(t2.thread_name("Lf terri", "Bandit"), "terri · Bandit")
+        self.assertEqual(t2.thread_name("Lf terri", "Racer"), "terri · Racer")
         self.assertEqual(t2.thread_name("Penny 125 who wanna trade?", "Jay"), "Penny 125 who wanna trade? · Jay")
         self.assertEqual(t2.thread_name("Looking for chrome hearts surron", "Ace"), "chrome hearts surron · Ace")
 

@@ -51,7 +51,7 @@ class Names(unittest.TestCase):
     def test_mentions_become_names(self):
         msg = NS(mentions=[NS(id=5, display_name="❄️")], role_mentions=[NS(id=9, name="Rideouts")])
         c = md.names("https://vm.tiktok.com/x PROD BY <@5> for <@&9> <@!5>", msg)
-        self.assertEqual(md.thread_name(c, "clip", "ShowTime"), "💬 PROD BY ❄️ for Rideouts ❄️ · ShowTime")
+        self.assertEqual(md.thread_name(c, "clip", "Kingpin"), "💬 PROD BY ❄️ for Rideouts ❄️ · Kingpin")
 
     def test_caption(self):
         self.assertEqual(md.thread_name("**Night run** on the R1 https://vm.tiktok.com/x\nmore", "clip", "Jay"),
@@ -61,8 +61,8 @@ class Names(unittest.TestCase):
         self.assertEqual(md.thread_name("", "video", "Jay"), "💬 Jay's video")
         self.assertEqual(md.thread_name("https://youtu.be/x", "clip", "Jay"), "💬 Jay's clip")
         self.assertEqual(md.thread_name("<@123> <:dpgs:1>", "photo", "Jay"), "💬 Jay's photo")
-        self.assertEqual(md.thread_name("https://vm.tiktok.com/x PROD BY <@5>", "clip", "ShowTime"), "💬 PROD BY · ShowTime")
-        self.assertEqual(md.thread_name("", "photo", "𝕾𝖍𝖔𝖜𝕿𝖎𝖒𝖊♛"), "💬 ShowTime's photo")
+        self.assertEqual(md.thread_name("https://vm.tiktok.com/x PROD BY <@5>", "clip", "Kingpin"), "💬 PROD BY · Kingpin")
+        self.assertEqual(md.thread_name("", "photo", "𝕶𝖎𝖓𝖌𝖕𝖎𝖓♛"), "💬 Kingpin's photo")
 
     def test_roblox_suffix_dropped(self):
         self.assertEqual(md.thread_name("", "video", "Jay (@RiderJay1)"), "💬 Jay's video")
@@ -121,7 +121,7 @@ class V3(unittest.TestCase):
         self.assertEqual(md.v3_names(), [])
 
     def test_plain_names(self):
-        self.assertEqual(md.plain_name("🌇 BlackiChan69 🌆"), "BlackiChan69")
-        self.assertEqual(md.plain_name("rickyyy😎 (@Rigb1211)"), "rickyyy")
+        self.assertEqual(md.plain_name("🌇 TopDog69 🌆"), "TopDog69")
+        self.assertEqual(md.plain_name("bobbyyy😎 (@Rider1211)"), "bobbyyy")
         self.assertEqual(md.plain_name("❄️"), "❄️")
 

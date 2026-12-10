@@ -1,4 +1,4 @@
-"""Kosmodo (2026-12-02): Wheelie bandit's own plate. Black JDM-style plate, cyan letters and rim, kanji region line,
+"""Kosmodo (2026-12-02): Wheelie racer's own plate. Black JDM-style plate, cyan letters and rim, kanji region line,
 kana, and a dragon head. From his reference photo; region text and dragon redrawn here."""
 import sys
 from pathlib import Path
@@ -61,4 +61,4 @@ def ImageOps_mirror(m):
 
 if __name__ == "__main__":
     real.OPTS.update(condition="clean", font=sys.argv[2] if len(sys.argv) > 2 else "classic")
-    kosmodo(sys.argv[1] if len(sys.argv) > 1 else "BANDIT").save(sys.argv[3] if len(sys.argv) > 3 else "/tmp/k.png")
+    kosmodo(sys.argv[1] if len(sys.argv) > 1 else "RACER").save(sys.argv[3] if len(sys.argv) > 3 else "/tmp/k.png")

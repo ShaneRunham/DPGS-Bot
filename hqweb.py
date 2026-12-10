@@ -231,6 +231,7 @@ a.row { transition:background .15s; } a.row:active { background:rgba(255,255,255
   body.app nav .side-brand img { width:30px; height:30px; border-radius:50%; }
   body.app nav .side-brand b { color:var(--acc); }
   body.app .top { display:none; }
+  body.app .phone-only { display:none; }
   body.app .title { padding-top:28px; }
   body.app nav .side-me { display:flex; align-items:center; gap:10px; position:absolute; left:14px; right:14px; bottom:20px;
     padding:10px; border-radius:14px; background:var(--s1); border:1px solid var(--line); }
@@ -610,7 +611,7 @@ class HQ:
   <div class="t2 sm">{f"Next badge at level {nxt[0]}" if nxt else "Top of the ladder"}</div></div></div></div></section>
 {self.stats_tiles(m)}
 {INSTALL}
-<div class="t3 sm" style="text-align:center"><a href="/logout">Log out</a></div>"""
+<div class="t3 sm phone-only" style="text-align:center"><a href="/logout">Log out</a></div>"""
         return self.page(request, "/me", "Your profile", body, sub=self.sub_line(m))
 
     async def ranks(self, request):

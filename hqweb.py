@@ -113,7 +113,7 @@ def ic(name: str, size: int = 20) -> str:
 
 
 CSS = """
-@font-face { font-family: Inter; src: url(/static/Inter.ttf); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: Inter; src: url(/static/Inter-latin.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
 :root { --bg:#0a0a0d; --s1:#131317; --s2:#1b1b21; --s3:#24242c; --line:rgba(255,255,255,.07);
   --t1:#f4f4f6; --t2:#a1a1aa; --t3:#71717a; --acc:#ff2d6f; --acc-s:rgba(255,45,111,.13); --ok:#34d399; }
 * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
@@ -152,6 +152,7 @@ section { display:flex; flex-direction:column; gap:10px; }
 .btn { display:inline-flex; align-items:center; justify-content:center; gap:7px; height:44px; padding:0 18px; border-radius:12px;
   font-weight:650; font-size:15px; background:var(--acc); color:#fff; border:0; font-family:inherit; cursor:pointer; }
 .btn.sec { background:var(--s3); color:var(--t1); }
+.btn.sec .i { color:var(--acc); }
 .btn.sm { height:36px; padding:0 14px; font-size:14px; border-radius:10px; }
 .ibtn { height:32px; padding:0 12px; border-radius:9px; background:var(--s3); color:var(--t1); font-size:13px; font-weight:600;
   display:inline-flex; align-items:center; gap:6px; border:0; font-family:inherit; cursor:pointer; }
@@ -217,6 +218,25 @@ nav a.on .pill { background:var(--acc-s); color:var(--acc); }
 }
 .or::before, .or::after { content:""; flex:1; height:1px; background:var(--line); }
 .side-brand, .side-me { display:none; }
+/* card and plate keep their space while they load (no jumping), with a soft shimmer */
+@keyframes shimmer { from { background-position:-200% 0; } to { background-position:200% 0; } }
+.cardimg, .plateimg { width:100%; display:block; background:linear-gradient(90deg, var(--s1) 30%, var(--s2) 50%, var(--s1) 70%) 0 0/200% 100%;
+  animation:shimmer 1.4s linear infinite; }
+.cardimg { aspect-ratio:1400/860; } .plateimg { aspect-ratio:1200/729; border-radius:6px; }
+/* smooth page changes (Chrome/Edge/Brave/Safari): a quick cross-fade, the nav stays put */
+@view-transition { navigation: auto; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .16s; }
+nav { view-transition-name: nav; }
+/* installed iPhone app: keep the page below the clock and notch */
+@media (display-mode: standalone) { body { padding-top: env(safe-area-inset-top); } }
+/* mouse and keyboard (PC, tablet with a trackpad) */
+@media (hover: hover) {
+  a.row:hover { background:rgba(255,255,255,.035); }
+  .btn:hover { filter:brightness(1.08); } .ibtn:hover, .seg a:hover { background:var(--s2); color:var(--t1); }
+  nav a:hover { color:var(--t1); } .sh a:hover, .backbar:hover { opacity:.85; }
+}
+a:focus-visible, button:focus-visible, input:focus-visible { outline:2px solid var(--acc); outline-offset:2px; }
+.install .later { background:none; border:0; color:var(--t3); font:600 13px Inter, sans-serif; cursor:pointer; padding:0 6px; }
 /* Tablet portrait (600-767px): the phone layout, a bit wider */
 @media (min-width: 600px) and (max-width: 767px) { body.app { max-width:680px; } body.app nav { max-width:680px; } }
 a.row:active, .btn:active, .ibtn:active, nav a:active, .seg a:active, .opt button:active { opacity:.75; }
@@ -263,8 +283,11 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');
 let deferredInstall = null;
 const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone;
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; showInstall(); });
+function laterInstall() {
+  localStorage.setItem('hqInstallLater', Date.now()); document.getElementById('install').classList.remove('show');
+}
 function showInstall() {
-  if (standalone()) return;
+  if (standalone() || Date.now() - (+localStorage.getItem('hqInstallLater') || 0) < 30 * 864e5) return;
   const c = document.getElementById('install'); if (!c) return;
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
   if (deferredInstall || ios) c.classList.add('show');
@@ -276,6 +299,7 @@ async function installApp() {
   document.getElementById('install').classList.remove('show');
 }
 addEventListener('DOMContentLoaded', showInstall);
+addEventListener('load', e => { if (e.target.matches && e.target.matches('.cardimg, .plateimg')) e.target.style.animation = 'none'; }, true);
 addEventListener('click', e => {
   const a = e.target.closest('a.zoom'); if (!a) return;
   e.preventDefault();
@@ -310,7 +334,7 @@ async function shareCard(url) {
 
 INSTALL = ('<div class="card install" id="install"><img src="/static/icon-192.png" style="width:44px;height:44px;border-radius:12px">'
            '<div style="flex:1"><div class="nm">Get the DPGS HQ app</div><div class="t2 sm" id="install-hint">Opens straight from your home screen or desktop</div></div>'
-           '<button class="btn sm" onclick="installApp()">Install</button></div>')
+           '<button class="later" onclick="laterInstall()">Not now</button><button class="btn sm" onclick="installApp()">Install</button></div>')
 
 MANIFEST = {
     "id": "/", "name": "DPGS HQ", "short_name": "DPGS HQ", "description": "The DPGS crew hub: rider cards, leaderboard, crew and who's in voice.",
@@ -323,8 +347,8 @@ MANIFEST = {
 }
 
 # Service worker: keeps the font and icons, and shows a friendly page when the PC (and so the site) is offline.
-SW = """const C = 'dpgs-hq-v2';
-const KEEP = ['/offline', '/static/Inter.ttf', '/static/icon-192.png', '/static/icon.png'];
+SW = """const C = 'dpgs-hq-v3';
+const KEEP = ['/offline', '/static/Inter-latin.woff2', '/static/icon-192.png', '/static/icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(KEEP))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k))))); self.clients.claim(); });
 self.addEventListener('fetch', e => {
@@ -336,6 +360,13 @@ self.addEventListener('fetch', e => {
   if (new URL(r.url).pathname.startsWith('/static/')) e.respondWith(caches.match(r).then(hit => hit || fetch(r)));
 });
 """
+
+# Chrome/Edge/Brave start loading a page when you press on a link, so it opens instantly. Never /logout or /login.
+SPECULATION = json.dumps({"prefetch": [{"where": {"and": [{"href_matches": "/*"}, {"not": {"href_matches": "/logout"}},
+                                                          {"not": {"href_matches": "/login*"}}, {"not": {"href_matches": "/api/*"}}]},
+                                        "eagerness": "moderate"}]})
+
+VERSION = hashlib.sha1((CSS + JS).encode()).hexdigest()[:10]   # changes whenever the look or code changes
 
 RANK_LOOK = {crew.ELITE: ("Elite", "#ff999e"), crew.CERTI: ("Certi", "#3da9ff"), crew.PROSPECT: ("Prospect", "#beff0c")}
 
@@ -366,7 +397,8 @@ class HQ:
         self.bot = bot
         self.used: dict[str, float] = {}      # login nonces already used
         self.cards: dict[int, tuple[float, bytes]] = {}
-        self.imgs: dict[tuple, bytes] = {}   # (kind, uid, mtime/stamp, width, fmt) -> encoded image
+        self.imgs: dict[tuple, bytes] = {}
+        self.warming: set[int] = set()   # (kind, uid, mtime/stamp, width, fmt) -> encoded image
         self.nudged: dict[int, float] = {}
         self.codes: dict[str, tuple[int, float]] = {}   # 6-character login code -> (member id, expiry)
         self.runner = None
@@ -419,6 +451,9 @@ class HQ:
         if member is None:
             return self.login_page()
         request["m"] = member
+        hit = self.cards.get(member.id)
+        if (not hit or time.time() - hit[0] > 600) and member.id not in self.warming:
+            asyncio.create_task(self.warm_card(member))   # their rider card is ready by the time they open Me
         try:
             return await handler(request)
         except web.HTTPException:
@@ -493,7 +528,10 @@ class HQ:
                f'<link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/static/favicon-48.png">'
                f'<link rel="apple-touch-icon" href="/static/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes">'
                f'<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="DPGS HQ">'
-               f'<style>{CSS}</style><script>{JS}</script></head><body class="{"" if bare else "app"}">{body}</body></html>')
+               f'<link rel="preload" href="/static/Inter-latin.woff2" as="font" type="font/woff2" crossorigin>'
+               f'<link rel="stylesheet" href="/static/app.css?v={VERSION}"><script src="/static/app.js?v={VERSION}" defer></script>'
+               f'<script type="speculationrules">{SPECULATION}</script>'
+               f'</head><body class="{"" if bare else "app"}">{body}</body></html>')
         return web.Response(text=doc, content_type="text/html", headers={"Cache-Control": "no-store"})
 
     def page(self, request, tab: str, title: str, body: str, sub: str = "", upd: bool = False, back: str | None = None):
@@ -551,12 +589,23 @@ class HQ:
         verified = discord.utils.get(g.roles, name="Verified")
         vcs = [v for v in g.voice_channels if not v.name.startswith("🏍️・BLS")
                and (crew.is_staff(me) or (verified and v.permissions_for(verified).view_channel))]
-        vc_html = ""
-        for v in vcs:
-            people = [m for m in v.members if not m.bot]
-            vc_html += f'<div class="vch">{ic("mic", 16)}{esc(v.name.split("・")[-1])}<span class="r">{f"{len(people)} in" if people else "Empty"}</span></div>'
-            vc_html += "".join(f'<a class="row" href="/u/{m.id}">{self.av(m, 36)}<div><div class="nm">{esc(clean_name(m))}</div>'
-                               f'<div class="meta">{self.chip(m)}<span>Level {levels.level_of(self.lv().xp(m.id))[0]}</span></div></div></a>' for m in people)
+        busy = [(v, [m for m in v.members if not m.bot]) for v in vcs]
+        quiet = [v.name.split("・")[-1] for v, ppl in busy if not ppl]
+        busy = [(v, ppl) for v, ppl in busy if ppl]
+        main_vc = next((v for v in vcs if v.name.split("・")[-1] == "Main VC"), vcs[0] if vcs else None)
+        if busy:
+            vc_html = ""
+            for v, people in busy:
+                vc_html += f'<div class="vch">{ic("mic", 16)}{esc(v.name.split("・")[-1])}<span class="r">{len(people)} in</span></div>'
+                vc_html += "".join(f'<a class="row" href="/u/{m.id}">{self.av(m, 36)}<div><div class="nm">{esc(clean_name(m))}</div>'
+                                   f'<div class="meta">{self.chip(m)}<span>Level {levels.level_of(self.lv().xp(m.id))[0]}</span></div></div></a>' for m in people)
+            if quiet:
+                vc_html += f'<div class="vch" style="padding-bottom:14px">{ic("mic", 16)}<span class="t3">{esc(" · ".join(quiet))}: empty</span></div>'
+            voice = f'<div class="card list">{vc_html}</div>'
+        else:
+            join = (f'<a class="btn sm sec r" href="https://discord.com/channels/{g.id}/{main_vc.id}">{ic("mic", 16)}Join Main VC</a>' if main_vc else "")
+            voice = (f'<div class="card empty" style="align-items:center"><div class="iconbox">{ic("mic")}</div><div style="flex:1;min-width:0">'
+                     f'<div class="nm">Nobody\'s in voice right now</div><div class="t2 sm">Be the first in, the crew will follow</div></div>{join}</div>')
         events = sorted([e for e in g.scheduled_events if e.status in (discord.EventStatus.scheduled, discord.EventStatus.active)],
                         key=lambda e: e.start_time)
         if events:
@@ -574,8 +623,8 @@ class HQ:
         greet = "Good morning" if 5 <= h < 12 else "Good afternoon" if 12 <= h < 18 else "Good evening"
         body = f"""{INSTALL}
 <div class="card pad row"><div><div class="lbl">Playing BLS right now</div><div class="stat">{f"{bls:,}" if bls is not None else "–"}</div></div>
-  <a class="btn sm r" href="https://www.roblox.com/games/114502773150473">{ic("play", 16)}Play BLS</a></div>
-<section><div class="sh"><h3>In voice</h3><span class="live"><i></i>Live</span></div><div class="card list">{vc_html}<div style="height:10px"></div></div></section>
+  <a class="btn sm sec r" href="https://www.roblox.com/games/114502773150473">{ic("play", 16)}Play BLS</a></div>
+<section><div class="sh"><h3>In voice</h3><span class="live"><i></i>Live</span></div>{voice}</section>
 <section><div class="sh"><h3>Next rideout</h3></div>{ride}</section>
 <section><div class="sh"><h3>Top this week</h3><a href="/ranks">Leaderboard{ic("chev", 16)}</a></div><div class="card list">{top3 or '<div class="row t2">No XP yet this week</div>'}</div></section>"""
         return self.page(request, "/", "Home", body, sub=f"{greet}, {esc(clean_name(me))}", upd=True)
@@ -601,7 +650,7 @@ class HQ:
         wall = self.bot.plates.wall_channel(self.guild()) if hasattr(self.bot.plates, "wall_channel") else None
         plate_link = f"https://discord.com/channels/{self.guild().id}/{wall.id}" if wall else f"https://discord.com/channels/{self.guild().id}"
         body = f"""
-<a class="card hero zoom" style="overflow:hidden;padding:0" href="/card/{m.id}.png?w=1400"><img src="/card/{m.id}.png" alt="Rider card" style="width:100%;display:block"></a>
+<a class="card hero zoom" style="overflow:hidden;padding:0" href="/card/{m.id}.png?w=1400"><img class="cardimg" src="/card/{m.id}.png" alt="Rider card"></a>
 <div class="grid2 hero"><button class="btn" onclick="shareCard('/card/{m.id}.png?w=1400&fmt=png')">{ic("share", 18)}Share card</button>
   <a class="btn sec" href="{plate_link}">{ic("pen", 18)}Edit plate</a></div>
 <section><div class="sh"><h3>Progress</h3></div><div class="card pad">
@@ -660,9 +709,10 @@ class HQ:
             raise web.HTTPFound("/crew")
         if m.id == me.id:
             raise web.HTTPFound("/me")
-        body = (f'<a class="card hero zoom" style="overflow:hidden;padding:0" href="/card/{m.id}.png?w=1400"><img src="/card/{m.id}.png" alt="Rider card" style="width:100%;display:block"></a>'
+        body = (f'<a class="card hero zoom" style="overflow:hidden;padding:0" href="/card/{m.id}.png?w=1400"><img class="cardimg" src="/card/{m.id}.png" alt="Rider card"></a>'
+                f'<a class="btn sec hero" href="https://discord.com/users/{m.id}">{ic("send", 18)}Open in Discord</a>'
                 + self.stats_tiles(m)
-                + (f'<section><div class="sh"><h3>Plate</h3></div><a class="card pad hero zoom" href="/plate/{m.id}.png?w=1400"><img src="/plate/{m.id}.png" alt="Plate" style="width:100%;border-radius:6px"></a></section>'
+                + (f'<section><div class="sh"><h3>Plate</h3></div><a class="card pad hero zoom" href="/plate/{m.id}.png?w=1400"><img class="plateimg" src="/plate/{m.id}.png" alt="Plate"></a></section>'
                    if self.bot.plates.cached(m.id) else ""))
         if crew.is_staff(me):
             cur = crew.rank_of(m)
@@ -736,6 +786,19 @@ class HQ:
 <button class="btn" onclick="location.reload()">Try again</button></div>""", bare=True)
 
     # --- images ------------------------------------------------------------------------------------------------------
+    async def warm_card(self, m):
+        self.warming.add(m.id)
+        try:
+            png = await self.bot.rider.card(m)
+            self.cards[m.id] = (time.time(), png)
+            key = ("card", m.id, self.cards[m.id][0], 1000, "WEBP")
+            self.imgs = {k: v for k, v in self.imgs.items() if not (k[0] == "card" and k[1] == m.id)}
+            self.imgs[key] = await asyncio.to_thread(shrink, png, 1000, "WEBP")
+        except Exception:
+            log.exception("hq: warming %s's card", m)
+        finally:
+            self.warming.discard(m.id)
+
     @staticmethod
     def img_args(request, default: int) -> tuple[int, str]:
         w = request.query.get("w", "")
@@ -753,8 +816,12 @@ class HQ:
             m = None
         if not m:
             raise web.HTTPNotFound()
+        for _ in range(30):                     # already being drawn in the background: wait for it rather than draw twice
+            if m.id not in self.warming:
+                break
+            await asyncio.sleep(0.1)
         hit = self.cards.get(m.id)
-        if not hit or time.time() - hit[0] > 300:
+        if not hit or time.time() - hit[0] > 600:
             hit = (time.time(), await self.bot.rider.card(m))
             self.cards[m.id] = hit
         width, fmt = self.img_args(request, 1000)
@@ -781,11 +848,15 @@ class HQ:
 
     async def static(self, request):
         name = request.match_info["name"]
-        files = {"Inter.ttf": ASSETS / "Inter.ttf", "icon.png": HERE / "assets" / "server_icon.png",
+        if name in ("app.css", "app.js"):   # versioned in the page (?v=), so browsers keep them for a year
+            return web.Response(text=CSS if name == "app.css" else JS,
+                                content_type="text/css" if name == "app.css" else "application/javascript",
+                                headers={"Cache-Control": "public, max-age=31536000, immutable"})
+        files = {"Inter.ttf": ASSETS / "Inter.ttf", "Inter-latin.woff2": ASSETS / "Inter-latin.woff2", "icon.png": HERE / "assets" / "server_icon.png",
                  **{n: ASSETS / n for n in ("icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png", "favicon-48.png")}}
         if name not in files:
             raise web.HTTPNotFound()
-        return web.FileResponse(files[name], headers={"Cache-Control": "public, max-age=604800"})
+        return web.FileResponse(files[name], headers={"Cache-Control": "public, max-age=2592000"})
 
     # --- staff actions -------------------------------------------------------------------------------------------------
     async def api(self, request):

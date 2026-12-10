@@ -4,6 +4,7 @@ privately; your own card has a Share button. Buttons: "rp:share:<uid>".
 """
 from __future__ import annotations
 
+import asyncio
 import io
 
 import discord
@@ -40,8 +41,9 @@ class Rider:
         path = pl.cached(member.id) if pl else None             # their latest /plate image (plates.py)
         plate = path.read_bytes() if path else (await pl.blank_plate() if pl else None)   # none yet: blank Temp Tag
         row = [lvmod.bare(badge).upper()] if badge else ["NONE YET · LEVEL 5 GETS THE FIRST"]
-        return rider_card(avatar, lvmod.plain(member.display_name),
-                          stats(level, rank, xp, crew.rank_of(member), tenure), row, since, plate)
+        # drawing takes about a second: do it off the event loop so the bot (and the HQ website) never stall on it
+        return await asyncio.to_thread(rider_card, avatar, lvmod.plain(member.display_name),
+                                       stats(level, rank, xp, crew.rank_of(member), tenure), row, since, plate)
 
     async def rider(self, interaction, member=None):
         member = member or interaction.user

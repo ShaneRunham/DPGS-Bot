@@ -216,7 +216,9 @@ nav a.on .pill { background:var(--acc-s); color:var(--acc); }
   .loginwrap > * { width:100%; max-width:420px; margin-left:auto; margin-right:auto; }
 }
 .or::before, .or::after { content:""; flex:1; height:1px; background:var(--line); }
-.side-brand { display:none; }
+.side-brand, .side-me { display:none; }
+/* Tablet portrait (600-767px): the phone layout, a bit wider */
+@media (min-width: 600px) and (max-width: 767px) { body.app { max-width:680px; } body.app nav { max-width:680px; } }
 a.row:active, .btn:active, .ibtn:active, nav a:active, .seg a:active, .opt button:active { opacity:.75; }
 a.row { transition:background .15s; } a.row:active { background:rgba(255,255,255,.04); }
 .lightbox { position:fixed; inset:0; background:rgba(5,5,7,.97); display:flex; flex-direction:column; align-items:center;
@@ -228,10 +230,16 @@ a.row { transition:background .15s; } a.row:active { background:rgba(255,255,255
   body.app nav .side-brand { display:flex; align-items:center; gap:10px; position:absolute; top:22px; left:22px; font-weight:800; font-size:16px; color:var(--t1); }
   body.app nav .side-brand img { width:30px; height:30px; border-radius:50%; }
   body.app nav .side-brand b { color:var(--acc); }
-  body.app .top .logo, body.app .top .brand { display:none; }
+  body.app .top { display:none; }
+  body.app .title { padding-top:28px; }
+  body.app nav .side-me { display:flex; align-items:center; gap:10px; position:absolute; left:14px; right:14px; bottom:20px;
+    padding:10px; border-radius:14px; background:var(--s1); border:1px solid var(--line); }
+  body.app nav .side-me img { width:34px; height:34px; border-radius:50%; }
+  body.app nav .side-me .nm { font-size:14px; color:var(--t1); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  body.app nav .side-me a { color:var(--t3); font-size:12px; font-weight:600; padding:0; }
   body.app .hero { width:100%; max-width:560px; align-self:center; }
   body.app { max-width:none; padding:0 0 48px 232px; }
-  body.app > :not(nav):not(.toast) { max-width:780px; margin-left:auto; margin-right:auto; }
+  body.app > :not(nav):not(.toast) { max-width:900px; margin-left:auto; margin-right:auto; }
   body.app nav { left:0; top:0; bottom:0; transform:none; width:232px; max-width:none; flex-direction:column; gap:4px;
     border-top:0; border-right:1px solid var(--line); padding:76px 14px 24px; }
   body.app nav a { flex:none; flex-direction:row; gap:12px; font-size:15px; padding:4px 6px; border-radius:12px; }
@@ -314,14 +322,16 @@ MANIFEST = {
 }
 
 # Service worker: keeps the font and icons, and shows a friendly page when the PC (and so the site) is offline.
-SW = """const C = 'dpgs-hq-v1';
+SW = """const C = 'dpgs-hq-v2';
 const KEEP = ['/offline', '/static/Inter.ttf', '/static/icon-192.png', '/static/icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(KEEP))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k))))); self.clients.claim(); });
 self.addEventListener('fetch', e => {
   const r = e.request;
   if (r.method !== 'GET') return;
-  if (r.mode === 'navigate') { e.respondWith(fetch(r).catch(() => caches.match('/offline'))); return; }
+  // pages: if the site is down or the bot is restarting (502), show the friendly offline page instead of a browser error
+  if (r.mode === 'navigate') { e.respondWith(fetch(r).then(res => res.status >= 500 ? caches.match('/offline').then(o => o || res) : res)
+                                                    .catch(() => caches.match('/offline'))); return; }
   if (new URL(r.url).pathname.startsWith('/static/')) e.respondWith(caches.match(r).then(hit => hit || fetch(r)));
 });
 """
@@ -491,7 +501,9 @@ class HQ:
         if crew.is_staff(me):
             tabs.append(("/staff", "shield", "Staff"))
         nav = ('<a href="/" class="side-brand"><img src="/static/icon.png"><span>DPGS <b>HQ</b></span></a>'
-               + "".join(f'<a href="{h}" class="{"on" if h == tab else ""}"><span class="pill">{ic(i, 22)}</span>{l}</a>' for h, i, l in tabs))
+               + "".join(f'<a href="{h}" class="{"on" if h == tab else ""}"><span class="pill">{ic(i, 22)}</span>{l}</a>' for h, i, l in tabs)
+               + f'<div class="side-me"><img src="{me.display_avatar.replace(size=64, format="png").url}" alt="">'
+                 f'<div style="min-width:0"><div class="nm">{esc(clean_name(me))}</div><a href="/logout">Log out</a></div></div>')
         head = (f'<a class="backbar" href="{back[0]}">{ic("back")}{esc(back[1])}</a>' if back else
                 f'<div class="top"><img class="logo" src="/static/icon.png"><div class="brand">DPGS <b>HQ</b></div>'
                 f'<a href="/me" class="r"><img class="me" src="{me.display_avatar.replace(size=64, format="png").url}"></a></div>')
@@ -589,7 +601,7 @@ class HQ:
         plate_link = f"https://discord.com/channels/{self.guild().id}/{wall.id}" if wall else f"https://discord.com/channels/{self.guild().id}"
         body = f"""
 <a class="card hero zoom" style="overflow:hidden;padding:0" href="/card/{m.id}.png?w=1400"><img src="/card/{m.id}.png" alt="Rider card" style="width:100%;display:block"></a>
-<div class="grid2"><button class="btn" onclick="shareCard('/card/{m.id}.png?w=1400&fmt=png')">{ic("share", 18)}Share card</button>
+<div class="grid2 hero"><button class="btn" onclick="shareCard('/card/{m.id}.png?w=1400&fmt=png')">{ic("share", 18)}Share card</button>
   <a class="btn sec" href="{plate_link}">{ic("pen", 18)}Edit plate</a></div>
 <section><div class="sh"><h3>Progress</h3></div><div class="card pad">
   <div class="row"><div class="nm">Level {lv}</div><div class="r t2 sm">{need - into:,} XP to level {lv + 1}</div></div>
@@ -718,8 +730,8 @@ class HQ:
 
     async def offline(self, request):
         return self.html("Offline", f"""<div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center">
-<img src="/static/icon-192.png" style="width:88px;height:88px;border-radius:50%"><div style="font-size:24px;font-weight:750">DPGS HQ is offline</div>
-<div class="t2" style="max-width:320px">Check your connection (and Tailscale while the app is private), then try again.</div>
+<img src="/static/icon-192.png" style="width:88px;height:88px;border-radius:50%"><div style="font-size:24px;font-weight:750">DPGS HQ can't be reached</div>
+<div class="t2" style="max-width:330px">It might be restarting, which takes a few seconds. Check your connection too (and Tailscale while the app is private).</div>
 <button class="btn" onclick="location.reload()">Try again</button></div>""", bare=True)
 
     # --- images ------------------------------------------------------------------------------------------------------

@@ -231,11 +231,12 @@ nav { view-transition-name: nav; }
 @media (display-mode: standalone) { body { padding-top: env(safe-area-inset-top); } }
 /* mouse and keyboard (PC, tablet with a trackpad) */
 @media (hover: hover) {
-  a.row:hover { background:rgba(255,255,255,.035); }
+  a.row:hover { background:rgba(255,255,255,.065); }
   .btn:hover { filter:brightness(1.08); } .ibtn:hover, .seg a:hover { background:var(--s2); color:var(--t1); }
   nav a:hover { color:var(--t1); } .sh a:hover, .backbar:hover { opacity:.85; }
 }
 a:focus-visible, button:focus-visible, input:focus-visible { outline:2px solid var(--acc); outline-offset:2px; }
+a.row:focus-visible { outline-offset:-2px; border-radius:12px; }
 .install .later { background:none; border:0; color:var(--t3); font:600 13px Inter, sans-serif; cursor:pointer; padding:0 6px; }
 /* Tablet portrait (600-767px): the phone layout, a bit wider */
 @media (min-width: 600px) and (max-width: 767px) { body.app { max-width:680px; } body.app nav { max-width:680px; } }

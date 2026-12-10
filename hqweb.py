@@ -222,7 +222,9 @@ section { display:flex; flex-direction:column; gap:10px; }
 .tile .media img, .tile .media video { width:100%; height:100%; object-fit:cover; display:block; }
 .tile .badge { position:absolute; left:8px; bottom:8px; display:inline-flex; align-items:center; gap:5px; padding:4px 8px; border-radius:99px;
   background:rgba(0,0,0,.6); color:#fff; font-size:12px; font-weight:600; backdrop-filter:blur(6px); }
-.tile .site { position:absolute; inset:0; display:grid; place-items:center; color:var(--t2); font-weight:650; font-size:14px; text-align:center; padding:12px; }
+.tile .site { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; text-align:center; padding:12px;
+  background:radial-gradient(120% 90% at 50% 30%, rgba(255,45,111,.28), transparent 70%), linear-gradient(160deg, #24101b, #0f0d14); color:var(--t1); font-size:15px; }
+.tile .playc { width:52px; height:52px; border-radius:50%; background:rgba(255,255,255,.12); display:grid; place-items:center; color:#fff; padding-left:3px; }
 .tile .by { display:flex; align-items:center; gap:7px; font-size:13px; color:var(--t2); min-width:0; padding:0 2px; }
 .tile .by .nm { font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--t1); }
 .tile .cap { font-size:13px; color:var(--t2); padding:0 2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:-4px; }
@@ -1215,8 +1217,8 @@ class HQ:
         for c in items:
             ago = ago_text(c["t"])
             if c["kind"] == "link":
-                inner = (f'<img src="{esc(c["thumb"])}" alt="" loading="lazy">' if c["thumb"] else f'<span class="site">{esc(c["site"])} clip</span>')
-                media_html = f'<a class="media" href="{esc(c["src"])}" target="_blank" rel="noopener">{inner}<span class="badge">{ic("play", 12)}{esc(c["site"])}</span></a>'
+                inner = (f'<img src="{esc(c["thumb"])}" alt="" loading="lazy">' if c["thumb"] else f'<span class="site"><span class="playc">{ic("play", 22)}</span><b>{esc(c["site"])}</b><span class="t3 sm">Tap to watch</span></span>')
+                media_html = f'<a class="media" href="{esc(c["src"])}" target="_blank" rel="noopener">{inner}{f'<span class="badge">{ic("play", 12)}{esc(c["site"])}</span>' if c["thumb"] else ""}</a>'
             elif c["kind"] == "video":
                 media_html = (f'<a class="media" href="{esc(c["jump"])}" data-video="{esc(c["src"])}"><img src="{esc(c["thumb"])}" alt="" loading="lazy">'
                               f'<span class="badge">{ic("play", 12)}Video</span></a>')

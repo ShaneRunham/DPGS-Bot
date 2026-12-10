@@ -60,12 +60,12 @@ tracked(d, (112, 340), "COMING SOON", font(26, "Bold"), PINK, 6)
 hf = font(84, "Black")
 d.text((106, 384), "The crew app", font=hf, fill=INK)
 d.text((106, 482), "is almost here.", font=hf, fill=INK)
-ff = font(34, "Medium")
+ff = font(44, "Medium")
 for k, (t1, t2) in enumerate([("Your rider card", "and plate"), ("The weekly leaderboard,", "live"), ("Who's in voice,", "right now")]):
-    y = 650 + k * 62
-    d.rounded_rectangle((112, y + 13, 124, y + 25), 3, fill=PINK)
-    x = 146; d.text((x, y), t1, font=font(34, "SemiBold"), fill=INK)
-    d.text((x + d.textlength(t1 + " ", font=font(34, "SemiBold")), y), t2, font=ff, fill=DIM)
-d.text((112, 880), "Phone, tablet and PC", font=font(28, "Medium"), fill=(120, 120, 130))
+    y = 628 + k * 74
+    d.rounded_rectangle((112, y + 18, 127, y + 33), 4, fill=PINK)
+    x = 150; d.text((x, y), t1, font=font(44, "SemiBold"), fill=INK)
+    d.text((x + d.textlength(t1 + " ", font=font(44, "SemiBold")), y), t2, font=ff, fill=DIM)
+d.text((112, 880), "Phone, tablet and PC", font=font(38, "Medium"), fill=(140, 140, 150))
 img.convert("RGB").save("teaser2.png", optimize=True)
 print("ok")

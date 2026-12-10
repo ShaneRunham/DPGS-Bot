@@ -42,7 +42,11 @@ class Rider:
         plate = path.read_bytes() if path else (await pl.blank_plate() if pl else None)   # none yet: blank Temp Tag
         row = [lvmod.bare(badge).upper()] if badge else ["NONE YET · LEVEL 5 GETS THE FIRST"]
         # drawing takes about a second: do it off the event loop so the bot (and the HQ website) never stall on it
-        return await asyncio.to_thread(rider_card, avatar, lvmod.plain(member.display_name),
+        import licence
+        name = lvmod.plain(member.display_name)
+        if licence.clean(name) == "New rider":   # a display name with no letters ("❄️"): use their username
+            name = member.name
+        return await asyncio.to_thread(rider_card, avatar, name,
                                        stats(level, rank, xp, crew.rank_of(member), tenure), row, since, plate)
 
     async def rider(self, interaction, member=None):

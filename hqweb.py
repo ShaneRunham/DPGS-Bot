@@ -267,7 +267,8 @@ details.acc[open] summary .cur { color:var(--acc); }
 .pm-save:disabled { background:var(--s3); color:var(--t3); box-shadow:none; cursor:default; }
 .fchips { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; margin:0 -16px; padding:0 16px; }
 .fchips::-webkit-scrollbar { display:none; }
-.fchips span { white-space:nowrap; }
+.fchips { gap:6px; }
+.fchips span { white-space:nowrap; padding:0 11px; font-size:13.5px; }
 .clips.swipe { display:flex; overflow-x:auto; scroll-snap-type:x mandatory; gap:10px; margin:0 -16px; padding:0 16px; scrollbar-width:none; scroll-padding-inline:16px; }
 .clips.swipe::-webkit-scrollbar { display:none; }
 .clips.swipe .tile { flex:0 0 42%; scroll-snap-align:start; }
@@ -304,7 +305,7 @@ nav a.on .pill { background:var(--acc-s); color:var(--acc); }
   font:700 22px Inter, sans-serif; letter-spacing:.35em; text-align:center; text-transform:uppercase; }
 .code::placeholder { color:var(--t3); letter-spacing:.1em; font-size:15px; font-weight:500; }
 .or { display:flex; align-items:center; gap:12px; color:var(--t3); font-size:13px; margin:18px 0 14px; }
-body:not(.app) { padding-bottom:0; }
+body:not(.app) { padding-bottom:0; min-height:0; }
 .center-screen { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:16px;
   padding:calc(24px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom)); text-align:center; overflow:auto; }
 .loginwrap { min-height:100vh; min-height:100dvh; display:flex; flex-direction:column; padding:0 24px 40px;
@@ -572,7 +573,7 @@ MANIFEST = {
 }
 
 # Service worker: keeps the font and icons, and shows a friendly page when the PC (and so the site) is offline.
-SW = """const C = 'dpgs-hq-v6';
+SW = """const C = 'dpgs-hq-v7';
 const KEEP = ['/offline', '/static/Inter-latin.woff2', '/static/icon-192.png', '/static/icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(KEEP))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k))))); self.clients.claim(); });
@@ -1161,7 +1162,7 @@ class HQ:
         body = (f'<label class="search">{ic("search", 18)}<input id="q" type="search" placeholder="Search: a name, ban, crew rank…" autocomplete="off" enterkeyhint="search" aria-label="Search the mod log"></label>'
                 + '<div class="fchips chips" role="group" aria-label="Show">' + "".join(
                     f'<label><input type="radio" name="kind" value="{k}"{" checked" if not k else ""}><span>{lab}</span></label>'
-                    for k, lab in (("", "All"), ("staff", "Staff actions"), ("del", "Deleted"), ("edit", "Edited"), ("join", "Joins & leaves"), ("nick", "Nicknames"))) + "</div>"
+                    for k, lab in (("", "All"), ("staff", "Staff"), ("del", "Deleted"), ("edit", "Edited"), ("join", "Leaves"), ("nick", "Names"))) + "</div>"
                 + (f'<div class="card list inbox modlog">{rows}</div>' if rows else
                    '<div class="card empty"><div class="iconbox">' + ic("shield") + '</div><div><div class="nm">Nothing logged yet</div></div></div>')
                 + '<div id="q-none" class="card empty hide"><div class="iconbox">' + ic("search") + '</div><div><div class="nm">Nothing matches “<b></b>”</div>'

@@ -60,10 +60,11 @@ def private() -> bool:
     return access() != "on"
 
 
-# Never let in, whatever the launch stage (Shane 2026-12-10: the other two Co-Owners, "don't need the app"). They get the
-# same "isn't open yet" as anyone else who can't get in, so nothing gives it away.
+# Never let in, whatever the launch stage (Shane 2026-12-10: the other two Co-Owners, "don't need the app", then bobbyyy).
+# They get the same "isn't open yet" as anyone else who can't get in, so nothing gives it away.
 NEVER = {000000000000000000,   # tee1one (T K)
-         000000000000000000}   # maverick0151_ (HARLZ)
+         000000000000000000,   # maverick0151_ (HARLZ)
+         000000000000000000}   # rgb3nn3tt95 (bobbyyy)
 # The staff test before launch (HQ_PUBLIC=staff): just Shane and these two (Shane 2026-12-10: "just us 3").
 TESTERS = {000000000000000000,   # Kingpin (Founder)
            000000000000000000}   # Wheelie racer (Owner)

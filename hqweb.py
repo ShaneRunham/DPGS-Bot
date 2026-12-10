@@ -286,6 +286,11 @@ nav { view-transition-name: nav; }
 /* installed iPhone app: keep the page below the clock and notch */
 @media (display-mode: standalone) { body { padding-top: env(safe-area-inset-top); } }
 /* mouse and keyboard (PC, tablet with a trackpad) */
+@media (min-width: 1000px) {
+  .pm-top { display:grid; grid-template-columns:minmax(0, 5fr) minmax(0, 6fr); gap:16px 24px; align-items:start; }
+  .pm-top > .pm-prev { grid-column:1; grid-row:1 / span 3; position:sticky; top:16px; }
+  .pm-top > :not(.pm-prev) { grid-column:2; }
+}
 @media (hover: hover) {
   a.row:hover { background:rgba(255,255,255,.065); }
   .btn:hover { filter:brightness(1.08); } .ibtn:hover, .seg a:hover { background:var(--s2); color:var(--t1); }
@@ -322,7 +327,6 @@ a.row { transition:background .15s; } a.row:active { background:rgba(255,255,255
   body.app { max-width:none; padding:0 0 48px 232px; }
   body.app > :not(nav):not(.toast) { max-width:900px; margin-left:auto; margin-right:auto; }
   .clips { grid-template-columns:repeat(4, 1fr); }
-  .pm-top { display:grid; grid-template-columns:1fr; }
   .pm-save { bottom:16px; }
   body.app nav { left:0; top:0; bottom:0; transform:none; width:232px; max-width:none; flex-direction:column; gap:4px;
     border-top:0; border-right:1px solid var(--line); padding:76px 14px 24px; }

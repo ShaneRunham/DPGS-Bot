@@ -61,11 +61,9 @@ Screenshots from Discord on my phone. Members' names and pictures are blurred.
 
 - **`/announce`** opens a form, then shows a preview. It posts in three house styles: as the staff member's own name
   through a webhook, the same with the crew's emoji, or a card from the bot. Rideouts become Discord events
-- **Strikes** for rideout rules: Apps › Give strike on a member. Strikes expire after 60 days; the ladder is warning,
-  final warning, sit out a ride, then demotion
 - **Staff log:** one channel with a thread per log. The mod log covers deleted and edited messages (and who deleted
   them), nickname changes, kicks, bans and leaves
-- **Weekly summary** DM: joins and leaves, spam caught, bans, strikes and top riders
+- **Weekly summary** DM: joins and leaves, spam caught, bans and top riders
 - **`/purge`**: delete up to 1,000 recent messages in a channel, or one member's, after a private confirm. Pinned messages are kept, it stops at Discord's 14-day limit, and it logs one line instead of one per message
 - **`/handle`**: staff switch a member's `(@RobloxUser)` handle off or back on
 - **`/tempstaff`**: a moderator role for a set number of days that comes off by itself
@@ -89,9 +87,9 @@ It started read-only, and the audit still changes nothing.
 `bot.py` starts it and wires everything up · `checks.py` the audit · `welcome.py` / `licence.py` the licences ·
 `nicknames.py` names · `levels.py` / `rankcard.py` levels · `rider.py` / `ridercard.py` profiles ·
 `plates.py` / `platekit/` number plates and the plate wall · `media.py` · `crew.py` · `selfroles.py` · `checkin.py` ·
-`trap.py` · `nightwatch.py` · `checklist.py` · `announce.py` · `strikes.py` · `stafflog.py` / `modlog.py` ·
+`trap.py` · `nightwatch.py` · `checklist.py` · `announce.py` · `stafflog.py` / `modlog.py` ·
 `summary.py` · `roleaudit.py` · `milestones.py` · `snapshot.py` backups · `cards.py` the house card style ·
 `staffroles.py` · `purge.py` · `tempstaff.py` · `blscount.py` the player count.
-`tests/` has 194 offline tests using fake server objects; my Forgejo CI runs them on every push.
+`tests/` has 188 offline tests using fake server objects; my Forgejo CI runs them on every push.
 
 Server, channel and member IDs, tokens and members' names are replaced before publishing.

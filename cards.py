@@ -1,7 +1,7 @@
 """DPGS house cards (2026-11-30, Shane approved the clean style): every bot card is built the same way, with a small
 label, a bold title, short lines, DPGS number tiles for steps, the 3D logo in the corner, one colour per kind and the
 same footer. No banners. announce.py, selfroles.py, checkin.py and welcome.py use house(); the static cards
-(rules, map, battles, trades, guides, suggestions) are defined here and put live with scripts that edit the existing
+(rules, map, battles, trades, guides) are defined here and put live with scripts that edit the existing
 messages in place (ids in memory dpgs-channel-layout).
 """
 from __future__ import annotations
@@ -58,8 +58,17 @@ SERVER_RULES = [
 ]
 
 
+RIDE = {  # rideout rules (kept from strikes.py when strikes were cut, 2026-12-10)
+    "lead": ("Follow the lead", "The host sets the route and the pace."),
+    "formation": ("Stay in formation", "No racing ahead or wandering off on your own."),
+    "ramming": ("No ramming or griefing", "Not crew, not randoms, not anyone."),
+    "late": ("Be on time", "Late? Catch up quietly, don't hold the ride up."),
+    "host": ("Host's word is final", "Arguments go to staff after the ride, not in-game."),
+    "respect": ("Represent DPGS", "No toxicity in chat or voice."),
+}
+
+
 def rules(g) -> list[discord.Embed]:
-    from strikes import EXPIRE_DAYS, RULES as RIDE
     links = {"trades": ch(g, "trades"), "media": ch(g, "media")}
     server = house(PINK, "📕 SERVER RULES", "Follow these and you'll never hear from staff",
                    "\n".join(f"{n(i)} **{a}** {b.format(**links)}" for i, (a, b) in enumerate(SERVER_RULES, 1)),
@@ -67,11 +76,9 @@ def rules(g) -> list[discord.Embed]:
                                           "-# Scams, hate, NSFW and leaks skip straight to a ban.", False)],
                    footer="DPGS · Staff have the final say")
     ride = house(PURPLE, "🏍️ ON RIDEOUTS", "Ride like DPGS",
-                 "Break these and you get a strike.\n\n" +
                  "\n".join(f"{n(i)} **{a}.** {b}" for i, (a, b) in enumerate(RIDE.values(), 1)),
-                 [("Strikes", "**1** warning · **2** final warning · **3** sit out the next rideout · "
-                              f"**4** demotion or removal\n-# Strikes expire after {EXPIRE_DAYS} days. "
-                              "Think one's unfair? Message a Higher Up.", False)],
+                 [("If you break them", "⚠️ Warning › ⚠️ Final warning › 🪑 Sit out the next ride › 👢 Demotion or removal\n"
+                                        "-# Think it's unfair? Message a Higher Up.", False)],
                  footer="DPGS · Being here means you agree to these", logo=False)
     return [server, ride]
 
@@ -137,31 +144,6 @@ def trades(g) -> discord.Embed:
                  footer="DPGS · Want more eyes on it? bikelifesociety.com/trading")
 
 
-# --- ⚠️ strikes (staff) --------------------------------------------------------------------
-def strike_guide(g) -> discord.Embed:
-    from strikes import EXPIRE_DAYS
-    return house(STAFF, "⚠️ STAFF GUIDE", "Strikes",
-                 f"For rideout rule breaks only. The rules are in {ch(g, 'rules')}, under 🏍️ On rideouts.",
-                 [("Give a strike", steps(["Long-press (phone) or right-click (PC) the member or a message of theirs",
-                                           "**Apps › Give strike**",
-                                           "Pick the rule, say what happened, add the ride if you want",
-                                           "It posts here and they get a DM automatically"]), False),
-                  (f"What happens next (strikes expire after {EXPIRE_DAYS} days)",
-                   "**1** → warning DM, nothing else\n**2** → final warning DM\n"
-                   "**3** → 🚨 they sit out the next rideout. Tell the host.\n"
-                   "**4+** → 🚨 demotion or removal. Higher Ups decide together.\n"
-                   "The bot only keeps the record. **You** carry out 3 and 4.", False),
-                  ("Buttons on each strike", "↩️ **Remove**: wrong person, mistake, or appeal accepted. They get a DM.\n"
-                                             "📋 **Record**: their full history (only you see it)", False),
-                  ("Ground rules", '• Be specific: "rammed 3 riders at the docks", not "being annoying"\n'
-                                   "• One incident = one strike. Don't stack them for the same thing.\n"
-                                   "• Not for stuff outside rideouts, handle that normally\n"
-                                   "• Appeals come to Higher Ups by DM. If you gave the strike, let someone else decide.",
-                   False)],
-                 footer="DPGS · Co-Owners and up, plus Temp Staff")
-
-
-# --- 💡 suggestions -------------------------------------------------------------------------
 # --- ✅ verification (2026-11-30, Shane: replaces his hand-written pinned message) ----------------------
 def verification(g) -> discord.Embed:
     """Sits under Bloxlink's Verify panel, so the button is "above"."""
@@ -193,7 +175,7 @@ def rideouts(g) -> discord.Embed:
                         "list › **Events**) and Discord reminds you",
                         f"**Fancy one now?** Say so in {ch(g, 'main-chat')} and jump in {ch(g, 'Main VC')}"]),
                  [("Good to know", f"Turn on 🏍️ Rideouts in {ch(g, 'roles')} to get pinged · times show in your own "
-                                   f"time zone · rules and strikes: {ch(g, 'rules')}", False)])
+                                   f"time zone · rideout rules: {ch(g, 'rules')}", False)])
 
 
 # --- 🪤 trap (2026-11-30, replaces the Honeypot bot) ------------------------------------------------------
@@ -210,7 +192,6 @@ def staff_log(g) -> discord.Embed:
     return house(STAFF, "🧾 STAFF LOG", "Every log, one channel",
                  "Each kind of log has its own thread here. Open one, or **Follow** the ones you care about.\n\n"
                  "🛡️ **Mod log** · deleted and edited messages, nicknames, kicks, bans, leaves\n"
-                 "⚠️ **Strikes** · strikes given and removed, plus the strikes guide\n"
                  "🪤 **Spam trap** · accounts removed by the trap\n"
                  "🎯 **Activity checks** · the monthly check-in report and 📨 Nudge",
                  footer="DPGS · Co-Owners and up, plus Temp Staff · testing still goes in bot-testing")

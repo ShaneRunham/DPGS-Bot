@@ -96,6 +96,11 @@ class Audit(unittest.TestCase):
         for n in ("Miami 3", crew.ELITE, "📅 1 Year", "Badge"):
             self.assertNotIn(n, text)
 
+    def test_role_only_bots_hold_is_not_empty(self):
+        bots = role(9, "Bot")
+        bots.members.append(NS(bot=True))
+        self.assertNotIn("Bot", "\n".join(roleaudit.empty_part(guild([bots], []), [], [])))
+
     def test_old_backup_picks_a_month_ago(self):
         with tempfile.TemporaryDirectory() as d:
             for stamp in ("20261101-040000", "20261108-040000", "20261129-040000", "20261206-040000"):

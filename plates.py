@@ -102,7 +102,7 @@ STYLE_INFO = {  # the line under each option in the Style dropdown
     "kosmodo": "Black JDM plate, cyan, dragon",
     "ukrear": "UK rear plate, yellow, 4D letters", "ukfront": "UK front plate, white, 4D letters",
     "ukbike": "UK bike plate, yellow, name on two lines", "usbike": "US motorcycle plate, black and gold",
-    "trade": "Red-on-white trade plate, shows your trader rank", "jumper": "Knitted Christmas jumper, reindeer and trees",
+    "trade": "Red-on-white trade plate with a licence number", "jumper": "Knitted Christmas jumper, reindeer and trees",
     "camowood": "Woodland camo, cream letters", "camourban": "Grey digital camo, black letters",
     "camodesert": "Desert camo, brown letters", "diamond": "Aluminium tread plate, black letters",
 }
@@ -355,24 +355,10 @@ class Plates:
         fin = self.finish(member, {**r, "style": style}) if adds else None
         return {"text": r["text"], "style": style, "font": font, "slogan": r.get("slogan"),
                 "condition": r.get("condition", "clean") if worn else "clean", "month": month, "year": year,
-                "ink": self.ink(style, r), "rank": self.trade_rank(member) if style == "trade" else None,
+                "ink": self.ink(style, r), "rank": None,   # trader ranks were cut 2026-12-10: the Trade plate shows a licence number
                 "finish": fin, "lights": (r.get("lights") or "off") if fin and fin.startswith("glow-") else None,
                 "frame": r.get("frame") if adds and r.get("frame") in {k for k, _, _ in FRAMES[1:]} else None,
                 "sticker": r.get("sticker") if adds and r.get("sticker") in {k for k, _ in STICKERS[1:]} else None}
-
-    def trade_rank(self, member) -> str | None:
-        """"PRO TRADER · 25 TRADES" for the Trade plate's corner, or None (it shows a licence number instead)."""
-        tr_ = getattr(self.bot, "trades", None)
-        try:
-            held = [x for x in tr_.tier_roles(member.guild) if x and x in member.roles] if tr_ else []
-            if not held:
-                return None
-            emo, _, rest = held[-1].name.partition(" ")
-            label = rest if rest and not emo.isalnum() else held[-1].name
-            return f"{label.upper()} · {tr_.stats(member.id)[0]} TRADES"
-        except Exception:
-            log.exception("plates: trade rank")
-            return None
 
     @staticmethod
     def ink(style: str, r: dict) -> str | None:

@@ -8,7 +8,7 @@ def staff_guide():
         "**Long-press** = hold on a member or message, then tap **Apps**.",
         fields=[
             ("🛡️ Someone breaks the rules",
-             "Rideout rules → long-press them › **Give strike**\n"
+             "Broke the rideout rules → warn them; sit them out next ride if it keeps happening\n"
              "Spam in a channel → `/purge`\n"
              "Overnight, the bot times out spam and reports and DMs Shane", False),
             ("🏁 Tryouts & ranks",

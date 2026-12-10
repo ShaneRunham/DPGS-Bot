@@ -13,7 +13,7 @@ import selfroles  # noqa: E402
 def member(roles=()):
     m = mock.MagicMock()
     m.roles = list(roles); m.display_name = "Rider"; m.send = mock.AsyncMock()
-    m.guild.roles = [NS(name=n) for n in ("Announcements", "Rideouts", "Battles", "Polls", "Giveaways", "Trades")]
+    m.guild.roles = [NS(name=n) for n in ("Announcements", "Rideouts", "Trades")]
     return m
 
 

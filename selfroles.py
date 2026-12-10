@@ -16,9 +16,6 @@ from announce import EMOJI, FOOTER, LOGO_URL
 ROLES = {  # key -> (role name without its emoji, emoji, what it pings for); matches announce.TYPES
     "announcements": ("Announcements", "📣", "Crew news, server updates and heads-ups"),
     "rideouts": ("Rideouts", "🏍️", "When a rideout is on"),
-    "battles": ("Battles", "⚔️", "Battles and who's up"),
-    "polls": ("Polls", "🗳️", "Have your say on crew decisions"),
-    "giveaways": ("Giveaways", "🎉", "New giveaways"),
     "trades": ("Trades", "💱", "Trading news and big drops"),
 }
 PINK = 0xFF286E
@@ -52,7 +49,7 @@ def verified_card(member) -> discord.Embed:
     """DMed when someone verifies (PING_DM=on, 2026-12-03): pick pings while they're paying attention."""
     e = discord.Embed(colour=PINK, title=f"You're in, {member.display_name} 🏍️",
                       description="You're verified, so the whole server is open now.\n\n"
-                                  "**Pick what you want to be pinged for.** No ping = you'll miss rides and giveaways. "
+                                  "**Pick what you want to be pinged for.** No ping = you'll miss rides and news. "
                                   "Tap again to turn one off. You can change these any time in 🔔・roles.\n\n" +
                                   "\n".join(f"{emo} **{name}** · {what}" for name, emo, what in ROLES.values()))
     e.set_author(name="🔔 PICK YOUR PINGS")

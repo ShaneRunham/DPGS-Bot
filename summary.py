@@ -1,6 +1,6 @@
 """Weekly summary DM (2026-12-01, Shane): every Sunday at 18:55 UK (before the levels week resets at 19:00) the bot
-DMs Shane one message about the past 7 days: joins and leaves, spam trap catches, bans, kicks,
-strikes, and the week's top riders. Counts the bot can't read back from other features' state are kept here
+DMs Shane one message about the past 7 days: joins and leaves, spam trap catches, bans, kicks
+and the week's top riders. Counts the bot can't read back from other features' state are kept here
 (summary.json, gitignored): joins, leaves, trap catches, bans, kicks. Off unless SUMMARY=on.
 """
 from __future__ import annotations
@@ -51,8 +51,6 @@ class Summary:
 
     def build(self, g: discord.Guild, now: float) -> discord.Embed:
         c = self.st["counts"]
-        s = getattr(self.bot, "strikes", None)
-        strikes = sum(1 for x in (s.st["items"].values() if s else []) if in_week(x.get("at"), now))
         lv = getattr(self.bot, "levels", None)
         top = lv.ranked(g, lv.st["week"])[:3] if lv else []
         humans = sum(1 for m in g.members if not m.bot)
@@ -63,7 +61,7 @@ class Summary:
                         f"**{humans}** members ({verified} verified) · **+{c.get('joins', 0)}** joined · "
                         f"**-{c.get('leaves', 0)}** left",
                         [("🛡️ Safety", f"{c.get('trap', 0)} caught by the trap\n{c.get('bans', 0)} bans · "
-                                       f"{c.get('kicks', 0)} kicks · {strikes} strikes", True),
+                                       f"{c.get('kicks', 0)} kicks", True),
                          ("🏆 Top riders this week", "\n".join(
                              f"{m_} **{p.display_name}** · {x:,} XP" for m_, (p, x) in zip("🥇🥈🥉", top)) or "No XP yet",
                           False)],

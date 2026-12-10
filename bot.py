@@ -21,13 +21,13 @@ Two things it does besides reporting (2026-11-26):
 - Media: #media is for bikes, clips and memes; posts get a 🔥 and a thread opens only when someone replies (the
   reply is moved in); chat is removed; a how-it-works card is kept near the bottom (media.py, MEDIA=on, MEDIA_V3).
 - Activity check: monthly ✅ I'm active card, day-4 DM reminder, report in bot-testing (checkin.py, CHECKINS=on).
-- Strikes: rideout rules and a staff strike record, member menu > Apps > Give strike (strikes.py, 2026-11-28).
 - Purge: /purge <1-1000> [member], staff bulk delete with a confirm, pinned and 14+ day old kept, logged (purge.py, 2026-12-03, PURGE=off|shane|on).
 - Backup: every Sunday 04:00 it saves the whole layout to backups/auto-*.json (snapshot.py), keeping 12.
 - Night watch: while no staff are around it stops spam bots, floods and new-account links, times out people 3 members /report, slows chats in a raid, and DMs Shane everything (nightwatch.py, 2026-12-10, NIGHT_WATCH=off|shane|on).
 - New rider checklist: on verify a DM with 3 steps (plate, hi in #main-chat, voice) that tick themselves, XP for each (checklist.py, 2026-12-10, CHECKLIST=off|shane|on).
 Cut 2026-12-10 for lack of use (Shane): suggestions, trades system, garage, rides tool, giveaways, help desk,
-contact staff, tryouts, BLS update cards, the weekly /inspect report (all in git history).
+contact staff, tryouts, strikes, BLS update cards, the weekly /inspect report, the Battles/Giveaways/Polls
+ping roles (all in git history).
 - Role audit: 1st of the month 12:00 a DM to Shane: staff roles and changes, permission changes, misfit roles, empty roles (roleaudit.py, 2026-12-10, ROLE_AUDIT=off|on).
 It changes nothing else: no roles or channels; the only messages it removes are in #media (media.py), plus spam the night watch removes while no staff are around (nightwatch.py)."""
 import asyncio
@@ -50,7 +50,6 @@ import checks
 import nicknames
 import selfroles
 import snapshot
-import strikes
 import media
 import trap
 import levels
@@ -103,7 +102,6 @@ class InspectBot(discord.Client):
         self.seen = {int(k): dt.datetime.fromisoformat(v) for k, v in data.get("seen", {}).items()}
         self.dirty = "since" not in data
         self.names = nicknames.load_names()
-        self.strikes = strikes.Strikes(self)
         self.media = media.Media(self)
         self.levels = levels.Levels(self)
         self.modlog = modlog.ModLog(self)
@@ -157,7 +155,7 @@ class InspectBot(discord.Client):
             self.milestones.prime(g)
 
     async def on_interaction(self, interaction: discord.Interaction):
-        for box in (self.strikes, self.checkins, self.announce, self.selfroles, self.levels, self.rider, self.plates,
+        for box in (self.checkins, self.announce, self.selfroles, self.levels, self.rider, self.plates,
                     self.purge, self.crew, self.nightwatch):  # buttons and forms of each feature
             if await box.handle(interaction):
                 return  # commands go to the tree
@@ -414,15 +412,6 @@ async def cancel_rideout(interaction: discord.Interaction, message: discord.Mess
     await bot.announce.open_cancel(interaction, message)
 
 
-@bot.tree.context_menu(name="Give strike")
-@app_commands.guild_only()
-@app_commands.default_permissions(kick_members=True)  # Staff and above + Temp Staff (Shane 2026-12-02)
-async def give_strike(interaction: discord.Interaction, member: discord.Member):
-    """Member menu > Apps > Give strike: a rideout strike (strikes.py). Higher Ups and above only."""
-    await bot.strikes.open_form(interaction, member)
-
-
-
 @bot.tree.context_menu(name="Crew rank")
 @app_commands.default_permissions(kick_members=True)
 @app_commands.guild_only()
@@ -479,17 +468,6 @@ async def toggle_handle(interaction: discord.Interaction, member: discord.Member
         await bot.modlog.post(interaction.guild, e)
     except Exception:
         log.exception("handle toggle: couldn't log")
-
-
-@bot.tree.context_menu(name="Give strike")
-@app_commands.guild_only()
-@app_commands.default_permissions(kick_members=True)  # Staff and above + Temp Staff (Shane 2026-12-02)
-async def give_strike_msg(interaction: discord.Interaction, message: discord.Message):
-    """Message menu > Apps > Give strike: strikes the message's author (same form as the member menu)."""
-    member = message.author if isinstance(message.author, discord.Member) else interaction.guild.get_member(message.author.id)
-    if not member:
-        return await interaction.response.send_message("They're not in the server any more.", ephemeral=True)
-    await bot.strikes.open_form(interaction, member)
 
 
 @bot.tree.command(name="purge", description="Delete recent messages here, up to 1000 (staff; you confirm first)")

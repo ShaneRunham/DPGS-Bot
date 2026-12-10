@@ -140,7 +140,7 @@ def empty_part(g, badge_ids: list[int], keep: list[str]) -> list[str]:
     skip = set(keep) | set(crew.RANKS) | {crew.NEW} | {n for _, n in crew.TENURE}
     empty = [r.name for r in sorted(g.roles, key=lambda r: -r.position)
              if not r.managed and not r.is_default() and r.id not in badge_ids and r.name not in skip
-             and not any(not m.bot for m in r.members)]
+             and not r.members]   # a role only bots hold ("Bot") isn't unused: deleting it cut the bots off, 2026-12-10
     return ["**🗑️ Roles nobody has**"] + ([", ".join(empty) + "\n-# Delete any you don't need."] if empty else ["None."])
 
 

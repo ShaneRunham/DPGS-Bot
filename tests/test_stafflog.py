@@ -15,10 +15,8 @@ class Fallback(unittest.TestCase):
         return NS(text_channels=[NS(name=n) for n in names])
 
     def test_old_channels_until_staff_log_exists(self):
-        g = self.guild("⚠️・strike-log", "🧾・trade-log", "🧪・bot-testing")
+        g = self.guild("🧪・bot-testing")
         got = lambda k: asyncio.run(stafflog.target(None, g, k))
-        self.assertEqual(got("strikes").name, "⚠️・strike-log")
-        self.assertEqual(got("trades").name, "🧾・trade-log")
         self.assertEqual(got("trap").name, "🧪・bot-testing")
         self.assertIsNone(got("mod"))  # the mod log only exists in #staff-log
 

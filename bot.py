@@ -71,6 +71,7 @@ import tempstaff
 import tryouts
 import contact
 import crew
+import stafflog
 import milestones
 import blscount
 import welcome
@@ -300,6 +301,16 @@ class InspectBot(discord.Client):
         asyncio.create_task(self.modlog.on_member_update(before, after))
         if before.roles != after.roles:
             await self.tryouts.on_member_update(before, after)  # Trialist taken off by hand = dropped out
+        if before.roles != after.roles:
+            try:
+                line = await self.levels.guard(before, after)   # BADGE_GUARD=on: hand-given level badges are undone
+            except discord.HTTPException as e:
+                line = None
+                log.warning("badge guard: %s", e)
+            if line:
+                th = await stafflog.target(self, after.guild, "mod")
+                if th:
+                    await th.send(line, allowed_mentions=discord.AllowedMentions.none())
         if before.roles != after.roles and self.plates.rec(after.id):   # staff role change: move their plate on the wall
             self.plates.schedule_wall(after.guild)
         if welcome.verified(after) and not welcome.verified(before):

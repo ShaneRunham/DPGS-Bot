@@ -12,6 +12,7 @@ week's top 3 riders in #🗨・main-chat on Sundays at 19:00 UK. State: levels.j
 """
 from __future__ import annotations
 
+import asyncio
 import datetime as dt
 import io
 import json
@@ -258,6 +259,40 @@ class Levels:
         if target:
             await member.add_roles(target, reason=f"Level {level} badge")
         return target.name if target and target not in have else None
+
+    async def guard(self, before: discord.Member, after: discord.Member) -> str | None:
+        """BADGE_GUARD=on (Shane 2026-12-10: badges were being given by hand): if someone's level badges were changed
+        by anyone but the bot, put back the one their level earns. Returns a staff-log line, or None."""
+        if os.environ.get("BADGE_GUARD", "off") != "on" or mode() != "on":
+            return None
+        roles = self.badge_roles(after.guild)
+        if not roles or not all(roles):
+            return None
+        if [r for r in before.roles if r in roles] == [r for r in after.roles if r in roles]:
+            return None
+        level = level_of(self.xp(after.id))[0]
+        want = badge_for(level)
+        target = roles[want] if want >= 0 else None
+        if [r for r in after.roles if r in roles] == ([target] if target else []):
+            return None   # the change matches their level (a level-up, or the bot's own fix)
+        who = await self.who_changed(after)
+        await self.sync_badge(after, level)
+        by = f" (changed by {who.mention})" if who and who.id != after.id else " (they did it themselves)" if who else ""
+        return (f"🔁 Put {after.mention}'s level badge back{by}: level {level} = "
+                f"**{target.name if target else 'no badge yet'}**. Badges come from XP only.")
+
+    async def who_changed(self, member):
+        """Who last changed this member's roles, from the audit log (the bot has View Audit Log since 2026-12-10)."""
+        try:
+            await asyncio.sleep(1)   # the audit entry can land just after the member update
+            me = member.guild.me
+            async for e in member.guild.audit_logs(limit=10, action=discord.AuditLogAction.member_role_update):
+                fresh = (discord.utils.utcnow() - e.created_at).total_seconds() < 60
+                if fresh and getattr(e.target, "id", None) == member.id and e.user and e.user.id != getattr(me, "id", None):
+                    return e.user
+        except (discord.HTTPException, AttributeError):
+            pass
+        return None
 
     async def level_up(self, member: discord.Member, level: int):
         try:

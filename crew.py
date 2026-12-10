@@ -6,7 +6,7 @@ Ladder: 🆕 New Rider (auto on verify for people new since tryouts opened = not
 Time in the crew: one 📅 role at a time (1 Month / 3 Months / 6 Months / 1 Year), checked daily. The clock starts
 when someone passes (st["since"]); for riders from before this, their Discord join date, unless staff set it with
 /crew-since. In-game crew size: st["count"] (set with /crew, +1 per pass, -1 when staff take someone out of the
-crew); warnings at 45/50 and 50/50 ping staff and the Founder in #staff-talk.
+crew); warnings at 45/50 and 50/50 ping staff and the Founder in #staff-announcements.
 CREW in .env: off / on. State: crew.json (gitignored).
 """
 from __future__ import annotations
@@ -30,7 +30,7 @@ NEW, PROSPECT, CERTI, ELITE = "🆕 New Rider", "🌱 Prospect", "Certi Rider", 
 RANKS = (PROSPECT, CERTI, ELITE)                    # low → high; holding any of these = in the crew
 TENURE = ((365, "📅 1 Year"), (182, "📅 6 Months"), (91, "📅 3 Months"), (30, "📅 1 Month"))
 CREW_MAX, CREW_WARN = 50, 45
-STAFF_CHANNEL = "staff-talk"
+STAFF_CHANNEL = "staff-announcements"   # was staff-talk; renamed 2026-12-10 (staff chat is in #otr)
 PING = ("Co-Owner", "Higher Ups", "🔑 Temp Staff")
 OWNER = ("Founder 👑",)
 DAY = 86400

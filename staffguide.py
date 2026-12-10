@@ -1,4 +1,4 @@
-"""Staff guide (pinned in #staff-talk) and the member commands card for #bot-cmds (Shane approved 2026-12-08)."""
+"""Staff guide (pinned in #staff-announcements) and the member commands card for #bot-cmds (Shane approved 2026-12-08)."""
 import cards
 
 

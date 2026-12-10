@@ -43,6 +43,15 @@ SESSION_DAYS, LINK_MIN, NUDGE_DAYS = 30, 10, 7
 esc = html.escape
 
 
+SHANE = 000000000000000000
+
+
+def private() -> bool:
+    """Until launch only Shane can log in (Shane 2026-12-10: "I only want me to be able to use it until it's live").
+    HQ_PUBLIC=on in .env opens it to verified members."""
+    return os.getenv("HQ_PUBLIC", "off").strip().lower() != "on"
+
+
 def enabled() -> bool:
     return os.getenv("HQ_WEB", "off").strip().lower() == "on"
 
@@ -372,6 +381,8 @@ class HQ:
         g = self.guild()
         m = g.get_member(int(uid)) if g and time.time() < int(exp) else None
         if not m or not (crew.is_staff(m) or any(r.name == "Verified" for r in m.roles)):
+            return None
+        if private() and m.id != SHANE:
             return None
         return m
 

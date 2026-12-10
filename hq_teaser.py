@@ -20,7 +20,7 @@ DONE = HERE / "hq_teaser.done"
 IMAGE = HERE / "assets" / "hq-teaser.png"
 TEXT = ("**DPGS HQ**, the crew's own app, is nearly here.\n"
         "Your rider card, the leaderboard, the whole crew and who's in voice, on your **phone and PC**.\n\n"
-        "Staff are testing it now. Dropping soon 🏍️\n\n"
+        "It's being tested now. Dropping soon 🏍️\n\n"
         "**React 🔥 if you want in**")
 
 

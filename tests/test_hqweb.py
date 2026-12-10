@@ -51,6 +51,15 @@ class Tokens(unittest.TestCase):
         r = asyncio.run(h.login(make_mocked_request("GET", f"/login?t={t}")))
         self.assertIn("expired", r.text)
 
+    def test_private_means_shane_only(self):
+        shane, other = member(hqweb.SHANE), member(5)
+        h = hq([shane, other])
+        tok = lambda uid: hqweb.sign(f"s:{uid}:{int(time.time()) + 60}")
+        with mock.patch.dict(os.environ, {"HQ_PUBLIC": "off"}):
+            self.assertIs(h.member(make_mocked_request("GET", "/", headers={"Cookie": f"hq={tok(hqweb.SHANE)}"})), shane)
+            self.assertIsNone(h.member(make_mocked_request("GET", "/", headers={"Cookie": f"hq={tok(5)}"})))
+
+    @mock.patch.dict(os.environ, {"HQ_PUBLIC": "on"})
     def test_session_needs_verified_member(self):
         ok, outsider = member(5), member(6, roles=())
         h = hq([ok, outsider])

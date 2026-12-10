@@ -1,6 +1,6 @@
 """One-off (2026-12-10, Shane): the DPGS HQ "coming soon" teaser in #announcements, no ping, with the bot's own 🔥
 so people react. `python hq_teaser.py preview` DMs Shane the exact post; no argument posts it (run by the user timer
-hq-teaser.timer at 19:00 UK, enabled only after Shane's go). Safe to run twice: it won't post a second time.
+hq-teaser.timer at 08:00 UK on 10 Dec, Shane's choice). Safe to run twice: it won't post a second time.
 """
 import asyncio
 import os
@@ -41,7 +41,7 @@ async def main(preview: bool):
             f = discord.File(IMAGE, "dpgs-hq-teaser.png")
             if preview:
                 u = c.get_user(SHANE) or await c.fetch_user(SHANE)
-                m = await u.send("**Final preview: DPGS HQ teaser** (posts in #announcements at 7pm, no ping, the bot adds the first 🔥). Say go.",
+                m = await u.send("**Final preview: DPGS HQ teaser** (posts in #announcements at 8am, no ping, the bot adds the first 🔥). Say go.",
                                  embed=card(), file=f)
             else:
                 if DONE.exists():

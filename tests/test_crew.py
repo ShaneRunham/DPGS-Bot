@@ -85,7 +85,7 @@ class Ranks(unittest.IsolatedAsyncioTestCase):
 
     async def test_warns_at_45(self):
         g, R = guild()
-        ch = NS(name="🗣️・staff-talk", send=mock.AsyncMock())
+        ch = NS(name="📣・staff-announcements", send=mock.AsyncMock())
         g.text_channels = [ch]
         b = box(count=44)
         await b.set_rank(g, Member(roles=R), crew.PROSPECT, "staff")

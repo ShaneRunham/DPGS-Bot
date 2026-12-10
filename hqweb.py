@@ -461,15 +461,25 @@ addEventListener('click', e => {
   lb.innerHTML = '<img alt=""><span>Tap to close</span>'; lb.firstChild.src = a.href; lb.onclick = () => lb.remove();
   document.body.appendChild(lb);
 });
-// Live pages (Home, Staff): refresh the content every 30 s while the page is on screen
+// Live pages (Home, Staff): check every 30 s while on screen, and only swap the content when something changed,
+// so pictures never flicker and a swiped clips row stays where it was
 let liveAt = Date.now();
+const liveMain = document.querySelector('main[data-live]');
+let liveHTML = liveMain ? liveMain.innerHTML : null;
 setInterval(async () => {
   const main = document.querySelector('main[data-live]');
   if (!main || document.hidden || document.querySelector('.lightbox, .toast') || document.activeElement.tagName === 'INPUT') return;
   try {
     const r = await fetch(location.href, {cache:'no-store'}); if (!r.ok) return;
     const doc = new DOMParser().parseFromString(await r.text(), 'text/html');
-    const fresh = doc.querySelector('main[data-live]'); if (fresh) { main.innerHTML = fresh.innerHTML; liveAt = Date.now(); showInstall(); }
+    const fresh = doc.querySelector('main[data-live]'); if (!fresh) return;
+    if (fresh.innerHTML !== liveHTML) {
+      const row = main.querySelector('.clips.swipe'), x = row ? row.scrollLeft : 0;
+      main.innerHTML = fresh.innerHTML; liveHTML = fresh.innerHTML;
+      const row2 = main.querySelector('.clips.swipe'); if (row2) row2.scrollLeft = x;
+      showInstall();
+    }
+    liveAt = Date.now();
   } catch (e) {}
 }, 30000);
 setInterval(() => {
@@ -502,12 +512,14 @@ addEventListener('click', e => {
   lb.append(v, t); lb.onclick = () => lb.remove(); document.body.appendChild(lb);
 }, true);
 // Plate maker: live preview as you choose, Save when happy
-let pmTimer = null, pmSeq = 0;
+let pmTimer = null, pmSeq = 0, pmAbort = null;
 function pmData() { const f = document.getElementById('pm'); return Object.fromEntries(new FormData(f)); }
 async function pmPreview() {
   const box = document.querySelector('.pm-prev'), seq = ++pmSeq; box.classList.add('busy');
+  if (pmAbort) pmAbort.abort();   // a newer choice replaces the one still drawing
+  pmAbort = new AbortController();
   try {
-    const r = await fetch('/api/m/plate-preview', {method:'POST', headers:{'Content-Type':'application/json','X-HQ':'1'}, body:JSON.stringify(pmData())});
+    const r = await fetch('/api/m/plate-preview', {method:'POST', signal:pmAbort.signal, headers:{'Content-Type':'application/json','X-HQ':'1'}, body:JSON.stringify(pmData())});
     const j = await r.json(); if (seq !== pmSeq) return;
     document.getElementById('pm-err').textContent = j.error || '';
     if (j.img) document.getElementById('pm-img').src = j.img;
@@ -523,7 +535,7 @@ function pmDirty() {
   const b = f.querySelector('.pm-save'); b.disabled = now === pmStart; b.classList.toggle('hide', now === pmStart && !!document.querySelector('.pm-prev img[src^="/plate"]'));
 }
 addEventListener('DOMContentLoaded', pmDirty);
-addEventListener('change', e => { if (e.target.closest('#pm') && e.target.type === 'radio') { pmDirty(); pmPreview(); } });
+addEventListener('change', e => { if (e.target.closest('#pm') && e.target.type === 'radio') { pmDirty(); clearTimeout(pmTimer); pmTimer = setTimeout(pmPreview, 250); } });
 addEventListener('input', e => { if (e.target.id === 'pm-text') { pmDirty(); clearTimeout(pmTimer); pmTimer = setTimeout(pmPreview, 700); } });
 addEventListener('submit', async e => {
   if (e.target.id !== 'pm') return; e.preventDefault();
@@ -722,7 +734,8 @@ class HQ:
         self.runner = None
         self.push = hqpush.Push()
         self.push_tested: dict[int, float] = {}
-        self.clip_cache: tuple[float, list] = (0, [])
+        self.swr_store: dict[str, tuple[float, object]] = {}   # cached() results
+        self.swr_busy: set[str] = set()
 
     # --- server ------------------------------------------------------------------------------------------------
     async def start(self):
@@ -786,6 +799,9 @@ class HQ:
             return await handler(request)
         if not self.guild():   # the bot is still connecting to Discord: say so, and check again in a few seconds
             return self.message_page("DPGS HQ is starting up", "Give it a few seconds…", status=503, refresh=5)
+        if "warm" not in self.swr_busy and not self.swr_store:   # first request after a start: fill the caches now
+            self.swr_busy.add("warm")
+            asyncio.create_task(self.warm_caches())
         if request.path.startswith(("/login", "/logout")):
             return await handler(request)
         member = self.member(request)
@@ -1154,12 +1170,54 @@ class HQ:
                      f'<div class="txt">{esc(discord_plain(it["text"], g))}</div>{f"<div class=acts>{btns}</div>" if btns else ""}</div></div>')
         return f'<div class="card list inbox">{rows}</div>'
 
+    async def warm_caches(self):
+        try:
+            await self.clips()
+            await self.cached("modlog", 60, self._modlog_rows)
+        except Exception:
+            log.exception("hq: warming caches failed")
+
+    async def cached(self, key: str, ttl: float, fn):
+        """Stale-while-revalidate: give the saved copy straight away and refresh it in the background once it's older than
+        ttl, so no visitor waits on Discord. Only the very first call (after a restart) waits."""
+        now, hit = time.time(), self.swr_store.get(key)
+        if hit and now - hit[0] < ttl:
+            return hit[1]
+        if hit:
+            if key not in self.swr_busy:
+                self.swr_busy.add(key)
+                async def refresh():
+                    try:
+                        self.swr_store[key] = (time.time(), await fn())
+                    except Exception:
+                        log.exception("hq: refreshing %s failed", key)
+                    finally:
+                        self.swr_busy.discard(key)
+                asyncio.create_task(refresh())
+            return hit[1]
+        val = await fn()
+        self.swr_store[key] = (time.time(), val)
+        return val
+
     # --- mod log (Staff) ----------------------------------------------------------------------------------------------
     async def modlog_page(self, request):
         """#staff-log › Mod log in the app: the last 200 entries, newest first, searchable (same box as Crew)."""
-        me, g = request["m"], self.guild()
+        me = request["m"]
         if not crew.is_staff(me):
             raise web.HTTPFound("/")
+        rows = await self.cached("modlog", 60, self._modlog_rows)
+        body = (f'<label class="search">{ic("search", 18)}<input id="q" type="search" placeholder="Search: a name, ban, crew rank…" autocomplete="off" enterkeyhint="search" aria-label="Search the mod log"></label>'
+                + '<div class="fchips chips" role="group" aria-label="Show">' + "".join(
+                    f'<label><input type="radio" name="kind" value="{k}"{" checked" if not k else ""}><span>{lab}</span></label>'
+                    for k, lab in (("", "All"), ("staff", "Staff"), ("del", "Deleted"), ("edit", "Edited"), ("join", "Leaves"), ("nick", "Names"))) + "</div>"
+                + (f'<div class="card list inbox modlog">{rows}</div>' if rows else
+                   '<div class="card empty"><div class="iconbox">' + ic("shield") + '</div><div><div class="nm">Nothing logged yet</div></div></div>')
+                + '<div id="q-none" class="card empty hide"><div class="iconbox">' + ic("search") + '</div><div><div class="nm">Nothing matches “<b></b>”</div>'
+                  '<div class="t2 sm" style="margin-top:2px">Only the last 200 entries are here. Older ones are in #staff-log › Mod log.</div></div></div>')
+        return self.page(request, "/staff", "Mod log", body, sub="Staff actions, deleted and edited messages, joins and leaves · the last 200", back=("/staff", "Staff"))
+
+    async def _modlog_rows(self) -> str:
+        g = self.guild()
         th = await stafflog.target(self.bot, g, "mod")
         rows, days = "", None
         if th:
@@ -1189,22 +1247,16 @@ class HQ:
                              f'{f"<div class=\'txt t2\' style=\'margin-top:2px\'>{esc(rest)}</div>" if rest else ""}</div></div>')
             except discord.HTTPException as e:
                 log.warning("hq: couldn't read the mod log: %s", e)
-        body = (f'<label class="search">{ic("search", 18)}<input id="q" type="search" placeholder="Search: a name, ban, crew rank…" autocomplete="off" enterkeyhint="search" aria-label="Search the mod log"></label>'
-                + '<div class="fchips chips" role="group" aria-label="Show">' + "".join(
-                    f'<label><input type="radio" name="kind" value="{k}"{" checked" if not k else ""}><span>{lab}</span></label>'
-                    for k, lab in (("", "All"), ("staff", "Staff"), ("del", "Deleted"), ("edit", "Edited"), ("join", "Leaves"), ("nick", "Names"))) + "</div>"
-                + (f'<div class="card list inbox modlog">{rows}</div>' if rows else
-                   '<div class="card empty"><div class="iconbox">' + ic("shield") + '</div><div><div class="nm">Nothing logged yet</div></div></div>')
-                + '<div id="q-none" class="card empty hide"><div class="iconbox">' + ic("search") + '</div><div><div class="nm">Nothing matches “<b></b>”</div>'
-                  '<div class="t2 sm" style="margin-top:2px">Only the last 200 entries are here. Older ones are in #staff-log › Mod log.</div></div></div>')
-        return self.page(request, "/staff", "Mod log", body, sub="Staff actions, deleted and edited messages, joins and leaves · the last 200", back=("/staff", "Staff"))
+        return rows
+
 
     # --- clips from #media --------------------------------------------------------------------------------------------
     async def clips(self) -> list[dict]:
-        """The newest photos, videos and clip links in #media (cached 3 min; Discord's file links are signed for a day)."""
-        now = time.time()
-        if now - self.clip_cache[0] < 180:
-            return self.clip_cache[1]
+        """The newest photos, videos and clip links in #media (refreshed in the background every 3 min; Discord's file
+        links are signed for a day)."""
+        return await self.cached("clips", 180, self._read_clips)
+
+    async def _read_clips(self) -> list[dict]:
         g = self.guild()
         ch = next((c for c in g.text_channels if c.name.split("・")[-1] == "media"), None) if g else None
         out = []
@@ -1233,7 +1285,6 @@ class HQ:
                                         "site": {"Youtube": "YouTube", "Tiktok": "TikTok"}.get(site, site)})
             except discord.HTTPException as e:
                 log.warning("hq: couldn't read #media: %s", e)
-        self.clip_cache = (now, out)
         return out
 
     def clip_tiles(self, items, row: bool = False) -> str:

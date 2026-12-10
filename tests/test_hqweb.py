@@ -208,6 +208,23 @@ class NewFeatures(unittest.TestCase):
         self.assertEqual(hqweb.discord_plain("After: <@\u200b7>", g), "After: @Jay")
 
 
+class Cache(unittest.TestCase):
+    def test_stale_copy_served_while_refreshing(self):
+        h = hq()
+        calls = []
+        async def fn():
+            calls.append(1)
+            return len(calls)
+        async def run():
+            first = await h.cached("k", 60, fn)                    # first call waits
+            h.swr_store["k"] = (time.time() - 120, first)          # make it old
+            stale = await h.cached("k", 60, fn)                    # old copy straight away...
+            await asyncio.sleep(0)
+            await asyncio.sleep(0)
+            return first, stale, h.swr_store["k"][1]               # ...and the new one lands in the background
+        self.assertEqual(asyncio.run(run()), (1, 1, 2))
+
+
 class PlateMaker(unittest.TestCase):
     def test_options_not_offered_are_ignored(self):
         import plates

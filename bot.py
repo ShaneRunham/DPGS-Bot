@@ -500,10 +500,10 @@ async def purge_cmd(interaction: discord.Interaction, amount: app_commands.Range
 if hqweb.enabled():
     @bot.tree.command(name="hq", description="Get your private login link for the DPGS HQ website")
     @app_commands.guild_only()
-    @app_commands.default_permissions(kick_members=True)   # staff only while the site is private (Shane 2026-12-10)
+    @(app_commands.default_permissions(kick_members=True) if hqweb.access() == "off" else (lambda f: f))   # hidden until the staff test
     async def hq_cmd(interaction: discord.Interaction):
         """hqweb.py: a one-time login link (10 min), only the caller sees it. Shane only until launch (hqweb.private)."""
-        if hqweb.private() and interaction.user.id != hqweb.SHANE:
+        if not hqweb.allowed(interaction.user):
             return await interaction.response.send_message("🌐 **DPGS HQ** isn't open yet. Coming soon 👀", ephemeral=True)
         v = discord.ui.View()
         v.add_item(discord.ui.Button(label="Open DPGS HQ", url=bot.hq.link_for(interaction.user.id), emoji="🌐"))

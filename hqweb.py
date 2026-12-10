@@ -49,10 +49,21 @@ esc = html.escape
 SHANE = 000000000000000000
 
 
+def access() -> str:
+    """Who can sign in, from HQ_PUBLIC in .env: off = only Shane (Shane 2026-12-10: "I only want me to be able to use it
+    until it's live"), staff = staff test before launch (Shane 2026-12-10, Fri 11 Dec), on = every verified member."""
+    v = os.getenv("HQ_PUBLIC", "off").strip().lower()
+    return v if v in ("staff", "on") else "off"
+
+
 def private() -> bool:
-    """Until launch only Shane can log in (Shane 2026-12-10: "I only want me to be able to use it until it's live").
-    HQ_PUBLIC=on in .env opens it to verified members."""
-    return os.getenv("HQ_PUBLIC", "off").strip().lower() != "on"
+    return access() != "on"
+
+
+def allowed(m) -> bool:
+    """May this member use the site right now (they're already known to be in DPGS and verified or staff)?"""
+    a = access()
+    return a == "on" or m.id == SHANE or (a == "staff" and crew.is_staff(m))
 
 
 def enabled() -> bool:
@@ -510,7 +521,7 @@ MANIFEST = {
 }
 
 # Service worker: keeps the font and icons, and shows a friendly page when the PC (and so the site) is offline.
-SW = """const C = 'dpgs-hq-v4';
+SW = """const C = 'dpgs-hq-v5';
 const KEEP = ['/offline', '/static/Inter-latin.woff2', '/static/icon-192.png', '/static/icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(KEEP))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k))))); self.clients.claim(); });
@@ -729,9 +740,7 @@ class HQ:
         m = g.get_member(int(uid)) if g and time.time() < int(exp) else None
         if not m or not (crew.is_staff(m) or any(r.name == "Verified" for r in m.roles)):
             return None
-        if private() and m.id != SHANE:
-            return None
-        return m
+        return m if allowed(m) else None
 
     # --- login ---------------------------------------------------------------------------------------------------
     async def login(self, request):
@@ -1279,7 +1288,9 @@ class HQ:
     async def notify(self, topic: str, title: str, body: str, url: str = "/", per_user=None):
         """Web push to everyone who turned this on (only Shane can sign in while the site is private)."""
         try:
-            await self.push.send(topic, title, body, url, only={SHANE} if private() else None, per_user=per_user)
+            g = self.guild()
+            only = None if access() == "on" else {m.id for m in (g.members if g else []) if allowed(m)} | {SHANE}
+            await self.push.send(topic, title, body, url, only=only, per_user=per_user)
         except Exception:
             log.exception("hq: push %s failed", topic)
 
@@ -1293,7 +1304,7 @@ class HQ:
     async def offline(self, request):
         return self.html("Offline", f"""<div style="min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center">
 <img src="/static/icon-192.png" alt="" style="width:88px;height:88px;border-radius:50%"><div style="font-size:24px;font-weight:750">DPGS HQ can't be reached</div>
-<div class="t2" style="max-width:330px">It might be restarting, which takes a few seconds. Check your connection too (and Tailscale while the app is private).</div>
+<div class="t2" style="max-width:330px">It might be restarting, which takes a few seconds. Check your connection too.</div>
 <button class="btn" data-act="reload">Try again</button></div>""", bare=True)
 
     # --- images ------------------------------------------------------------------------------------------------------

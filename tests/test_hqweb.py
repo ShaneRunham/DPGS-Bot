@@ -59,6 +59,17 @@ class Tokens(unittest.TestCase):
             self.assertIs(h.member(make_mocked_request("GET", "/", headers={"Cookie": f"hq={tok(hqweb.SHANE)}"})), shane)
             self.assertIsNone(h.member(make_mocked_request("GET", "/", headers={"Cookie": f"hq={tok(5)}"})))
 
+    def test_staff_test_lets_staff_in_only(self):
+        shane, staff, rider = member(hqweb.SHANE), member(6), member(7)
+        h = hq([shane, staff, rider])
+        tok = lambda uid: hqweb.sign(f"s:{uid}:{int(time.time()) + 60}")
+        req = lambda uid: make_mocked_request("GET", "/", headers={"Cookie": f"hq={tok(uid)}"})
+        with mock.patch.dict(os.environ, {"HQ_PUBLIC": "staff"}), mock.patch.object(hqweb.crew, "is_staff", lambda m: m.id == 6):
+            self.assertIs(h.member(req(hqweb.SHANE)), shane)
+            self.assertIs(h.member(req(6)), staff)
+            self.assertIsNone(h.member(req(7)))
+            self.assertTrue(hqweb.private())
+
     @mock.patch.dict(os.environ, {"HQ_PUBLIC": "on"})
     def test_session_needs_verified_member(self):
         ok, outsider = member(5), member(6, roles=())

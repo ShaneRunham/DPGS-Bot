@@ -188,6 +188,9 @@ section { display:flex; flex-direction:column; gap:10px; }
 .search { display:flex; align-items:center; gap:10px; background:var(--s1); border:1px solid var(--line); border-radius:12px; padding:0 14px; height:44px; color:var(--t3); }
 .search input { flex:1; min-width:0; background:none; border:0; outline:0; color:var(--t1); font:500 15px Inter, sans-serif; height:100%; }
 .search input::placeholder { color:var(--t3); }
+.search input:focus-visible { outline:0; }
+.search input::-webkit-search-cancel-button { -webkit-appearance:none; width:18px; height:18px; cursor:pointer;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a1a1aa' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M18 6 6 18M6 6l12 12'/%3E%3C/svg%3E") center/16px no-repeat; }
 .search:focus-within { border-color:color-mix(in srgb, var(--acc) 60%, transparent); }
 .hide { display:none !important; }
 .clips { display:grid; grid-template-columns:repeat(2, 1fr); gap:10px; }

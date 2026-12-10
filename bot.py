@@ -124,6 +124,12 @@ class InspectBot(discord.Client):
         self.crew = crew.Crew(self)   # crew ranks + time in crew (CREW=on; replaced the tryout sign-ups 2026-12-09)
         self.welcome = welcome.Welcome(os.environ.get("WELCOME_CARDS", "off") == "on")
 
+    async def setup_hook(self):
+        try:
+            await self.hq.start()   # the website answers ("starting up") even while Discord is still connecting
+        except Exception:
+            log.exception("HQ website didn't start")
+
     def guild(self) -> discord.Guild | None:
         if GUILD_ID:
             return self.get_guild(GUILD_ID)
@@ -138,6 +144,8 @@ class InspectBot(discord.Client):
             role_audit.start()
         if not night_morning.is_running():
             night_morning.start()
+        if not hq_health.is_running():
+            hq_health.start()
         if not hourly_tick.is_running():
             hourly_tick.start()
         if not announce_tick.is_running():
@@ -509,6 +517,15 @@ if nightwatch.mode() == "on":   # members only see /report once Shane says go
     async def report_cmd(interaction: discord.Interaction, member: discord.Member,
                          reason: app_commands.Range[str, 3, 300]):
         await bot.nightwatch.report(interaction, member, reason)
+
+
+@tasks.loop(minutes=10)
+async def hq_health():
+    """DPGS HQ reachable through its own address? DMs Shane after 3 misses (hqweb.health_tick)."""
+    try:
+        await bot.hq.health_tick()
+    except Exception:
+        log.exception("HQ health check failed")
 
 
 @tasks.loop(time=MORNING_AT)

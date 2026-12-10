@@ -28,6 +28,7 @@ import secrets
 import time
 from pathlib import Path
 
+import aiohttp
 import discord
 from aiohttp import web
 
@@ -276,6 +277,7 @@ a.row { transition:background .15s; } a.row:active { background:rgba(255,255,255
 JS = """
 async function hq(path, body, msg) {
   if (msg && !confirm(msg)) return;
+  document.querySelectorAll('[data-api]').forEach(x => x.disabled = true);
   const r = await fetch(path, {method:'POST', headers:{'Content-Type':'application/json','X-HQ':'1'}, body:JSON.stringify(body)});
   const j = await r.json().catch(() => ({text:'Something went wrong'}));
   const t = document.createElement('div'); t.className = 'toast'; t.textContent = j.text || (r.ok ? 'Done' : 'Something went wrong');
@@ -301,6 +303,19 @@ async function installApp() {
   document.getElementById('install').classList.remove('show');
 }
 addEventListener('DOMContentLoaded', showInstall);
+addEventListener('click', e => {
+  const b = e.target.closest('[data-api]');
+  if (b) {
+    e.preventDefault();
+    const body = JSON.parse(b.dataset.body || '{}');
+    for (const [k, id] of Object.entries(JSON.parse(b.dataset.read || '{}'))) {
+      const el = document.getElementById(id); body[k] = el.type === 'number' ? +el.value : el.value;
+    }
+    hq(b.dataset.api, body, b.dataset.confirm); return;
+  }
+  const a = e.target.closest('[data-act]'); if (!a) return;
+  ({share: () => shareCard(a.dataset.url), install: installApp, later: laterInstall, reload: () => location.reload()})[a.dataset.act]?.();
+});
 addEventListener('load', e => { if (e.target.matches && e.target.matches('.cardimg, .plateimg')) e.target.style.animation = 'none'; }, true);
 addEventListener('click', e => {
   const a = e.target.closest('a.zoom'); if (!a) return;
@@ -336,7 +351,7 @@ async function shareCard(url) {
 
 INSTALL = ('<div class="card install" id="install"><img src="/static/icon-192.png" style="width:44px;height:44px;border-radius:12px">'
            '<div style="flex:1"><div class="nm">Get the DPGS HQ app</div><div class="t2 sm" id="install-hint">Opens straight from your home screen or desktop</div></div>'
-           '<button class="later" onclick="laterInstall()">Not now</button><button class="btn sm" onclick="installApp()">Install</button></div>')
+           '<button class="later" data-act="later">Not now</button><button class="btn sm" data-act="install">Install</button></div>')
 
 MANIFEST = {
     "id": "/", "name": "DPGS HQ", "short_name": "DPGS HQ", "description": "The DPGS crew hub: rider cards, leaderboard, crew and who's in voice.",
@@ -370,6 +385,14 @@ SPECULATION = json.dumps({"prefetch": [{"where": {"and": [{"href_matches": "/*"}
 
 VERSION = hashlib.sha1((CSS + JS).encode()).hexdigest()[:10]   # changes whenever the look or code changes
 
+SECURITY_HEADERS = {
+    "X-Frame-Options": "DENY", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "same-origin",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+    "Content-Security-Policy": "default-src 'self'; img-src 'self' data: https://cdn.discordapp.com; style-src 'self' 'unsafe-inline'; "
+                               "script-src 'self' 'sha256-" + base64.b64encode(hashlib.sha256(SPECULATION.encode()).digest()).decode() + "'; "
+                               "connect-src 'self'; font-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+}
+
 RANK_LOOK = {crew.ELITE: ("Elite", "#ff999e"), crew.CERTI: ("Certi", "#3da9ff"), crew.PROSPECT: ("Prospect", "#beff0c")}
 
 
@@ -389,6 +412,18 @@ def shrink(data: bytes, width: int, fmt: str = "WEBP") -> bytes:
     return out.getvalue()
 
 
+def act(api: str, body: dict, label: str, cls: str = "ibtn", confirm: str | None = None, read: dict | None = None,
+        attrs: str = "") -> str:
+    """A staff action button. Everything is a data attribute (escaped), read by one click handler in JS, so a
+    member's nickname can never become code (an apostrophe in a name used to break the old onclick buttons)."""
+    data = f' data-api="{esc(api)}" data-body="{esc(json.dumps(body))}"'
+    if confirm:
+        data += f' data-confirm="{esc(confirm)}"'
+    if read:
+        data += f' data-read="{esc(json.dumps(read))}"'
+    return f'<button class="{cls}"{data}{attrs}>{label}</button>'
+
+
 def clean_name(m) -> str:
     n = levels.bare(levels.plain(m.display_name))
     return n if any(ch.isalnum() for ch in n) else f"{m.display_name} ({m.name})"
@@ -400,7 +435,9 @@ class HQ:
         self.used: dict[str, float] = {}      # login nonces already used
         self.cards: dict[int, tuple[float, bytes]] = {}
         self.imgs: dict[tuple, bytes] = {}
-        self.warming: set[int] = set()   # (kind, uid, mtime/stamp, width, fmt) -> encoded image
+        self.warming: set[int] = set()
+        self.fails: list[float] = []             # wrong login codes (time), for the lock-out
+        self.health = {"bad": 0, "told": False}   # site self-check   # (kind, uid, mtime/stamp, width, fmt) -> encoded image
         self.nudged: dict[int, float] = {}
         self.codes: dict[str, tuple[int, float]] = {}   # 6-character login code -> (member id, expiry)
         self.runner = None
@@ -430,15 +467,21 @@ class HQ:
         return code
 
     def session(self, uid, nxt: str = "/") -> web.Response:
-        r = web.HTTPFound(nxt if nxt.startswith("/") and not nxt.startswith("//") else "/")
+        safe = nxt.startswith("/") and not nxt.startswith("//") and "\\" not in nxt and all(32 < ord(c) < 127 for c in nxt)
+        r = web.HTTPFound(nxt if safe else "/")   # never off-site (//evil, /\\evil, control characters)
         r.set_cookie("hq", sign(f"s:{uid}:{int(time.time()) + SESSION_DAYS * 86400}"), max_age=SESSION_DAYS * 86400,
                      httponly=True, secure=base_url().startswith("https"), samesite="Lax")
         return r
 
     async def login_code(self, request):
-        code = "".join(ch for ch in str((await request.post()).get("code", "")).upper() if ch.isalnum())
+        now = time.time()
+        self.fails = [t for t in self.fails if now - t < 600]
+        if len(self.fails) >= 20:   # guessing: 20 wrong codes in 10 minutes locks code login for a while
+            return self.login_page("Too many wrong codes. Wait 10 minutes, or use the button from /hq instead.")
+        code = "".join(ch for ch in str((await request.post()).get("code", "")).upper() if ch.isalnum())[:6]
         hit = self.codes.pop(code, None)
-        if not hit or hit[1] < time.time():
+        if not hit or hit[1] < now:
+            self.fails.append(now)
             return self.login_page("That code didn't work. Codes run out after 10 minutes: type /hq for a new one.")
         return self.session(hit[0])
 
@@ -447,7 +490,17 @@ class HQ:
 
     @web.middleware
     async def guard(self, request, handler):
-        if request.path.startswith(("/static/", "/login", "/logout", "/manifest.webmanifest", "/sw.js", "/offline")):
+        resp = await self.route(request, handler)
+        for k, v in SECURITY_HEADERS.items():
+            resp.headers.setdefault(k, v)
+        return resp
+
+    async def route(self, request, handler):
+        if request.path.startswith(("/static/", "/manifest.webmanifest", "/sw.js", "/offline")):
+            return await handler(request)
+        if not self.guild():   # the bot is still connecting to Discord: say so, and check again in a few seconds
+            return self.message_page("DPGS HQ is starting up", "Give it a few seconds…", status=503, refresh=5)
+        if request.path.startswith(("/login", "/logout")):
             return await handler(request)
         member = self.member(request)
         if member is None:
@@ -462,7 +515,16 @@ class HQ:
             raise
         except Exception:
             log.exception("hq: %s failed", request.path)
-            return web.Response(text="Something went wrong. Try again in a minute.", status=500)
+            return self.message_page("Something went wrong", "That's on us, not you. Try again in a minute.", status=500)
+
+    def message_page(self, title: str, text: str, status: int = 200, refresh: int = 0) -> web.Response:
+        r = self.html(title, f"""<div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center">
+<img src="/static/icon-192.png" alt="" style="width:88px;height:88px;border-radius:50%"><div style="font-size:24px;font-weight:750">{esc(title)}</div>
+<div class="t2" style="max-width:330px">{esc(text)}</div><button class="btn" data-act="reload">Try again</button></div>""", bare=True)
+        r.set_status(status)
+        if refresh:
+            r.headers["Refresh"] = str(refresh)
+        return r
 
     def guild(self):
         return self.bot.guild()
@@ -528,7 +590,7 @@ class HQ:
         doc = (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,'
                f'initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a0a0d"><title>{esc(title)} · DPGS HQ</title>'
                f'<link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/static/favicon-48.png">'
-               f'<link rel="apple-touch-icon" href="/static/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes">'
+               f'<link rel="apple-touch-icon" href="/static/apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">'
                f'<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="DPGS HQ">'
                f'<link rel="preload" href="/static/Inter-latin.woff2" as="font" type="font/woff2" crossorigin>'
                f'<link rel="stylesheet" href="/static/app.css?v={VERSION}"><script src="/static/app.js?v={VERSION}" defer></script>'
@@ -653,7 +715,7 @@ class HQ:
         plate_link = f"https://discord.com/channels/{self.guild().id}/{wall.id}" if wall else f"https://discord.com/channels/{self.guild().id}"
         body = f"""
 <a class="card hero zoom" style="overflow:hidden;padding:0" href="/card/{m.id}.png?w=1400"><img class="cardimg" src="/card/{m.id}.png" alt="Rider card"></a>
-<div class="grid2 hero"><button class="btn" onclick="shareCard('/card/{m.id}.png?w=1400&fmt=png')">{ic("share", 18)}Share card</button>
+<div class="grid2 hero"><button class="btn" data-act="share" data-url="/card/{m.id}.png?w=1400&amp;fmt=png">{ic("share", 18)}Share card</button>
   <a class="btn sec" href="{plate_link}">{ic("pen", 18)}Edit plate</a></div>
 <section><div class="sh"><h3>Progress</h3></div><div class="card pad">
   <div class="row"><div class="nm">Level {lv}</div><div class="r t2 sm">{need - into:,} XP to level {lv + 1}</div></div>
@@ -720,8 +782,8 @@ class HQ:
             cur = crew.rank_of(m)
             opts = [("Not in crew", "none", None, "#a1a1aa"), ("Prospect", "prospect", crew.PROSPECT, "#beff0c"),
                     ("Certi", "certi", crew.CERTI, "#3da9ff"), ("Elite", "elite", crew.ELITE, "#ff999e")]
-            btns = "".join(f'<button class="{"on" if key == cur else ""}" style="--c:{c}" '
-                           f'onclick="hq(\'/api/rank\',{{uid:\'{m.id}\',rank:\'{v}\'}},\'Make {esc(clean_name(m))} {lab}?\')">{lab}</button>'
+            btns = "".join(act("/api/rank", {"uid": str(m.id), "rank": v}, lab, cls="on" if key == cur else "",
+                               confirm=f"Make {clean_name(m)} {lab}?", attrs=f' style="--c:{c}"')
                            for lab, v, key, c in opts)
             since = self.bot.crew.st["since"].get(str(m.id))
             tenure = next((r.name.replace("📅", "").strip() for r in m.roles if r.name.startswith("📅")), None)
@@ -731,9 +793,9 @@ class HQ:
   <div><div class="lbl" style="margin-bottom:8px">Crew rank</div><div class="opt">{btns}</div></div>
   <div class="row ctl"><div><div class="lbl">Time in the crew</div><div class="nm">{esc(tenure or ("Under a month" if cur else "Not in the crew"))}</div>
     <div class="t3 sm">{f"Since {dt.datetime.fromtimestamp(since, levels.UK):%-d %b %Y}" if since else "From their Discord join date"}</div></div>
-    <div class="r row" style="gap:6px"><input type="date" id="since"><button class="ibtn" onclick="hq('/api/since',{{uid:'{m.id}',date:document.getElementById('since').value}})">Set</button></div></div>
+    <div class="r row" style="gap:6px"><input type="date" id="since">{act("/api/since", {"uid": str(m.id)}, "Set", read={"date": "since"})}</div></div>
   <div class="row ctl"><div><div class="lbl">Temp Staff</div><div class="nm">{f"Until {dt.datetime.fromtimestamp(temp, levels.UK):%-d %b, %-I:%M%p}" if temp else "Not temp staff"}</div></div>
-    <div class="r row" style="gap:6px"><input type="number" id="days" min="1" max="30" value="3"><button class="ibtn" onclick="hq('/api/temp',{{uid:'{m.id}',days:+document.getElementById('days').value}},'Make {esc(clean_name(m))} Temp Staff?')">{ic("key", 14)}Give</button></div></div>
+    <div class="r row" style="gap:6px"><input type="number" id="days" min="1" max="30" value="3">{act("/api/temp", {"uid": str(m.id)}, ic("key", 14) + "Give", confirm=f"Make {clean_name(m)} Temp Staff?", read={"days": "days"})}</div></div>
   <div class="t3 sm">Every change is logged in #staff-log with your name.</div>
 </div></section>"""
         return self.page(request, "/crew", clean_name(m), body, sub=self.sub_line(m), back=("/crew", "Crew"))
@@ -751,7 +813,7 @@ class HQ:
         never = [m for m in quiet if not seen.get(m.id)]
         dated = sorted([m for m in quiet if seen.get(m.id)], key=lambda m: seen[m.id])
         nudge = lambda m: (f'<span class="t3 sm r">Nudged</span>' if now - self.nudged.get(m.id, 0) < NUDGE_DAYS * 86400 else
-                           f'<button class="ibtn r" onclick="hq(\'/api/nudge\',{{uid:\'{m.id}\'}},\'Send {esc(clean_name(m))} a friendly DM?\')">{ic("send", 14)}Nudge</button>')
+                           act("/api/nudge", {"uid": str(m.id)}, ic("send", 14) + "Nudge", cls="ibtn r", confirm=f"Send {clean_name(m)} a friendly DM?"))
         qrows = "".join(f'<div class="row">{self.av(m, 36)}<div><a class="nm" href="/u/{m.id}">{esc(clean_name(m))}</a><div class="meta">{self.chip(m)}'
                         f'{f"<span>{int((now - seen[m.id].timestamp()) // 86400)} days</span>" if seen.get(m.id) else ""}</div></div>{nudge(m)}</div>'
                         for m in dated + never)
@@ -761,7 +823,7 @@ class HQ:
         nw_text = {"on": ("Live", "#34d399", "Watching while no staff are around."), "shane": ("Dry run", "#ff2d6f", "Watching, changing nothing yet.")}.get(nw, ("Off", "#71717a", "Not running."))
         body = f"""
 <div class="card pad"><div class="row"><div><div class="lbl">In-game crew</div><div class="stat">{cc}<span class="t3" style="font-size:18px;font-weight:600"> / 50</span></div></div>
-  <div class="r row" style="gap:8px"><button class="ibtn" aria-label="One fewer in the in-game crew" onclick="hq('/api/count',{{delta:-1}})">{ic("minus", 16)}</button><button class="ibtn" aria-label="One more in the in-game crew" onclick="hq('/api/count',{{delta:1}})">{ic("plus", 16)}</button></div></div>
+  <div class="r row" style="gap:8px">{act("/api/count", {"delta": -1}, ic("minus", 16), attrs=' aria-label="One fewer in the in-game crew"')}{act("/api/count", {"delta": 1}, ic("plus", 16), attrs=' aria-label="One more in the in-game crew"')}</div></div>
   <div class="bar" style="margin-top:14px"><i style="width:{min(100, cc * 2)}%;background:#f5a524"></i></div>
   <div class="t3 sm" style="margin-top:8px">{max(0, 50 - cc)} spots left · goes up by itself when someone passes a tryout</div></div>
 <section><div class="sh"><h3>Tryouts to do</h3>{f'<span class="chip" style="--c:#f5a524">{len(newr)} waiting</span>' if newr else ''}</div>
@@ -785,7 +847,7 @@ class HQ:
         return self.html("Offline", f"""<div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center">
 <img src="/static/icon-192.png" style="width:88px;height:88px;border-radius:50%"><div style="font-size:24px;font-weight:750">DPGS HQ can't be reached</div>
 <div class="t2" style="max-width:330px">It might be restarting, which takes a few seconds. Check your connection too (and Tailscale while the app is private).</div>
-<button class="btn" onclick="location.reload()">Try again</button></div>""", bare=True)
+<button class="btn" data-act="reload">Try again</button></div>""", bare=True)
 
     # --- images ------------------------------------------------------------------------------------------------------
     async def warm_card(self, m):
@@ -932,6 +994,38 @@ class HQ:
                 await th.send(line, allowed_mentions=discord.AllowedMentions.none())
             except discord.HTTPException:
                 pass
+
+    async def health_tick(self):
+        """Is the site reachable through its own address (Tailscale node + bot)? 3 misses in a row -> DM Shane once;
+        a DM again when it's back."""
+        if not enabled():
+            return
+        ok = False
+        try:
+            async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=20)) as s:
+                async with s.get(base_url() + "/manifest.webmanifest") as r:
+                    ok = r.status == 200
+        except Exception:
+            ok = False
+        h = self.health
+        if ok:
+            if h["told"]:
+                await self.tell_shane("✅ **DPGS HQ is reachable again.**")
+            h.update(bad=0, told=False)
+            return
+        h["bad"] += 1
+        if h["bad"] >= 3 and not h["told"]:
+            h["told"] = True
+            await self.tell_shane("⚠️ **DPGS HQ can't be reached** (checked 3 times over 30 minutes). Usually the dpgs-hq "
+                                  "Tailscale container or its key: `docker ps` / `docker restart dpgs-hq-tailscale` on the PC, "
+                                  "or ask Claude.")
+
+    async def tell_shane(self, text: str):
+        try:
+            u = self.bot.get_user(SHANE) or await self.bot.fetch_user(SHANE)
+            await u.send(text)
+        except discord.HTTPException as e:
+            log.warning("hq: couldn't DM Shane: %s", e)
 
     async def stop(self):
         if self.runner:

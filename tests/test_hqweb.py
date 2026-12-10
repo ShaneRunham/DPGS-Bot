@@ -104,5 +104,48 @@ class Tokens(unittest.TestCase):
             self.assertEqual(asyncio.run(h.api(req2)).status, 403)     # no X-HQ header: cross-site form
 
 
+class Bombproof(unittest.TestCase):
+    def test_names_cannot_become_code(self):
+        html = hqweb.act("/api/nudge", {"uid": "5"}, "Nudge", confirm="Send O'Neil\"><script>alert(1)</script> a DM?")
+        self.assertNotIn("<script>", html)
+        self.assertNotIn("onclick", html)
+        self.assertIn("&#x27;", html)          # the apostrophe is escaped, so the button still works
+
+    @mock.patch.object(hqweb, "SECRET_FILE", TMP)
+    def test_login_never_redirects_off_site(self):
+        h = hq([member()])
+        for bad in ("//evil.com", "/\\evil.com", "https://evil.com", "/%0d%0aSet-Cookie:x"):
+            t = hqweb.sign(f"login:5:{int(time.time()) + 60}:{bad[:3]}x{len(bad)}")
+            from urllib.parse import quote
+            r = asyncio.run(h.login(make_mocked_request("GET", f"/login?t={t}&next={quote(bad)}")))
+            self.assertNotIn("\r", r.headers["Location"]); self.assertNotIn("\n", r.headers["Location"])
+            self.assertFalse(r.headers["Location"].startswith(("//", "http", "/\\")))
+
+    def test_code_guessing_locks_out(self):
+        h = hq([member()])
+        async def post(c):
+            req = make_mocked_request("POST", "/login", headers={"Content-Type": "application/x-www-form-urlencoded"})
+            req.post = mock.AsyncMock(return_value={"code": c})
+            return await h.login_code(req)
+        for _ in range(20):
+            asyncio.run(post("AAAAAA"))
+        real = h.code_for(5)
+        self.assertIn("Too many wrong codes", asyncio.run(post(real)).text)
+
+    def test_security_headers(self):
+        csp = hqweb.SECURITY_HEADERS["Content-Security-Policy"]
+        self.assertIn("frame-ancestors 'none'", csp)
+        self.assertNotIn("'unsafe-inline'", csp.split("script-src")[1].split(";")[0])
+        self.assertEqual(hqweb.SECURITY_HEADERS["X-Frame-Options"], "DENY")
+
+    def test_starting_up_page_while_discord_connects(self):
+        h = hqweb.HQ(NS(guild=lambda: None))
+        req = make_mocked_request("GET", "/")
+        r = asyncio.run(h.guard(req, mock.AsyncMock()))
+        self.assertEqual(r.status, 503)
+        self.assertIn("starting up", r.text)
+        self.assertEqual(r.headers["X-Frame-Options"], "DENY")
+
+
 if __name__ == "__main__":
     unittest.main()

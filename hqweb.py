@@ -143,21 +143,28 @@ def ic(name: str, size: int = 20) -> str:
 
 CSS = """
 @font-face { font-family: Inter; src: url(/static/Inter-latin.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
-:root { --bg:#0a0a0d; --s1:#131317; --s2:#1b1b21; --s3:#24242c; --line:rgba(255,255,255,.07);
+:root { --bg:#0a0a0d; --s1:rgba(19,19,23,.88); --s2:#1b1b21; --s3:#24242c; --line:rgba(255,255,255,.07);
   --t1:#f4f4f6; --t2:#a1a1aa; --t3:#71717a; --acc:#ff2d6f; --acc-s:rgba(255,45,111,.13); --ok:#34d399; }
 * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
 a { color:inherit; text-decoration:none; }
 body { background:var(--bg); color:var(--t1); font:500 15px/1.45 Inter, system-ui, sans-serif; max-width:520px; margin:0 auto;
   min-height:100vh; min-height:100dvh; padding-bottom:96px; font-feature-settings:"cv11","ss01","tnum"; -webkit-font-smoothing:antialiased; }
 .i { flex:none; display:block; }
-/* moving background (2026-12-10, Shane): a slow DPGS pink/purple glow drifting behind everything; cards stay solid */
-body::before { content:""; position:fixed; inset:-25%; z-index:-1; pointer-events:none; will-change:transform;
-  background:radial-gradient(32% 28% at 22% 18%, rgba(255,45,111,.17), transparent 70%),
-             radial-gradient(30% 26% at 78% 62%, rgba(150,70,255,.13), transparent 70%),
-             radial-gradient(26% 24% at 55% 92%, rgba(255,45,111,.10), transparent 70%);
+/* moving background (2026-12-10, Shane): a slow DPGS pink/purple glow drifting behind everything.
+   Drawn small (60vmax square) and scaled up 2.6x: it's soft anyway, and the GPU layer is ~1/3 the memory of a full-size one.
+   Only transform animates, so it never repaints. Still for "reduce motion"; paused while the page is hidden. */
+body::before { content:""; position:fixed; left:50%; top:50%; width:60vmax; height:60vmax; margin:-30vmax 0 0 -30vmax; z-index:-1;
+  pointer-events:none; will-change:transform; transform:scale(2.6);
+  background:radial-gradient(34% 30% at 24% 22%, rgba(255,45,111,.20), transparent 70%),
+             radial-gradient(32% 28% at 76% 60%, rgba(150,70,255,.15), transparent 70%),
+             radial-gradient(28% 26% at 52% 90%, rgba(255,45,111,.12), transparent 70%);
   animation:hqdrift 38s ease-in-out infinite alternate; }
-@keyframes hqdrift { 0% { transform:translate3d(0,0,0) rotate(0deg) scale(1); }
-  50% { transform:translate3d(5%,4%,0) rotate(9deg) scale(1.06); } 100% { transform:translate3d(-4%,6%,0) rotate(-7deg) scale(1.02); } }
+@keyframes hqdrift { 0% { transform:scale(2.6) translate3d(0,0,0) rotate(0deg); }
+  50% { transform:scale(2.75) translate3d(4%,3%,0) rotate(10deg); } 100% { transform:scale(2.65) translate3d(-3%,5%,0) rotate(-8deg); } }
+html.hidden body::before { animation-play-state:paused; }
+/* fade the glow out at the very top, so it melts into the phone's status bar instead of stopping at a hard line */
+body::after { content:""; position:fixed; left:0; right:0; top:0; height:140px; z-index:-1; pointer-events:none;
+  background:linear-gradient(var(--bg), rgba(10,10,13,0)); }
 @media (prefers-reduced-motion: reduce) { body::before { animation:none; } }
 .top { display:flex; align-items:center; gap:10px; padding:14px 20px 6px; }
 .top .logo { width:26px; height:26px; border-radius:50%; }
@@ -406,6 +413,7 @@ async function hq(path, body, msg) {
   document.body.appendChild(t); setTimeout(() => location.reload(), 1200);
 }
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');
+document.addEventListener('visibilitychange', () => document.documentElement.classList.toggle('hidden', document.hidden));
 let deferredInstall = null;
 const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone;
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; showInstall(); });

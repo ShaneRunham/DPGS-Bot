@@ -166,7 +166,14 @@ section { display:flex; flex-direction:column; gap:10px; }
 .vch { display:flex; align-items:center; gap:8px; padding:14px 16px 4px; color:var(--t2); font-size:13px; font-weight:600; }
 .vch .r { color:var(--t3); font-weight:500; }
 .vch + .vch, .row + .vch { border-top:1px solid var(--line); margin-top:4px; padding-top:12px; }
-.opt { display:flex; gap:6px; }
+.opt { display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; }
+.opt button { white-space:nowrap; }
+.ctl { flex-wrap:wrap; row-gap:10px; }
+@media (max-width: 420px) {
+  .opt { grid-template-columns:1fr 1fr; }
+  .ctl > .r { margin-left:0; width:100%; }
+  .ctl input[type=date] { flex:1; }
+}
 .opt button { flex:1; min-width:0; height:38px; border-radius:10px; background:var(--s2); color:var(--t2); font:600 13.5px Inter, sans-serif;
   border:1px solid var(--line); cursor:pointer; }
 .opt button.on { color:var(--c); border-color:var(--c); background:color-mix(in srgb, var(--c) 12%, transparent); }
@@ -190,9 +197,24 @@ nav a.on .pill { background:var(--acc-s); color:var(--acc); }
   font:700 22px Inter, sans-serif; letter-spacing:.35em; text-align:center; text-transform:uppercase; }
 .code::placeholder { color:var(--t3); letter-spacing:.1em; font-size:15px; font-weight:500; }
 .or { display:flex; align-items:center; gap:12px; color:var(--t3); font-size:13px; margin:18px 0 14px; }
+.loginwrap { min-height:100vh; display:flex; flex-direction:column; padding:0 24px 40px;
+  background:radial-gradient(120% 60% at 50% 22%, rgba(255,45,111,.18), transparent 60%); }
+.loginwrap .grow { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:20px; text-align:center; }
+@media (min-width: 700px) {
+  body:not(.app) { max-width:none; }
+  .loginwrap { justify-content:center; padding:48px 24px; }
+  .loginwrap .grow { flex:none; margin-bottom:28px; }
+  .loginwrap > * { width:100%; max-width:420px; margin-left:auto; margin-right:auto; }
+}
 .or::before, .or::after { content:""; flex:1; height:1px; background:var(--line); }
-/* PC: the bottom bar becomes a sidebar and the page gets wider */
-@media (min-width: 900px) {
+.side-brand { display:none; }
+/* Tablet and PC: the bottom bar becomes a sidebar with the logo, the page gets wider, big images stay a sensible size */
+@media (min-width: 768px) {
+  body.app nav .side-brand { display:flex; align-items:center; gap:10px; position:absolute; top:22px; left:22px; font-weight:800; font-size:16px; color:var(--t1); }
+  body.app nav .side-brand img { width:30px; height:30px; border-radius:50%; }
+  body.app nav .side-brand b { color:var(--acc); }
+  body.app .top .logo, body.app .top .brand { display:none; }
+  body.app .hero { width:100%; max-width:560px; align-self:center; }
   body.app { max-width:none; padding:0 0 48px 232px; }
   body.app > :not(nav):not(.toast) { max-width:780px; margin-left:auto; margin-right:auto; }
   body.app nav { left:0; top:0; bottom:0; transform:none; width:232px; max-width:none; flex-direction:column; gap:4px;
@@ -374,9 +396,8 @@ class HQ:
 
     def login_page(self, note: str = "") -> web.Response:
         g = self.guild()
-        body = f"""<div style="min-height:100vh;display:flex;flex-direction:column;padding:0 24px 40px;
-  background:radial-gradient(120% 60% at 50% 22%, rgba(255,45,111,.18), transparent 60%)">
-<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;text-align:center">
+        body = f"""<div class="loginwrap">
+<div class="grow">
   <img src="/static/icon.png" style="width:112px;height:112px;border-radius:50%">
   <div><div style="font-size:34px;font-weight:800;letter-spacing:-.02em">DPGS <span style="color:var(--acc)">HQ</span></div>
   <div class="t2" style="margin-top:8px;font-size:16px">The DPGS crew hub.</div></div>
@@ -412,7 +433,8 @@ class HQ:
         tabs = [("/", "home", "Home"), ("/me", "user", "Me"), ("/ranks", "trophy", "Ranks"), ("/crew", "users", "Crew")]
         if crew.is_staff(me):
             tabs.append(("/staff", "shield", "Staff"))
-        nav = "".join(f'<a href="{h}" class="{"on" if h == tab else ""}"><span class="pill">{ic(i, 22)}</span>{l}</a>' for h, i, l in tabs)
+        nav = ('<a href="/" class="side-brand"><img src="/static/icon.png"><span>DPGS <b>HQ</b></span></a>'
+               + "".join(f'<a href="{h}" class="{"on" if h == tab else ""}"><span class="pill">{ic(i, 22)}</span>{l}</a>' for h, i, l in tabs))
         head = (f'<a class="backbar" href="{back[0]}">{ic("back")}{esc(back[1])}</a>' if back else
                 f'<div class="top"><img class="logo" src="/static/icon.png"><div class="brand">DPGS <b>HQ</b></div>'
                 f'<a href="/me" class="r"><img class="me" src="{me.display_avatar.replace(size=64, format="png").url}"></a></div>')
@@ -440,10 +462,10 @@ class HQ:
 
     @staticmethod
     def av(m, s: int = 40) -> str:
-        return f'<img class="av" loading="lazy" style="width:{s}px;height:{s}px" src="{m.display_avatar.replace(size=128, format="png").url}">'
+        return f'<img class="av" style="width:{s}px;height:{s}px" src="{m.display_avatar.replace(size=128, format="png").url}">'
 
     def plate(self, m) -> str:
-        return (f'<img class="plate" loading="lazy" src="/plate/{m.id}.png">' if self.bot.plates.cached(m.id)
+        return (f'<img class="plate" src="/plate/{m.id}.png">' if self.bot.plates.cached(m.id)
                 else '<span class="t3 sm">No plate yet</span>')
 
     def humans(self):
@@ -509,7 +531,7 @@ class HQ:
         wall = self.bot.plates.wall_channel(self.guild()) if hasattr(self.bot.plates, "wall_channel") else None
         plate_link = f"https://discord.com/channels/{self.guild().id}/{wall.id}" if wall else f"https://discord.com/channels/{self.guild().id}"
         body = f"""
-<a class="card" style="overflow:hidden;padding:0" href="/card/{m.id}.png"><img src="/card/{m.id}.png" style="width:100%;display:block"></a>
+<a class="card hero" style="overflow:hidden;padding:0" href="/card/{m.id}.png"><img src="/card/{m.id}.png" style="width:100%;display:block"></a>
 <div class="grid2"><button class="btn" onclick="shareCard('/card/{m.id}.png')">{ic("share", 18)}Share card</button>
   <a class="btn sec" href="{plate_link}">{ic("pen", 18)}Edit plate</a></div>
 <section><div class="sh"><h3>Progress</h3></div><div class="card pad">
@@ -568,9 +590,9 @@ class HQ:
             raise web.HTTPFound("/crew")
         if m.id == me.id:
             raise web.HTTPFound("/me")
-        body = (f'<a class="card" style="overflow:hidden;padding:0" href="/card/{m.id}.png"><img src="/card/{m.id}.png" style="width:100%;display:block"></a>'
+        body = (f'<a class="card hero" style="overflow:hidden;padding:0" href="/card/{m.id}.png"><img src="/card/{m.id}.png" style="width:100%;display:block"></a>'
                 + self.stats_tiles(m)
-                + (f'<section><div class="sh"><h3>Plate</h3></div><a class="card pad" href="/plate/{m.id}.png"><img src="/plate/{m.id}.png" style="width:100%;border-radius:6px"></a></section>'
+                + (f'<section><div class="sh"><h3>Plate</h3></div><a class="card pad hero" href="/plate/{m.id}.png"><img src="/plate/{m.id}.png" style="width:100%;border-radius:6px"></a></section>'
                    if self.bot.plates.cached(m.id) else ""))
         if crew.is_staff(me):
             cur = crew.rank_of(m)
@@ -585,10 +607,10 @@ class HQ:
             body += f"""<section><div class="sh"><h3>Staff controls</h3><span class="t3 sm">Only staff see this</span></div>
 <div class="card pad" style="display:flex;flex-direction:column;gap:14px">
   <div><div class="lbl" style="margin-bottom:8px">Crew rank</div><div class="opt">{btns}</div></div>
-  <div class="row"><div><div class="lbl">Time in the crew</div><div class="nm">{esc(tenure or ("Under a month" if cur else "Not in the crew"))}</div>
+  <div class="row ctl"><div><div class="lbl">Time in the crew</div><div class="nm">{esc(tenure or ("Under a month" if cur else "Not in the crew"))}</div>
     <div class="t3 sm">{f"Since {dt.datetime.fromtimestamp(since, levels.UK):%-d %b %Y}" if since else "From their Discord join date"}</div></div>
     <div class="r row" style="gap:6px"><input type="date" id="since"><button class="ibtn" onclick="hq('/api/since',{{uid:'{m.id}',date:document.getElementById('since').value}})">Set</button></div></div>
-  <div class="row"><div><div class="lbl">Temp Staff</div><div class="nm">{f"Until {dt.datetime.fromtimestamp(temp, levels.UK):%-d %b, %-I:%M%p}" if temp else "Not temp staff"}</div></div>
+  <div class="row ctl"><div><div class="lbl">Temp Staff</div><div class="nm">{f"Until {dt.datetime.fromtimestamp(temp, levels.UK):%-d %b, %-I:%M%p}" if temp else "Not temp staff"}</div></div>
     <div class="r row" style="gap:6px"><input type="number" id="days" min="1" max="30" value="3"><button class="ibtn" onclick="hq('/api/temp',{{uid:'{m.id}',days:+document.getElementById('days').value}},'Make {esc(clean_name(m))} Temp Staff?')">{ic("key", 14)}Give</button></div></div>
   <div class="t3 sm">Every change is logged in #staff-log with your name.</div>
 </div></section>"""

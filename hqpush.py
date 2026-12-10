@@ -84,6 +84,16 @@ class Push:
             log.exception("push: send failed")
             return 0
 
+    async def test(self, endpoint: str, title: str, body: str, url: str = "/") -> bool:
+        s = self.st["subs"].get(endpoint)
+        if not s:
+            return False
+        code = await asyncio.to_thread(self._send_one, s["sub"], json.dumps({"title": title, "body": body, "url": url, "tag": "test"}))
+        if code in (404, 410):
+            self.st["subs"].pop(endpoint, None)
+            self.save()
+        return code == 201
+
     async def send(self, topic: str, title: str, body: str, url: str = "/", only=None, per_user=None):
         """To every device with this topic on. only: a set of member ids allowed (None = all signed-in devices).
         per_user: uid -> body override (e.g. "You finished #3")."""

@@ -225,7 +225,7 @@ section { display:flex; flex-direction:column; gap:10px; }
 .tile .site { position:absolute; inset:0; display:grid; place-items:center; color:var(--t2); font-weight:650; font-size:14px; text-align:center; padding:12px; }
 .tile .by { display:flex; align-items:center; gap:7px; font-size:13px; color:var(--t2); min-width:0; padding:0 2px; }
 .tile .by .nm { font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--t1); }
-.tile .cap { font-size:13px; color:var(--t2); padding:0 2px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; margin-top:-4px; }
+.tile .cap { font-size:13px; color:var(--t2); padding:0 2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:-4px; }
 .lightbox video { max-width:100%; max-height:100%; border-radius:12px; }
 .pm-top { display:flex; flex-direction:column; gap:12px; }
 .pm-prev { position:relative; padding:18px; display:grid; place-items:center; min-height:150px; }
@@ -255,6 +255,22 @@ section { display:flex; flex-direction:column; gap:10px; }
 .sw input::after { content:""; position:absolute; top:3px; left:3px; width:20px; height:20px; border-radius:50%; background:#fff; transition:transform .15s; }
 .sw input:checked { background:var(--acc); } .sw input:checked::after { transform:translateX(18px); }
 .inbox .row { align-items:flex-start; }
+.accs { overflow:hidden; }
+details.acc + details.acc { border-top:1px solid var(--line); }
+details.acc summary { list-style:none; display:flex; align-items:center; gap:10px; padding:15px 16px; cursor:pointer; min-height:52px; }
+details.acc summary::-webkit-details-marker { display:none; }
+details.acc summary .cur { margin-left:auto; color:var(--t2); font-size:14px; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:58%; }
+details.acc summary .i { color:var(--t3); transition:transform .15s; flex:none; }
+details.acc[open] summary .i { transform:rotate(90deg); }
+details.acc[open] summary .cur { color:var(--acc); }
+.accb { padding:0 16px 16px; display:flex; flex-direction:column; gap:8px; }
+.pm-save:disabled { background:var(--s3); color:var(--t3); box-shadow:none; cursor:default; }
+.fchips { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; margin:0 -16px; padding:0 16px; }
+.fchips::-webkit-scrollbar { display:none; }
+.fchips span { white-space:nowrap; }
+.clips.swipe { display:flex; overflow-x:auto; scroll-snap-type:x mandatory; gap:10px; margin:0 -16px; padding:0 16px; scrollbar-width:none; }
+.clips.swipe::-webkit-scrollbar { display:none; }
+.clips.swipe .tile { flex:0 0 42%; scroll-snap-align:start; }
 .inbox .txt { font-size:14px; line-height:1.4; white-space:pre-line; word-break:break-word; }
 .modlog .vch { padding-bottom:6px; }
 .modlog .vch + .row::before { display:none; }
@@ -352,6 +368,8 @@ a.row { transition:background .15s; } a.row:active { background:rgba(255,255,255
   body.app { max-width:none; padding:0 0 48px 232px; }
   body.app > :not(nav):not(.toast) { max-width:900px; margin-left:auto; margin-right:auto; }
   .clips { grid-template-columns:repeat(4, 1fr); }
+  .clips.swipe { display:grid; overflow:visible; margin:0; padding:0; } .clips.swipe .tile { flex:none; }
+  .fchips { margin:0; padding:0; flex-wrap:wrap; }
   .pm-save { bottom:16px; }
   body.app nav { left:0; top:0; bottom:0; transform:none; width:232px; max-width:none; flex-direction:column; gap:4px;
     border-top:0; border-right:1px solid var(--line); padding:76px 14px 24px; }
@@ -403,7 +421,7 @@ addEventListener('click', e => {
     hq(b.dataset.api, body, b.dataset.confirm); return;
   }
   const a = e.target.closest('[data-act]'); if (!a) return;
-  ({share: () => shareCard(a.dataset.url), install: installApp, later: laterInstall, reload: () => location.reload(), push: pushOn})[a.dataset.act]?.();
+  ({share: () => shareCard(a.dataset.url), install: installApp, later: laterInstall, reload: () => location.reload(), push: pushOn, pushtest: pushTest})[a.dataset.act]?.();
 });
 addEventListener('load', e => { if (e.target.matches && e.target.matches('.cardimg, .plateimg')) e.target.style.animation = 'none'; }, true);
 addEventListener('click', e => {
@@ -431,16 +449,18 @@ setInterval(() => {
 }, 15000);
 // Crew search: filters the list as you type (fancy fonts read as plain letters)
 const fold = s => s.normalize('NFKD').replace(/[^\\p{L}\\p{N}]/gu, '').toLowerCase();
-addEventListener('input', e => {
-  if (e.target.id !== 'q') return;
-  const q = fold(e.target.value); let shown = 0;
-  document.querySelectorAll('[data-name]').forEach(r => { const hit = !q || r.dataset.name.includes(q); r.classList.toggle('hide', !hit); shown += hit; });
+function filterRows() {
+  const qi = document.getElementById('q'); if (!qi) return;
+  const q = fold(qi.value), kind = (document.querySelector('.fchips input:checked') || {}).value || ''; let shown = 0;
+  document.querySelectorAll('[data-name]').forEach(r => { const hit = (!q || r.dataset.name.includes(q)) && (!kind || r.dataset.kind === kind); r.classList.toggle('hide', !hit); shown += hit; });
   document.querySelectorAll('main section').forEach(sec => { const rows = sec.querySelectorAll('[data-name]'); if (rows.length) sec.classList.toggle('hide', ![...rows].some(r => !r.classList.contains('hide'))); });
   document.querySelectorAll('[data-day]').forEach(h => { let n = h.nextElementSibling, any = false;
     while (n && !n.hasAttribute('data-day')) { if (n.dataset.name !== undefined && !n.classList.contains('hide')) any = true; n = n.nextElementSibling; }
     h.classList.toggle('hide', !any); });
-  const none = document.getElementById('q-none'); if (none) { none.classList.toggle('hide', shown > 0); none.querySelector('b').textContent = e.target.value; }
-});
+  const none = document.getElementById('q-none'); if (none) { none.classList.toggle('hide', shown > 0); none.querySelector('b').textContent = qi.value || 'that'; }
+}
+addEventListener('input', e => { if (e.target.id === 'q') filterRows(); });
+addEventListener('change', e => { if (e.target.closest('.fchips')) filterRows(); });
 // Clips: a video opens full screen and plays
 addEventListener('click', e => {
   const a = e.target.closest('a[data-video]'); if (!a) return;
@@ -461,17 +481,27 @@ async function pmPreview() {
     const j = await r.json(); if (seq !== pmSeq) return;
     document.getElementById('pm-err').textContent = j.error || '';
     if (j.img) document.getElementById('pm-img').src = j.img;
-    if (j.opts) { const o = document.getElementById('pm-opts'); const y = scrollY; o.innerHTML = j.opts; scrollTo(0, y); }
+    if (j.opts) { const o = document.getElementById('pm-opts'), y = scrollY, open = o.querySelector('details[open]')?.dataset.k;
+                  o.innerHTML = j.opts; if (open) o.querySelector(`details[data-k="${open}"]`)?.setAttribute('open', ''); scrollTo(0, y); }
+    pmDirty();
   } catch (e) {} finally { if (seq === pmSeq) box.classList.remove('busy'); }
 }
-addEventListener('change', e => { if (e.target.closest('#pm') && e.target.type === 'radio') pmPreview(); });
-addEventListener('input', e => { if (e.target.id === 'pm-text') { clearTimeout(pmTimer); pmTimer = setTimeout(pmPreview, 700); } });
+let pmStart = null;
+function pmDirty() {
+  const f = document.getElementById('pm'); if (!f) return;
+  const now = JSON.stringify(pmData()); if (pmStart === null) pmStart = now;
+  const b = f.querySelector('.pm-save'); b.disabled = now === pmStart; b.classList.toggle('hide', now === pmStart && !!document.querySelector('.pm-prev img[src^="/plate"]'));
+}
+addEventListener('DOMContentLoaded', pmDirty);
+addEventListener('change', e => { if (e.target.closest('#pm') && e.target.type === 'radio') { pmDirty(); pmPreview(); } });
+addEventListener('input', e => { if (e.target.id === 'pm-text') { pmDirty(); clearTimeout(pmTimer); pmTimer = setTimeout(pmPreview, 700); } });
 addEventListener('submit', async e => {
   if (e.target.id !== 'pm') return; e.preventDefault();
   const b = e.target.querySelector('.pm-save'); b.disabled = true; b.textContent = 'Saving…';
   const r = await fetch('/api/m/plate-save', {method:'POST', headers:{'Content-Type':'application/json','X-HQ':'1'}, body:JSON.stringify(pmData())});
   const j = await r.json().catch(() => ({error:'Something went wrong'}));
   if (j.error) { document.getElementById('pm-err').textContent = j.error; b.disabled = false; b.textContent = 'Save plate'; return; }
+  pmStart = JSON.stringify(pmData());
   const t = document.createElement('div'); t.className = 'toast'; t.textContent = j.text; document.body.appendChild(t);
   setTimeout(() => location.href = '/me', 1200);
 });
@@ -509,6 +539,12 @@ addEventListener('change', async e => {
   await pushPost('/api/m/push-sub', {sub:sub.toJSON(), topics});
 });
 addEventListener('DOMContentLoaded', pushInit);
+async function pushTest() {
+  const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription(); if (!sub) return pushInit();
+  const j = await pushPost('/api/m/push-test', {endpoint: sub.endpoint});
+  const t = document.createElement('div'); t.className = 'toast'; t.textContent = j.text || 'Something went wrong';
+  document.body.appendChild(t); setTimeout(() => t.remove(), 2500);
+}
 async function shareCard(url) {
   try {
     const b = await (await fetch(url)).blob(); const f = new File([b], 'rider-card.png', {type:'image/png'});
@@ -654,6 +690,7 @@ class HQ:
         self.codes: dict[str, tuple[int, float]] = {}   # 6-character login code -> (member id, expiry)
         self.runner = None
         self.push = hqpush.Push()
+        self.push_tested: dict[int, float] = {}
         self.clip_cache: tuple[float, list] = (0, [])
 
     # --- server ------------------------------------------------------------------------------------------------
@@ -937,7 +974,8 @@ class HQ:
 <section><div class="sh"><h3>Notifications</h3></div><div class="card pad" id="push" data-key="{self.push.public}">
   <div class="row"><div class="iconbox">{ic("bell")}</div><div style="flex:1;min-width:0"><div class="nm">On this device</div><div class="t2 sm" id="push-state">Checking…</div></div>
     <button class="btn sm hide" id="push-on" data-act="push">Turn on</button></div>
-  <div id="push-opts" class="hide" style="margin-top:6px">{"".join(f'<label class="sw"><div><div class="nm" style="font-size:14px">{lab}</div></div><input type="checkbox" value="{k}" aria-label="{lab}"></label>' for k, lab in hqpush.TOPICS.items())}</div>
+  <div id="push-opts" class="hide" style="margin-top:6px">{"".join(f'<label class="sw"><div><div class="nm" style="font-size:14px">{lab}</div></div><input type="checkbox" value="{k}" aria-label="{lab}"></label>' for k, lab in hqpush.TOPICS.items())}
+    <button class="btn sm sec" data-act="pushtest" style="margin-top:12px;width:100%">{ic("bell", 16)}Send me a test</button></div>
 </div></section>
 {INSTALL}
 <div class="t3 sm phone-only" style="text-align:center"><a href="/logout" style="display:inline-block;padding:12px 20px">Log out</a></div>"""
@@ -1108,12 +1146,18 @@ class HQ:
                         rows += f'<div class="vch" data-day>{esc(day)}</div>'
                         days = day
                     who = "" if msg.author.bot else f'{esc(clean_name(msg.author))} · '
-                    rows += (f'<div class="row" data-name="{esc(sort_key(text))}"><div style="min-width:0;flex:1">'
+                    low = head.lower()
+                    kind = ("del" if "deleted" in low else "edit" if "edited" in low else "nick" if "nickname" in low
+                            else "join" if any(w in low for w in ("left", "joined", "join", "leave")) else "staff")
+                    rows += (f'<div class="row" data-kind="{kind}" data-name="{esc(sort_key(text))}"><div style="min-width:0;flex:1">'
                              f'<div class="row" style="gap:8px"><div class="nm" style="font-size:14px">{esc(head)}</div><div class="r t3 sm" style="white-space:nowrap">{who}{when:%-I:%M%p}</div></div>'
                              f'{f"<div class=\'txt t2\' style=\'margin-top:2px\'>{esc(rest)}</div>" if rest else ""}</div></div>')
             except discord.HTTPException as e:
                 log.warning("hq: couldn't read the mod log: %s", e)
         body = (f'<label class="search">{ic("search", 18)}<input id="q" type="search" placeholder="Search: a name, ban, crew rank…" autocomplete="off" enterkeyhint="search" aria-label="Search the mod log"></label>'
+                + '<div class="fchips chips" role="group" aria-label="Show">' + "".join(
+                    f'<label><input type="radio" name="kind" value="{k}"{" checked" if not k else ""}><span>{lab}</span></label>'
+                    for k, lab in (("", "All"), ("staff", "Staff actions"), ("del", "Deleted"), ("edit", "Edited"), ("join", "Joins & leaves"), ("nick", "Nicknames"))) + "</div>"
                 + (f'<div class="card list inbox modlog">{rows}</div>' if rows else
                    '<div class="card empty"><div class="iconbox">' + ic("shield") + '</div><div><div class="nm">Nothing logged yet</div></div></div>')
                 + '<div id="q-none" class="card empty hide"><div class="iconbox">' + ic("search") + '</div><div><div class="nm">Nothing matches “<b></b>”</div>'
@@ -1157,7 +1201,7 @@ class HQ:
         self.clip_cache = (now, out)
         return out
 
-    def clip_tiles(self, items) -> str:
+    def clip_tiles(self, items, row: bool = False) -> str:
         tiles = ""
         for c in items:
             ago = ago_text(c["t"])
@@ -1169,25 +1213,29 @@ class HQ:
                               f'<span class="badge">{ic("play", 12)}Video</span></a>')
             else:
                 media_html = f'<a class="media zoom" href="{esc(c["src"])}"><img src="{esc(c["thumb"])}" alt="{esc(c["cap"])}" loading="lazy"></a>'
-            tiles += (f'<div class="tile">{media_html}<div class="by">{self.av(c["by"], 20)}<span class="nm">{esc(clean_name(c["by"]))}</span>'
+            tiles += (f'<div class="tile" data-kind="{c["kind"]}">{media_html}<div class="by">{self.av(c["by"], 20)}<span class="nm">{esc(clean_name(c["by"]))}</span>'
                       f'<span class="r t3" style="white-space:nowrap">{f"🔥 {c['fires']} · " if c["fires"] else ""}{ago}</span></div>'
-                      f'{f"<div class=cap>{esc(c['cap'])}</div>" if c["cap"] else ""}</div>')
-        return f'<div class="clips">{tiles}</div>'
+                      f'<div class="cap">{esc(c["cap"]) or "&nbsp;"}</div></div>')
+        return f'<div class="clips{" swipe" if row else ""}">{tiles}</div>'
 
     def clip_section(self, items, n: int) -> str:
         if not items:
             return ""
         return (f'<section><div class="sh"><h3>Latest clips</h3><a href="/clips">All clips{ic("chev", 16)}</a></div>'
-                f'{self.clip_tiles(items[:n])}</section>')
+                f'{self.clip_tiles(items[:n], row=True)}</section>')
 
     async def clips_page(self, request):
-        items = await self.clips()
+        f = request.query.get("f", "")
+        f = f if f in ("video", "image", "link") else ""
+        items = [c for c in await self.clips() if not f or c["kind"] == f]
         g = self.guild()
         ch = next((c for c in g.text_channels if c.name.split("・")[-1] == "media"), None)
         post = f'<a class="btn sec" href="https://discord.com/channels/{g.id}/{ch.id}">{ic("film", 18)}Post yours in #media</a>' if ch else ""
-        body = (self.clip_tiles(items) if items else
+        seg = '<div class="seg">' + "".join(f'<a href="/clips{"?f=" + k if k else ""}" class="{"on" if f == k else ""}">{lab}</a>'
+                                            for k, lab in (("", "All"), ("video", "Videos"), ("image", "Photos"), ("link", "Links"))) + "</div>"
+        body = seg + (self.clip_tiles(items) if items else
                 f'<div class="card empty"><div class="iconbox">{ic("film")}</div><div><div class="nm">No clips yet</div>'
-                '<div class="t2 sm" style="margin-top:2px">Photos, videos and clip links posted in #media show up here.</div></div></div>') + post
+                f'<div class="t2 sm" style="margin-top:2px">{"Nothing like that in the latest posts." if f else "Photos, videos and clip links posted in #media show up here."}</div></div></div>') + post
         return self.page(request, "/clips", "Clips", body, sub="The latest from #media · posting earns XP")
 
     # --- plate maker --------------------------------------------------------------------------------------------------
@@ -1195,26 +1243,39 @@ class HQ:
         return dict(self.bot.plates.rec(m.id) or {"text": "", "style": "classic", "font": "classic", "slogan": None, "condition": "clean"})
 
     def plate_opts(self, m, r: dict) -> str:
+        """One fold-out per option (only one open at a time), each showing the current pick."""
         o = self.bot.plates.web_options(m, r)
         def chips(name, items, cur):
             return '<div class="chips">' + "".join(
                 f'<label title="{esc(d or "")}"><input type="radio" name="{name}" value="{esc(k)}"{" checked" if k == cur else ""}><span>{esc(lab)}</span></label>'
                 for k, lab, d in items) + "</div>"
-        def field(title, inner, note=""):
-            return f'<div class="field"><div class="lbl">{title}</div>{inner}{f"<div class=note>{note}</div>" if note else ""}</div>'
+        def label_of(groups, cur):
+            return next((lab for items in groups for k, lab, _ in items if k == cur), "")
+        def field(key, title, inner, cur, note=""):
+            return (f'<details class="acc" name="pm" data-k="{key}"><summary><span class="nm">{title}</span><span class="cur">{esc(cur)}</span>{ic("chev", 16)}</summary>'
+                    f'<div class="accb">{f"<div class=note>{note}</div>" if note else ""}{inner}</div></details>')
         style = "".join(f'<div class="grp">{emo} {esc(name)}</div>' + chips("style", items, r["style"]) for _, emo, name, items in o["styles"])
         letters = "".join((f'<div class="grp">{esc(n)}</div>' if len(o["letters"]) > 1 else "") + chips("letter", items, o["letter"]) for _, n, items in o["letters"])
-        out = field("Design", style) + field("Font", chips("font", o["fonts"], r.get("font", "classic"))) + field("Letters", letters)
+        font = r.get("font", "classic")
+        out = (field("style", "Design", style, label_of([i for *_, i in o["styles"]], r["style"]).replace(" (yours only)", "").replace(" (your role)", ""))
+               + field("font", "Font", chips("font", o["fonts"], font), label_of([o["fonts"]], font))
+               + field("letter", "Letters", letters, label_of([i for _, _, i in o["letters"]], o["letter"])))
         if o["slogans"]:
-            out += field("Slogan", chips("slogan", [(x, x, "") for x in o["slogans"]], r.get("slogan") or o["slogans"][0]), "Small print at the bottom")
+            cur = r.get("slogan") or o["slogans"][0]
+            out += field("slogan", "Slogan", chips("slogan", [(x, x, "") for x in o["slogans"]], cur), cur.title(), "Small print at the bottom")
         if o["frames"]:
-            out += field("Frame", chips("frame", o["frames"], r.get("frame") or "none"))
+            cur = r.get("frame") or "none"
+            out += field("frame", "Frame", chips("frame", o["frames"], cur), label_of([o["frames"]], cur))
         if o["stickers"]:
-            out += field("Sticker", chips("sticker", [(k, lab, "") for k, lab in o["stickers"]], r.get("sticker") or "none"))
-        out += field("Wear", chips("condition", o["conditions"], r.get("condition", "clean")))
+            cur = r.get("sticker") or "none"
+            st = [(k, lab, "") for k, lab in o["stickers"]]
+            out += field("sticker", "Sticker", chips("sticker", st, cur), label_of([st], cur))
+        cond = r.get("condition", "clean")
+        out += field("condition", "Wear", chips("condition", o["conditions"], cond), label_of([o["conditions"]], cond))
         if o["lights"]:
-            out += field("Lights", chips("lights", [("on", "Lights on", ""), ("off", "Lights off", "")], r.get("lights") or "off"))
-        return f'<section style="gap:18px">{out}</section>'
+            cur = r.get("lights") or "off"
+            out += field("lights", "Lights", chips("lights", [("on", "Lights on", ""), ("off", "Lights off", "")], cur), "Lights " + cur)
+        return f'<div class="card accs">{out}</div>'
 
     async def plate_page(self, request):
         m, pl = request["m"], self.bot.plates
@@ -1254,6 +1315,16 @@ class HQ:
         if action == "push-sub":
             ok = self.push.add(me.id, data.get("sub") or {}, list(data.get("topics") or []))
             return web.json_response({"ok": ok}, status=200 if ok else 400)
+        if action == "push-test":
+            ep = str(data.get("endpoint", ""))
+            if self.push.topics_for(ep, me.id) is None:
+                return web.json_response({"text": "Turn notifications on first"}, status=400)
+            if time.time() - self.push_tested.get(me.id, 0) < 30:
+                return web.json_response({"text": "Just sent one, give it a moment"}, status=429)
+            self.push_tested[me.id] = time.time()
+            ok = await self.push.test(ep, "🧪 DPGS HQ", "Notifications work on this device 🏍️", "/me")
+            return web.json_response({"text": "Sent: it should pop up in a few seconds" if ok else "Couldn't send it. Turn notifications off and on again."},
+                                     status=200 if ok else 502)
         if action == "push-topics":
             return web.json_response({"topics": self.push.topics_for(str(data.get("endpoint", "")), me.id)})
         if action in ("plate-preview", "plate-save"):

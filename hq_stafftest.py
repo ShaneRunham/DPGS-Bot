@@ -1,6 +1,6 @@
 """One-off (Shane 2026-12-10): open DPGS HQ to staff for the pre-launch test, Fri 11 Dec 12:00 (hq-stafftest.timer).
 HQ_PUBLIC=staff in .env, Funnel on for the dpgs-hq node (login still keeps everyone but staff out), bot restarted so /hq
-shows for everyone (non-staff get "coming soon"), then a DM to Shane. The invite is DMed to TESTERS (Kingpin and
+shows for everyone (anyone else gets "coming soon"), then a DM to Shane. The invite is DMed to TESTERS (Kingpin and
 Wheelie racer, Shane 2026-12-10; not in a channel, the other two Co-Owners can see every staff channel) only if
 hq_stafftest.note exists (written when Shane says go on the preview). Done once: hq_stafftest.done."""
 import asyncio, os, re, subprocess, sys

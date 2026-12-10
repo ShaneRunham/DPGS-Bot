@@ -51,7 +51,7 @@ SHANE = 000000000000000000
 
 def access() -> str:
     """Who can sign in, from HQ_PUBLIC in .env: off = only Shane (Shane 2026-12-10: "I only want me to be able to use it
-    until it's live"), staff = staff test before launch (Shane 2026-12-10, Fri 11 Dec), on = every verified member."""
+    until it's live"), staff = the pre-launch test (Shane + TESTERS, Fri 11 Dec), on = every verified member."""
     v = os.getenv("HQ_PUBLIC", "off").strip().lower()
     return v if v in ("staff", "on") else "off"
 
@@ -64,6 +64,9 @@ def private() -> bool:
 # same "isn't open yet" as anyone else who can't get in, so nothing gives it away.
 NEVER = {000000000000000000,   # tee1one (T K)
          000000000000000000}   # maverick0151_ (HARLZ)
+# The staff test before launch (HQ_PUBLIC=staff): just Shane and these two (Shane 2026-12-10: "just us 3").
+TESTERS = {000000000000000000,   # Kingpin (Founder)
+           000000000000000000}   # Wheelie racer (Owner)
 
 
 def allowed(m) -> bool:
@@ -71,7 +74,7 @@ def allowed(m) -> bool:
     if m.id in NEVER:
         return False
     a = access()
-    return a == "on" or m.id == SHANE or (a == "staff" and crew.is_staff(m))
+    return a == "on" or m.id == SHANE or (a == "staff" and m.id in TESTERS)
 
 
 def enabled() -> bool:

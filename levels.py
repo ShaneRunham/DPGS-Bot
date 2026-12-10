@@ -254,9 +254,10 @@ class Levels:
         target = roles[want] if want >= 0 else None
         if have == ([target] if target else []):
             return None
-        if have:
-            await member.remove_roles(*have, reason="Level badge changed")
-        if target:
+        drop = [r for r in have if r != target]   # only touch what's wrong, so the fix doesn't set off more updates
+        if drop:
+            await member.remove_roles(*drop, reason="Level badge changed")
+        if target and target not in have:
             await member.add_roles(target, reason=f"Level {level} badge")
         return target.name if target and target not in have else None
 

@@ -233,6 +233,8 @@ section { display:flex; flex-direction:column; gap:10px; }
 .sw input:checked { background:var(--acc); } .sw input:checked::after { transform:translateX(18px); }
 .inbox .row { align-items:flex-start; }
 .inbox .txt { font-size:14px; line-height:1.4; white-space:pre-line; word-break:break-word; }
+.modlog .vch { padding-bottom:6px; }
+.modlog .vch + .row::before { display:none; }
 .inbox .acts { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
 @media (max-width: 420px) {
   .opt { grid-template-columns:1fr 1fr; }
@@ -411,6 +413,9 @@ addEventListener('input', e => {
   const q = fold(e.target.value); let shown = 0;
   document.querySelectorAll('[data-name]').forEach(r => { const hit = !q || r.dataset.name.includes(q); r.classList.toggle('hide', !hit); shown += hit; });
   document.querySelectorAll('main section').forEach(sec => { const rows = sec.querySelectorAll('[data-name]'); if (rows.length) sec.classList.toggle('hide', ![...rows].some(r => !r.classList.contains('hide'))); });
+  document.querySelectorAll('[data-day]').forEach(h => { let n = h.nextElementSibling, any = false;
+    while (n && !n.hasAttribute('data-day')) { if (n.dataset.name !== undefined && !n.classList.contains('hide')) any = true; n = n.nextElementSibling; }
+    h.classList.toggle('hide', !any); });
   const none = document.getElementById('q-none'); if (none) { none.classList.toggle('hide', shown > 0); none.querySelector('b').textContent = e.target.value; }
 });
 // Clips: a video opens full screen and plays
@@ -634,7 +639,7 @@ class HQ:
             return
         app = web.Application(middlewares=[self.guard])
         app.add_routes([web.get("/", self.home), web.get("/me", self.me), web.get("/ranks", self.ranks),
-                        web.get("/crew", self.crew), web.get("/u/{uid}", self.profile), web.get("/staff", self.staff), web.get("/clips", self.clips_page), web.get("/plate", self.plate_page),
+                        web.get("/crew", self.crew), web.get("/u/{uid}", self.profile), web.get("/staff", self.staff), web.get("/clips", self.clips_page), web.get("/staff/log", self.modlog_page), web.get("/plate", self.plate_page),
                         web.get("/login", self.login), web.post("/login", self.login_code), web.get("/logout", self.logout),
                         web.get("/manifest.webmanifest", self.manifest), web.get("/sw.js", self.sw), web.get("/offline", self.offline),
                         web.get("/card/{uid}.png", self.card_png), web.get("/plate/{uid}.png", self.plate_png),
@@ -1025,6 +1030,8 @@ class HQ:
   <div class="row"><div class="nm">{nw_text[0]}</div><span class="chip r" style="--c:{nw_text[1]}"><i></i>{nw_text[0]}</span></div>
   <div class="t2 sm" style="margin-top:2px">{nw_text[2]} Alerts go to Shane's DMs and show here{", with Ban, Kick, Time out and Let off" if me.id == SHANE else ""}.</div></div></div>
 {self.inbox(me)}</section>
+<a class="card empty" href="/staff/log" style="align-items:center"><div class="iconbox">{ic("shield")}</div><div style="flex:1;min-width:0"><div class="nm">Mod log</div>
+  <div class="t2 sm" style="margin-top:2px">Staff actions, deleted messages, leaves · searchable</div></div>{ic("chev")}</a>
 <section><div class="sh"><h3>Quiet members · {len(quiet)}</h3></div>
 <div class="t2 sm" style="padding:0 4px">{f"{len(never)} not seen since tracking began on {since:%-d %b}. " if never and since else ""}Nudge sends them a friendly DM (once a week each).</div>
 <div class="card list">{qrows or '<div class="row t2">Everyone has been around lately</div>'}</div></section>"""
@@ -1052,6 +1059,45 @@ class HQ:
                      f'<div style="flex:1;min-width:0"><div class="t3 sm">{ago} · {when:%-I:%M%p}</div>'
                      f'<div class="txt">{esc(discord_plain(it["text"], g))}</div>{f"<div class=acts>{btns}</div>" if btns else ""}</div></div>')
         return f'<div class="card list inbox">{rows}</div>'
+
+    # --- mod log (Staff) ----------------------------------------------------------------------------------------------
+    async def modlog_page(self, request):
+        """#staff-log › Mod log in the app: the last 200 entries, newest first, searchable (same box as Crew)."""
+        me, g = request["m"], self.guild()
+        if not crew.is_staff(me):
+            raise web.HTTPFound("/")
+        th = await stafflog.target(self.bot, g, "mod")
+        rows, days = "", None
+        if th:
+            try:
+                async for msg in th.history(limit=200):
+                    text = msg.content or ""
+                    for e in msg.embeds:
+                        text += "\n" + "\n".join(x for x in (e.title, e.description) if x)
+                        text += "".join(f"\n{f.name}: {f.value}" for f in e.fields)
+                    text = discord_plain(text.strip(), g)
+                    text = re.sub(r"\s*·\s*\d{17,20}\b|\b\d{17,20}\s*·\s*|\(?\b\d{17,20}\b\)?", "", text)   # raw Discord ids
+                    text = re.sub(r"(^|:\s)\s*>{1,3}\s?", r"\1", text, flags=re.M).strip()          # quote marks
+                    if not text:
+                        continue
+                    head, _, rest = text.partition("\n")
+                    when = msg.created_at.astimezone(levels.UK)
+                    day = "Today" if when.date() == dt.datetime.now(levels.UK).date() else f"{when:%A %-d %b}"
+                    if day != days:
+                        rows += f'<div class="vch" data-day>{esc(day)}</div>'
+                        days = day
+                    who = "" if msg.author.bot else f'{esc(clean_name(msg.author))} · '
+                    rows += (f'<div class="row" data-name="{esc(sort_key(text))}"><div style="min-width:0;flex:1">'
+                             f'<div class="row" style="gap:8px"><div class="nm" style="font-size:14px">{esc(head)}</div><div class="r t3 sm" style="white-space:nowrap">{who}{when:%-I:%M%p}</div></div>'
+                             f'{f"<div class=\'txt t2\' style=\'margin-top:2px\'>{esc(rest)}</div>" if rest else ""}</div></div>')
+            except discord.HTTPException as e:
+                log.warning("hq: couldn't read the mod log: %s", e)
+        body = (f'<label class="search">{ic("search", 18)}<input id="q" type="search" placeholder="Search: a name, ban, crew rank…" autocomplete="off" enterkeyhint="search" aria-label="Search the mod log"></label>'
+                + (f'<div class="card list inbox modlog">{rows}</div>' if rows else
+                   '<div class="card empty"><div class="iconbox">' + ic("shield") + '</div><div><div class="nm">Nothing logged yet</div></div></div>')
+                + '<div id="q-none" class="card empty hide"><div class="iconbox">' + ic("search") + '</div><div><div class="nm">Nothing matches “<b></b>”</div>'
+                  '<div class="t2 sm" style="margin-top:2px">Only the last 200 entries are here. Older ones are in #staff-log › Mod log.</div></div></div>')
+        return self.page(request, "/staff", "Mod log", body, sub="Staff actions, deleted and edited messages, joins and leaves · the last 200", back=("/staff", "Staff"))
 
     # --- clips from #media --------------------------------------------------------------------------------------------
     async def clips(self) -> list[dict]:

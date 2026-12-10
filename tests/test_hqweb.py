@@ -63,6 +63,26 @@ class Tokens(unittest.TestCase):
         left = hqweb.sign(f"s:7:{int(time.time()) + 60}")
         self.assertIsNone(h.member(make_mocked_request("GET", "/", headers={"Cookie": f"hq={left}"})))
 
+    def test_code_login_once(self):
+        h = hq([member()])
+        code = h.code_for(5)
+        self.assertEqual(len(code), 6)
+        async def post(c):
+            req = make_mocked_request("POST", "/login", headers={"Content-Type": "application/x-www-form-urlencoded"})
+            req.post = mock.AsyncMock(return_value={"code": c})
+            return await h.login_code(req)
+        r = asyncio.run(post(" " + code.lower()))          # typed in lower case with a space: still works
+        self.assertEqual(r.status, 302)
+        self.assertIn("hq", r.cookies)
+        self.assertIn("That code didn", asyncio.run(post(code)).text)   # used up
+        self.assertIn("That code didn", asyncio.run(post("ZZZZZZ")).text)
+
+    def test_manifest_is_installable(self):
+        m = hqweb.MANIFEST
+        self.assertEqual(m["display"], "standalone")
+        self.assertTrue(any(i["sizes"] == "512x512" for i in m["icons"]))
+        self.assertTrue(any(i.get("purpose") == "maskable" for i in m["icons"]))
+
     def test_actions_need_staff_and_header(self):
         h = hq([member()])
         req = make_mocked_request("POST", "/api/count", headers={"X-HQ": "1"}, match_info={"action": "count"})

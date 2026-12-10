@@ -8,6 +8,9 @@ session cookie. No Discord OAuth secret needed. Members must still be in DPGS an
 Pages: / (home), /me, /ranks, /crew, /u/<id> (profile; staff controls for staff), /staff (staff only).
 Staff actions (POST /api/..., same-site cookie + X-HQ header): crew rank, in-game crew count, time-in-crew date,
 Temp Staff, Nudge (a friendly DM to a quiet member, once a week each). Every action is logged in #staff-log › Mod log.
+Installable app (2026-12-10, Shane: "part of me wants it installable", some members use PC): manifest + service worker,
+Install card on Home and Me (Android/PC install prompt, iPhone "Add to Home Screen" hint), PC layout with a sidebar.
+Installed apps on iPhone/PC don't share the browser's cookies, so /hq also gives a 6-character code (POST /login).
 HQ_WEB in .env: off (default) / on. HQ_URL: the address links point to. Secret: hq_secret (gitignored, made on first run).
 """
 from __future__ import annotations
@@ -181,6 +184,25 @@ nav a { flex:1; display:flex; flex-direction:column; align-items:center; gap:4px
 nav a .pill { width:56px; height:30px; border-radius:99px; display:grid; place-items:center; }
 nav a.on { color:var(--t1); }
 nav a.on .pill { background:var(--acc-s); color:var(--acc); }
+.install { display:none; align-items:center; gap:14px; padding:14px 16px; }
+.install.show { display:flex; }
+.code { width:100%; height:52px; border-radius:12px; border:1px solid var(--line); background:var(--s1); color:var(--t1);
+  font:700 22px Inter, sans-serif; letter-spacing:.35em; text-align:center; text-transform:uppercase; }
+.code::placeholder { color:var(--t3); letter-spacing:.1em; font-size:15px; font-weight:500; }
+.or { display:flex; align-items:center; gap:12px; color:var(--t3); font-size:13px; margin:18px 0 14px; }
+.or::before, .or::after { content:""; flex:1; height:1px; background:var(--line); }
+/* PC: the bottom bar becomes a sidebar and the page gets wider */
+@media (min-width: 900px) {
+  body.app { max-width:none; padding:0 0 48px 232px; }
+  body.app > :not(nav):not(.toast) { max-width:780px; margin-left:auto; margin-right:auto; }
+  body.app nav { left:0; top:0; bottom:0; transform:none; width:232px; max-width:none; flex-direction:column; gap:4px;
+    border-top:0; border-right:1px solid var(--line); padding:76px 14px 24px; }
+  body.app nav a { flex:none; flex-direction:row; gap:12px; font-size:15px; padding:4px 6px; border-radius:12px; }
+  body.app nav a .pill { width:40px; height:36px; }
+  body.app nav a:hover { color:var(--t1); }
+  body.app .toast { bottom:28px; }
+  body.app .grid2.wide { grid-template-columns:1fr 1fr 1fr 1fr; }
+}
 """
 
 JS = """
@@ -191,6 +213,23 @@ async function hq(path, body, msg) {
   const t = document.createElement('div'); t.className = 'toast'; t.textContent = j.text || (r.ok ? 'Done' : 'Something went wrong');
   document.body.appendChild(t); setTimeout(() => location.reload(), 1200);
 }
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');
+let deferredInstall = null;
+const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; showInstall(); });
+function showInstall() {
+  if (standalone()) return;
+  const c = document.getElementById('install'); if (!c) return;
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  if (deferredInstall || ios) c.classList.add('show');
+  if (ios && !deferredInstall) document.getElementById('install-hint').textContent = 'Tap Share, then Add to Home Screen';
+}
+async function installApp() {
+  if (!deferredInstall) return;
+  deferredInstall.prompt(); await deferredInstall.userChoice; deferredInstall = null;
+  document.getElementById('install').classList.remove('show');
+}
+addEventListener('DOMContentLoaded', showInstall);
 async function shareCard(url) {
   try {
     const b = await (await fetch(url)).blob(); const f = new File([b], 'rider-card.png', {type:'image/png'});
@@ -198,6 +237,33 @@ async function shareCard(url) {
   } catch (e) {}
   location.href = url;
 }
+"""
+
+INSTALL = ('<div class="card install" id="install"><img src="/static/icon-192.png" style="width:44px;height:44px;border-radius:12px">'
+           '<div style="flex:1"><div class="nm">Get the DPGS HQ app</div><div class="t2 sm" id="install-hint">Opens straight from your home screen or desktop</div></div>'
+           '<button class="btn sm" onclick="installApp()">Install</button></div>')
+
+MANIFEST = {
+    "id": "/", "name": "DPGS HQ", "short_name": "DPGS HQ", "description": "The DPGS crew hub: rider cards, leaderboard, crew and who's in voice.",
+    "start_url": "/", "scope": "/", "display": "standalone", "orientation": "any",
+    "background_color": "#0a0a0d", "theme_color": "#0a0a0d", "categories": ["social", "games"],
+    "icons": [{"src": "/static/icon-192.png", "sizes": "192x192", "type": "image/png"},
+              {"src": "/static/icon-512.png", "sizes": "512x512", "type": "image/png"},
+              {"src": "/static/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}],
+    "shortcuts": [{"name": "Leaderboard", "url": "/ranks"}, {"name": "The crew", "url": "/crew"}, {"name": "My profile", "url": "/me"}],
+}
+
+# Service worker: keeps the font and icons, and shows a friendly page when the PC (and so the site) is offline.
+SW = """const C = 'dpgs-hq-v1';
+const KEEP = ['/offline', '/static/Inter.ttf', '/static/icon-192.png', '/static/icon.png'];
+self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(KEEP))); self.skipWaiting(); });
+self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k))))); self.clients.claim(); });
+self.addEventListener('fetch', e => {
+  const r = e.request;
+  if (r.method !== 'GET') return;
+  if (r.mode === 'navigate') { e.respondWith(fetch(r).catch(() => caches.match('/offline'))); return; }
+  if (new URL(r.url).pathname.startsWith('/static/')) e.respondWith(caches.match(r).then(hit => hit || fetch(r)));
+});
 """
 
 RANK_LOOK = {crew.ELITE: ("Elite", "#ff999e"), crew.CERTI: ("Certi", "#3da9ff"), crew.PROSPECT: ("Prospect", "#beff0c")}
@@ -214,6 +280,7 @@ class HQ:
         self.used: dict[str, float] = {}      # login nonces already used
         self.cards: dict[int, tuple[float, bytes]] = {}
         self.nudged: dict[int, float] = {}
+        self.codes: dict[str, tuple[int, float]] = {}   # 6-character login code -> (member id, expiry)
         self.runner = None
 
     # --- server ------------------------------------------------------------------------------------------------
@@ -223,7 +290,8 @@ class HQ:
         app = web.Application(middlewares=[self.guard])
         app.add_routes([web.get("/", self.home), web.get("/me", self.me), web.get("/ranks", self.ranks),
                         web.get("/crew", self.crew), web.get("/u/{uid}", self.profile), web.get("/staff", self.staff),
-                        web.get("/login", self.login), web.get("/logout", self.logout),
+                        web.get("/login", self.login), web.post("/login", self.login_code), web.get("/logout", self.logout),
+                        web.get("/manifest.webmanifest", self.manifest), web.get("/sw.js", self.sw), web.get("/offline", self.offline),
                         web.get("/card/{uid}.png", self.card_png), web.get("/plate/{uid}.png", self.plate_png),
                         web.get("/static/{name}", self.static), web.post("/api/{action}", self.api)])
         self.runner = web.AppRunner(app)
@@ -231,12 +299,33 @@ class HQ:
         await web.TCPSite(self.runner, "127.0.0.1", port()).start()
         log.info("HQ website on 127.0.0.1:%s (%s)", port(), base_url())
 
+    def code_for(self, uid: int) -> str:
+        """A 6-character code for the installed app (iPhone and PC apps don't share the browser's login)."""
+        now = time.time()
+        self.codes = {k: v for k, v in self.codes.items() if v[1] > now}
+        code = "".join(secrets.choice("ABCDEFGHJKLMNPQRSTUVWXYZ23456789") for _ in range(6))
+        self.codes[code] = (uid, now + LINK_MIN * 60)
+        return code
+
+    def session(self, uid, nxt: str = "/") -> web.Response:
+        r = web.HTTPFound(nxt if nxt.startswith("/") and not nxt.startswith("//") else "/")
+        r.set_cookie("hq", sign(f"s:{uid}:{int(time.time()) + SESSION_DAYS * 86400}"), max_age=SESSION_DAYS * 86400,
+                     httponly=True, secure=base_url().startswith("https"), samesite="Lax")
+        return r
+
+    async def login_code(self, request):
+        code = "".join(ch for ch in str((await request.post()).get("code", "")).upper() if ch.isalnum())
+        hit = self.codes.pop(code, None)
+        if not hit or hit[1] < time.time():
+            return self.login_page("That code didn't work. Codes run out after 10 minutes: type /hq for a new one.")
+        return self.session(hit[0])
+
     def link_for(self, uid: int) -> str:
         return f"{base_url()}/login?t={sign(f'login:{uid}:{int(time.time()) + LINK_MIN * 60}:{secrets.token_hex(8)}')}"
 
     @web.middleware
     async def guard(self, request, handler):
-        if request.path.startswith(("/static/", "/login", "/logout")):
+        if request.path.startswith(("/static/", "/login", "/logout", "/manifest.webmanifest", "/sw.js", "/offline")):
             return await handler(request)
         member = self.member(request)
         if member is None:
@@ -276,11 +365,7 @@ class HQ:
             return self.login_page("That login link has expired or was already used. Type /hq in Discord for a new one.")
         self.used = {k: v for k, v in self.used.items() if v > now}
         self.used[nonce] = int(exp)
-        nxt = request.query.get("next", "/")
-        r = web.HTTPFound(nxt if nxt.startswith("/") and not nxt.startswith("//") else "/")
-        r.set_cookie("hq", sign(f"s:{uid}:{int(now) + SESSION_DAYS * 86400}"), max_age=SESSION_DAYS * 86400,
-                     httponly=True, secure=base_url().startswith("https"), samesite="Lax")
-        return r
+        return self.session(uid, request.query.get("next", "/"))
 
     async def logout(self, request):
         r = web.HTTPFound("/")
@@ -303,7 +388,12 @@ class HQ:
 </div>
 {f'<div class="card pad t2 sm" style="margin-bottom:14px;text-align:center">{esc(note)}</div>' if note else ''}
 <a class="btn" style="width:100%;height:52px;background:#5865f2;font-size:16px" href="https://discord.com/channels/{g.id if g else ''}">Open Discord and type /hq</a>
-<div class="t3 sm" style="text-align:center;margin-top:14px">The bot sends you a private one-time login link. For verified DPGS members.</div>
+<div class="t3 sm" style="text-align:center;margin-top:12px">The bot sends you a private login link and a code. For verified DPGS members.</div>
+<div class="or">or enter your code</div>
+<form method="post" action="/login" style="display:flex;flex-direction:column;gap:10px">
+  <input class="code" name="code" maxlength="6" autocomplete="one-time-code" autocapitalize="characters" placeholder="Code from /hq">
+  <button class="btn sec" style="height:48px">Log in</button>
+</form>
 </div>"""
         return self.html("DPGS HQ", body, bare=True)
 
@@ -311,8 +401,10 @@ class HQ:
     def html(self, title: str, body: str, bare: bool = False) -> web.Response:
         doc = (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,'
                f'initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a0a0d"><title>{esc(title)} · DPGS HQ</title>'
-               f'<link rel="icon" href="/static/icon.png"><link rel="apple-touch-icon" href="/static/icon.png">'
-               f'<style>{CSS}</style><script>{JS}</script></head><body>{body}</body></html>')
+               f'<link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/static/favicon-48.png">'
+               f'<link rel="apple-touch-icon" href="/static/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes">'
+               f'<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="DPGS HQ">'
+               f'<style>{CSS}</style><script>{JS}</script></head><body class="{"" if bare else "app"}">{body}</body></html>')
         return web.Response(text=doc, content_type="text/html", headers={"Cache-Control": "no-store"})
 
     def page(self, request, tab: str, title: str, body: str, sub: str = "", upd: bool = False, back: str | None = None):
@@ -388,7 +480,7 @@ class HQ:
         bls = self.bot.blscount.last
         h = dt.datetime.now(levels.UK).hour
         greet = "Good morning" if 5 <= h < 12 else "Good afternoon" if 12 <= h < 18 else "Good evening"
-        body = f"""
+        body = f"""{INSTALL}
 <div class="card pad row"><div><div class="lbl">Playing BLS right now</div><div class="stat">{f"{bls:,}" if bls is not None else "–"}</div></div>
   <a class="btn sm r" href="https://www.roblox.com/games/114502773150473">{ic("play", 16)}Play BLS</a></div>
 <section><div class="sh"><h3>In voice</h3><span class="live"><i></i>Live</span></div><div class="card list">{vc_html}<div style="height:10px"></div></div></section>
@@ -426,6 +518,7 @@ class HQ:
   <div class="row"><div class="iconbox">{nxt[1].split(" ")[0] if nxt else "🐐"}</div><div><div class="nm">{esc(levels.bare(nxt[1])) if nxt else "Every badge earned"}</div>
   <div class="t2 sm">{f"Next badge at level {nxt[0]}" if nxt else "Top of the ladder"}</div></div></div></div></section>
 {self.stats_tiles(m)}
+{INSTALL}
 <div class="t3 sm" style="text-align:center"><a href="/logout">Log out</a></div>"""
         return self.page(request, "/me", "Your profile", body, sub=self.sub_line(m))
 
@@ -537,6 +630,19 @@ class HQ:
 <div class="card list">{qrows or '<div class="row t2">Everyone has been around lately</div>'}</div></section>"""
         return self.page(request, "/staff", "Staff", body, sub="Only staff see this tab", upd=True)
 
+    # --- app (installable web app) -------------------------------------------------------------------------------------
+    async def manifest(self, request):
+        return web.json_response(MANIFEST, content_type="application/manifest+json", headers={"Cache-Control": "public, max-age=3600"})
+
+    async def sw(self, request):
+        return web.Response(text=SW, content_type="application/javascript", headers={"Cache-Control": "no-cache"})
+
+    async def offline(self, request):
+        return self.html("Offline", f"""<div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center">
+<img src="/static/icon-192.png" style="width:88px;height:88px;border-radius:50%"><div style="font-size:24px;font-weight:750">DPGS HQ is offline</div>
+<div class="t2" style="max-width:320px">Check your connection (and Tailscale while the app is private), then try again.</div>
+<button class="btn" onclick="location.reload()">Try again</button></div>""", bare=True)
+
     # --- images ------------------------------------------------------------------------------------------------------
     async def card_png(self, request):
         try:
@@ -562,7 +668,8 @@ class HQ:
 
     async def static(self, request):
         name = request.match_info["name"]
-        files = {"Inter.ttf": ASSETS / "Inter.ttf", "icon.png": HERE / "assets" / "server_icon.png"}
+        files = {"Inter.ttf": ASSETS / "Inter.ttf", "icon.png": HERE / "assets" / "server_icon.png",
+                 **{n: ASSETS / n for n in ("icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png", "favicon-48.png")}}
         if name not in files:
             raise web.HTTPNotFound()
         return web.FileResponse(files[name], headers={"Cache-Control": "public, max-age=604800"})

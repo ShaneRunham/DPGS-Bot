@@ -495,7 +495,8 @@ if hqweb.enabled():
         """hqweb.py: a one-time login link (10 min), only the caller sees it."""
         v = discord.ui.View()
         v.add_item(discord.ui.Button(label="Open DPGS HQ", url=bot.hq.link_for(interaction.user.id), emoji="🌐"))
-        await interaction.response.send_message("🌐 Your private login link for **DPGS HQ**. It works once and runs out in "
+        await interaction.response.send_message(f"🌐 Your private login for **DPGS HQ**. Tap the button, or type this code in the "
+                                                f"app: **`{bot.hq.code_for(interaction.user.id)}`**\n-# Works once, runs out in "
                                                 "10 minutes. Don't share it.", view=v, ephemeral=True)
 
 

@@ -46,30 +46,34 @@ class TempStaff:
         except Exception:
             log.exception("tempstaff: couldn't log")
 
-    async def give(self, interaction: discord.Interaction, member: discord.Member, days: int):
-        role = self.role(interaction.guild)
+    async def grant(self, g, member: discord.Member, days: int, by) -> str:
+        """Give Temp Staff for `days` (Discord menu and the HQ website share this). Returns the reply text."""
+        role = self.role(g)
         if not role:
-            return await interaction.response.send_message(f"There's no **{ROLE}** role yet.", ephemeral=True)
+            return f"There's no **{ROLE}** role yet."
         if member.bot:
-            return await interaction.response.send_message("Bots can't be temp staff.", ephemeral=True)
+            return "Bots can't be temp staff."
         days = max(1, min(MAX_DAYS, days))
         until = time.time() + days * 86400
         try:
-            await member.add_roles(role, reason=f"Temp staff for {days} day(s), by {interaction.user}")
+            await member.add_roles(role, reason=f"Temp staff for {days} day(s), by {by}")
         except discord.HTTPException as e:
-            return await interaction.response.send_message(f"Couldn't give the role: {e}", ephemeral=True)
+            return f"Couldn't give the role: {e}"
         self.st[str(member.id)] = until
         self.save()
-        await interaction.response.send_message(f"🔑 **{member.display_name}** is temp staff until <t:{int(until)}:f> "
-                                                f"(<t:{int(until)}:R>).", ephemeral=True)
         try:
             await member.send(f"🔑 You've been made **Temp Staff** in DPGS until <t:{int(until)}:f>. "
                               "It comes off by itself after that.")
         except discord.HTTPException:
             pass
-        await self.note(interaction.guild, f"🔑 **Temp staff given** · {member.mention} for {days} day(s), until "
-                                           f"<t:{int(until)}:f>, by {interaction.user.mention}")
-        log.info("tempstaff: %s gave %s %s day(s)", interaction.user, member, days)
+        await self.note(g, f"🔑 **Temp staff given** · {member.mention} for {days} day(s), until "
+                           f"<t:{int(until)}:f>, by {getattr(by, 'mention', by)}")
+        log.info("tempstaff: %s gave %s %s day(s)", by, member, days)
+        return f"🔑 **{member.display_name}** is temp staff until <t:{int(until)}:f> (<t:{int(until)}:R>)."
+
+    async def give(self, interaction: discord.Interaction, member: discord.Member, days: int):
+        await interaction.response.send_message(await self.grant(interaction.guild, member, days, interaction.user),
+                                                ephemeral=True)
 
     async def remove(self, interaction: discord.Interaction, member: discord.Member):
         role = self.role(interaction.guild)

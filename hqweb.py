@@ -1,0 +1,646 @@
+"""DPGS HQ website (2026-12-10, Shane: "build it but we'll keep it private for now"). Design: site-mockups/build.py v4.
+
+Runs inside the bot (aiohttp on 127.0.0.1:HQ_PORT), so pages show live data and staff actions reuse the bot's code.
+Private for now: Tailscale serves it only to Shane's own devices (`tailscale serve --https=8443`), and /hq (the login
+command) is staff-only. Login: /hq in Discord replies privately with a one-time link (10 min) that sets a 30-day
+session cookie. No Discord OAuth secret needed. Members must still be in DPGS and Verified (or staff) on every visit.
+
+Pages: / (home), /me, /ranks, /crew, /u/<id> (profile; staff controls for staff), /staff (staff only).
+Staff actions (POST /api/..., same-site cookie + X-HQ header): crew rank, in-game crew count, time-in-crew date,
+Temp Staff, Nudge (a friendly DM to a quiet member, once a week each). Every action is logged in #staff-log › Mod log.
+HQ_WEB in .env: off (default) / on. HQ_URL: the address links point to. Secret: hq_secret (gitignored, made on first run).
+"""
+from __future__ import annotations
+
+import asyncio
+import base64
+import datetime as dt
+import hashlib
+import hmac
+import html
+import json
+import logging
+import os
+import secrets
+import time
+from pathlib import Path
+
+import discord
+from aiohttp import web
+
+import crew
+import levels
+import stafflog
+
+log = logging.getLogger("inspect-bot.hqweb")
+HERE = Path(__file__).resolve().parent
+ASSETS = HERE / "hq"
+SECRET_FILE = HERE / "hq_secret"
+SESSION_DAYS, LINK_MIN, NUDGE_DAYS = 30, 10, 7
+esc = html.escape
+
+
+def enabled() -> bool:
+    return os.getenv("HQ_WEB", "off").strip().lower() == "on"
+
+
+def port() -> int:
+    return int(os.getenv("HQ_PORT", "8090"))
+
+
+def base_url() -> str:
+    return os.getenv("HQ_URL", f"http://127.0.0.1:{port()}").rstrip("/")
+
+
+def secret() -> bytes:
+    if not SECRET_FILE.exists():
+        SECRET_FILE.write_text(secrets.token_hex(32))
+        SECRET_FILE.chmod(0o600)
+    return bytes.fromhex(SECRET_FILE.read_text().strip())
+
+
+def sign(payload: str) -> str:
+    mac = hmac.new(secret(), payload.encode(), hashlib.sha256).digest()
+    return base64.urlsafe_b64encode(payload.encode()).decode().rstrip("=") + "." + base64.urlsafe_b64encode(mac).decode().rstrip("=")
+
+
+def unsign(token: str) -> str | None:
+    try:
+        body, mac = token.split(".")
+        payload = base64.urlsafe_b64decode(body + "=" * (-len(body) % 4)).decode()
+    except (ValueError, UnicodeDecodeError):
+        return None
+    good = base64.urlsafe_b64encode(hmac.new(secret(), payload.encode(), hashlib.sha256).digest()).decode().rstrip("=")
+    return payload if hmac.compare_digest(good, mac) else None
+
+
+# --- look (from the approved v4 mock-ups) ------------------------------------------------------------------------
+ICONS = {
+ "home": '<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+ "user": '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+ "trophy": '<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>',
+ "users": '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+ "shield": '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>',
+ "mic": '<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/>',
+ "play": '<path d="M7 4.5v15l12-7.5z" fill="currentColor"/>',
+ "chev": '<path d="m9 18 6-6-6-6"/>', "back": '<path d="m15 18-6-6 6-6"/>',
+ "share": '<path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="m16 6-4-4-4 4"/><path d="M12 2v13"/>',
+ "cal": '<path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/>',
+ "moon": '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+ "clock": '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+ "pen": '<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/>',
+ "send": '<path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/>',
+ "key": '<path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4"/><path d="m21 2-9.6 9.6"/><circle cx="7.5" cy="15.5" r="5.5"/>',
+ "minus": '<path d="M5 12h14"/>', "plus": '<path d="M5 12h14"/><path d="M12 5v14"/>',
+}
+
+
+def ic(name: str, size: int = 20) -> str:
+    return (f'<svg class="i" width="{size}" height="{size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+            f'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">{ICONS[name]}</svg>')
+
+
+CSS = """
+@font-face { font-family: Inter; src: url(/static/Inter.ttf); font-weight: 100 900; font-display: swap; }
+:root { --bg:#0a0a0d; --s1:#131317; --s2:#1b1b21; --s3:#24242c; --line:rgba(255,255,255,.07);
+  --t1:#f4f4f6; --t2:#a1a1aa; --t3:#71717a; --acc:#ff2d6f; --acc-s:rgba(255,45,111,.13); --ok:#34d399; }
+* { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+a { color:inherit; text-decoration:none; }
+body { background:var(--bg); color:var(--t1); font:500 15px/1.45 Inter, system-ui, sans-serif; max-width:520px; margin:0 auto;
+  min-height:100vh; padding-bottom:96px; font-feature-settings:"cv11","ss01","tnum"; -webkit-font-smoothing:antialiased; }
+.i { flex:none; display:block; }
+.top { display:flex; align-items:center; gap:10px; padding:14px 20px 6px; }
+.top .logo { width:26px; height:26px; border-radius:50%; }
+.top .brand { font-weight:800; font-size:15px; letter-spacing:.02em; }
+.top .brand b { color:var(--acc); }
+.top .me { margin-left:auto; width:32px; height:32px; border-radius:50%; }
+.title { padding:10px 20px 4px; font-size:30px; font-weight:750; letter-spacing:-.025em; }
+.subtitle { padding:0 20px 8px; color:var(--t2); font-size:14px; display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+.upd { padding:0 20px; color:var(--t3); font-size:12.5px; display:flex; align-items:center; gap:6px; margin-top:-2px; }
+main { padding:8px 16px; display:flex; flex-direction:column; gap:24px; }
+section { display:flex; flex-direction:column; gap:10px; }
+.sh { display:flex; align-items:baseline; justify-content:space-between; padding:0 4px; }
+.sh h3 { font-size:13px; font-weight:650; letter-spacing:.06em; text-transform:uppercase; color:var(--t3); display:flex; align-items:center; gap:8px; }
+.sh a { color:var(--acc); font-size:14px; font-weight:600; display:flex; align-items:center; gap:2px; }
+.card { background:var(--s1); border:1px solid var(--line); border-radius:16px; }
+.pad { padding:16px; }
+.row { display:flex; align-items:center; gap:12px; }
+.list > .row { padding:11px 16px; position:relative; }
+.list > .row + .row::before { content:""; position:absolute; top:0; left:64px; right:16px; height:1px; background:var(--line); }
+.av { border-radius:50%; object-fit:cover; background:var(--s3); flex:none; }
+.nm { font-weight:600; font-size:15px; line-height:1.25; }
+.t2 { color:var(--t2); } .t3 { color:var(--t3); } .sm { font-size:13px; }
+.meta { color:var(--t2); font-size:13px; display:flex; align-items:center; gap:6px; margin-top:2px; flex-wrap:wrap; }
+.r { margin-left:auto; text-align:right; }
+.chip { --c:#71717a; display:inline-flex; align-items:center; gap:5px; font-size:12px; font-weight:600; padding:2px 8px 2px 7px;
+  border-radius:99px; color:var(--c); background:color-mix(in srgb, var(--c) 14%, transparent); white-space:nowrap; }
+.chip i { width:6px; height:6px; border-radius:50%; background:var(--c); }
+.stat { font-size:34px; font-weight:750; letter-spacing:-.03em; line-height:1.05; }
+.lbl { font-size:13px; color:var(--t2); font-weight:500; }
+.btn { display:inline-flex; align-items:center; justify-content:center; gap:7px; height:44px; padding:0 18px; border-radius:12px;
+  font-weight:650; font-size:15px; background:var(--acc); color:#fff; border:0; font-family:inherit; cursor:pointer; }
+.btn.sec { background:var(--s3); color:var(--t1); }
+.btn.sm { height:36px; padding:0 14px; font-size:14px; border-radius:10px; }
+.ibtn { height:32px; padding:0 12px; border-radius:9px; background:var(--s3); color:var(--t1); font-size:13px; font-weight:600;
+  display:inline-flex; align-items:center; gap:6px; border:0; font-family:inherit; cursor:pointer; }
+.live { display:inline-flex; align-items:center; gap:6px; color:var(--ok); font-size:13px; font-weight:600; }
+.live i { width:7px; height:7px; border-radius:50%; background:var(--ok); box-shadow:0 0 0 3px rgba(52,211,153,.18); }
+.bar { height:6px; border-radius:99px; background:var(--s3); overflow:hidden; }
+.bar i { display:block; height:100%; border-radius:99px; background:var(--acc); }
+.pos { width:24px; height:24px; line-height:24px; text-align:center; font-weight:700; color:var(--t3); font-size:14px; flex:none; border-radius:50%; }
+.pos.p1 { color:#f5c542; background:rgba(245,197,66,.16); } .pos.p2 { color:#c9cbd3; background:rgba(201,203,211,.14); }
+.pos.p3 { color:#d0905a; background:rgba(208,144,90,.16); }
+.you { background:var(--acc-s); }
+.xp { font-weight:650; font-size:15px; white-space:nowrap; }
+.xp span { color:var(--t3); font-weight:500; font-size:13px; margin-left:3px; }
+.grid2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.seg { display:flex; background:var(--s1); border:1px solid var(--line); border-radius:12px; padding:3px; }
+.seg a { flex:1; text-align:center; height:34px; line-height:34px; border-radius:9px; font-weight:600; color:var(--t2); font-size:14px; }
+.seg a.on { background:var(--s3); color:var(--t1); }
+.plate { height:32px; border-radius:3px; flex:none; display:block; }
+.empty { display:flex; gap:14px; align-items:flex-start; padding:16px; }
+.iconbox { width:40px; height:40px; border-radius:12px; background:var(--s3); color:var(--t2); display:grid; place-items:center; flex:none; font-size:20px; }
+.vch { display:flex; align-items:center; gap:8px; padding:14px 16px 4px; color:var(--t2); font-size:13px; font-weight:600; }
+.vch .r { color:var(--t3); font-weight:500; }
+.vch + .vch, .row + .vch { border-top:1px solid var(--line); margin-top:4px; padding-top:12px; }
+.opt { display:flex; gap:6px; }
+.opt button { flex:1; min-width:0; height:38px; border-radius:10px; background:var(--s2); color:var(--t2); font:600 13.5px Inter, sans-serif;
+  border:1px solid var(--line); cursor:pointer; }
+.opt button.on { color:var(--c); border-color:var(--c); background:color-mix(in srgb, var(--c) 12%, transparent); }
+.backbar { display:flex; align-items:center; gap:4px; padding:14px 16px 0; color:var(--acc); font-weight:600; font-size:15px; }
+.feat { display:flex; align-items:center; gap:14px; text-align:left; padding:12px 0; }
+.feat + .feat { border-top:1px solid var(--line); }
+input[type=date], input[type=number] { background:var(--s2); color:var(--t1); border:1px solid var(--line); border-radius:9px; height:32px;
+  padding:0 8px; font:500 13px Inter, sans-serif; color-scheme:dark; }
+input[type=number] { width:64px; }
+.toast { position:fixed; left:50%; transform:translateX(-50%); bottom:96px; background:var(--s3); color:var(--t1); padding:10px 16px;
+  border-radius:12px; font-size:14px; font-weight:600; box-shadow:0 8px 30px rgba(0,0,0,.5); max-width:90%; }
+nav { position:fixed; bottom:0; left:50%; transform:translateX(-50%); width:100%; max-width:520px; display:flex; background:#101014;
+  border-top:1px solid var(--line); padding:8px 8px calc(10px + env(safe-area-inset-bottom)); }
+nav a { flex:1; display:flex; flex-direction:column; align-items:center; gap:4px; color:var(--t3); font-size:11.5px; font-weight:600; }
+nav a .pill { width:56px; height:30px; border-radius:99px; display:grid; place-items:center; }
+nav a.on { color:var(--t1); }
+nav a.on .pill { background:var(--acc-s); color:var(--acc); }
+"""
+
+JS = """
+async function hq(path, body, msg) {
+  if (msg && !confirm(msg)) return;
+  const r = await fetch(path, {method:'POST', headers:{'Content-Type':'application/json','X-HQ':'1'}, body:JSON.stringify(body)});
+  const j = await r.json().catch(() => ({text:'Something went wrong'}));
+  const t = document.createElement('div'); t.className = 'toast'; t.textContent = j.text || (r.ok ? 'Done' : 'Something went wrong');
+  document.body.appendChild(t); setTimeout(() => location.reload(), 1200);
+}
+async function shareCard(url) {
+  try {
+    const b = await (await fetch(url)).blob(); const f = new File([b], 'rider-card.png', {type:'image/png'});
+    if (navigator.canShare && navigator.canShare({files:[f]})) return navigator.share({files:[f], title:'My DPGS rider card'});
+  } catch (e) {}
+  location.href = url;
+}
+"""
+
+RANK_LOOK = {crew.ELITE: ("Elite", "#ff999e"), crew.CERTI: ("Certi", "#3da9ff"), crew.PROSPECT: ("Prospect", "#beff0c")}
+
+
+def clean_name(m) -> str:
+    n = levels.bare(levels.plain(m.display_name))
+    return n if any(ch.isalnum() for ch in n) else f"{m.display_name} ({m.name})"
+
+
+class HQ:
+    def __init__(self, bot):
+        self.bot = bot
+        self.used: dict[str, float] = {}      # login nonces already used
+        self.cards: dict[int, tuple[float, bytes]] = {}
+        self.nudged: dict[int, float] = {}
+        self.runner = None
+
+    # --- server ------------------------------------------------------------------------------------------------
+    async def start(self):
+        if not enabled() or self.runner:
+            return
+        app = web.Application(middlewares=[self.guard])
+        app.add_routes([web.get("/", self.home), web.get("/me", self.me), web.get("/ranks", self.ranks),
+                        web.get("/crew", self.crew), web.get("/u/{uid}", self.profile), web.get("/staff", self.staff),
+                        web.get("/login", self.login), web.get("/logout", self.logout),
+                        web.get("/card/{uid}.png", self.card_png), web.get("/plate/{uid}.png", self.plate_png),
+                        web.get("/static/{name}", self.static), web.post("/api/{action}", self.api)])
+        self.runner = web.AppRunner(app)
+        await self.runner.setup()
+        await web.TCPSite(self.runner, "127.0.0.1", port()).start()
+        log.info("HQ website on 127.0.0.1:%s (%s)", port(), base_url())
+
+    def link_for(self, uid: int) -> str:
+        return f"{base_url()}/login?t={sign(f'login:{uid}:{int(time.time()) + LINK_MIN * 60}:{secrets.token_hex(8)}')}"
+
+    @web.middleware
+    async def guard(self, request, handler):
+        if request.path.startswith(("/static/", "/login", "/logout")):
+            return await handler(request)
+        member = self.member(request)
+        if member is None:
+            return self.login_page()
+        request["m"] = member
+        try:
+            return await handler(request)
+        except web.HTTPException:
+            raise
+        except Exception:
+            log.exception("hq: %s failed", request.path)
+            return web.Response(text="Something went wrong. Try again in a minute.", status=500)
+
+    def guild(self):
+        return self.bot.guild()
+
+    def member(self, request):
+        p = unsign(request.cookies.get("hq", ""))
+        if not p or not p.startswith("s:"):
+            return None
+        _, uid, exp = p.split(":")
+        g = self.guild()
+        m = g.get_member(int(uid)) if g and time.time() < int(exp) else None
+        if not m or not (crew.is_staff(m) or any(r.name == "Verified" for r in m.roles)):
+            return None
+        return m
+
+    # --- login ---------------------------------------------------------------------------------------------------
+    async def login(self, request):
+        p = unsign(request.query.get("t", ""))
+        try:
+            kind, uid, exp, nonce = p.split(":") if p else ("", "", "0", "")
+        except ValueError:
+            kind = ""
+        now = time.time()
+        if kind != "login" or now > int(exp) or nonce in self.used:
+            return self.login_page("That login link has expired or was already used. Type /hq in Discord for a new one.")
+        self.used = {k: v for k, v in self.used.items() if v > now}
+        self.used[nonce] = int(exp)
+        nxt = request.query.get("next", "/")
+        r = web.HTTPFound(nxt if nxt.startswith("/") and not nxt.startswith("//") else "/")
+        r.set_cookie("hq", sign(f"s:{uid}:{int(now) + SESSION_DAYS * 86400}"), max_age=SESSION_DAYS * 86400,
+                     httponly=True, secure=base_url().startswith("https"), samesite="Lax")
+        return r
+
+    async def logout(self, request):
+        r = web.HTTPFound("/")
+        r.del_cookie("hq")
+        return r
+
+    def login_page(self, note: str = "") -> web.Response:
+        g = self.guild()
+        body = f"""<div style="min-height:100vh;display:flex;flex-direction:column;padding:0 24px 40px;
+  background:radial-gradient(120% 60% at 50% 22%, rgba(255,45,111,.18), transparent 60%)">
+<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;text-align:center">
+  <img src="/static/icon.png" style="width:112px;height:112px;border-radius:50%">
+  <div><div style="font-size:34px;font-weight:800;letter-spacing:-.02em">DPGS <span style="color:var(--acc)">HQ</span></div>
+  <div class="t2" style="margin-top:8px;font-size:16px">The DPGS crew hub.</div></div>
+  <div class="card" style="width:100%;padding:4px 16px">
+    <div class="feat"><div class="iconbox">{ic("user")}</div><div><div class="nm">Your rider card</div><div class="t2 sm">Level, badge, crew rank and plate</div></div></div>
+    <div class="feat"><div class="iconbox">{ic("trophy")}</div><div><div class="nm">Weekly leaderboard</div><div class="t2 sm">See where you rank this week</div></div></div>
+    <div class="feat"><div class="iconbox">{ic("mic")}</div><div><div class="nm">Who's in voice, live</div><div class="t2 sm">Jump in when the crew's on</div></div></div>
+  </div>
+</div>
+{f'<div class="card pad t2 sm" style="margin-bottom:14px;text-align:center">{esc(note)}</div>' if note else ''}
+<a class="btn" style="width:100%;height:52px;background:#5865f2;font-size:16px" href="https://discord.com/channels/{g.id if g else ''}">Open Discord and type /hq</a>
+<div class="t3 sm" style="text-align:center;margin-top:14px">The bot sends you a private one-time login link. For verified DPGS members.</div>
+</div>"""
+        return self.html("DPGS HQ", body, bare=True)
+
+    # --- shared bits -----------------------------------------------------------------------------------------------
+    def html(self, title: str, body: str, bare: bool = False) -> web.Response:
+        doc = (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,'
+               f'initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a0a0d"><title>{esc(title)} · DPGS HQ</title>'
+               f'<link rel="icon" href="/static/icon.png"><link rel="apple-touch-icon" href="/static/icon.png">'
+               f'<style>{CSS}</style><script>{JS}</script></head><body>{body}</body></html>')
+        return web.Response(text=doc, content_type="text/html", headers={"Cache-Control": "no-store"})
+
+    def page(self, request, tab: str, title: str, body: str, sub: str = "", upd: bool = False, back: str | None = None):
+        me = request["m"]
+        tabs = [("/", "home", "Home"), ("/me", "user", "Me"), ("/ranks", "trophy", "Ranks"), ("/crew", "users", "Crew")]
+        if crew.is_staff(me):
+            tabs.append(("/staff", "shield", "Staff"))
+        nav = "".join(f'<a href="{h}" class="{"on" if h == tab else ""}"><span class="pill">{ic(i, 22)}</span>{l}</a>' for h, i, l in tabs)
+        head = (f'<a class="backbar" href="{back[0]}">{ic("back")}{esc(back[1])}</a>' if back else
+                f'<div class="top"><img class="logo" src="/static/icon.png"><div class="brand">DPGS <b>HQ</b></div>'
+                f'<a href="/me" class="r"><img class="me" src="{me.display_avatar.replace(size=64, format="png").url}"></a></div>')
+        return self.html(title, f'{head}<div class="title">{esc(title)}</div>'
+                                + (f'<div class="subtitle">{sub}</div>' if sub else "")
+                                + (f'<div class="upd">{ic("clock", 13)}Updated just now</div>' if upd else "")
+                                + f"<main>{body}</main><nav>{nav}</nav>")
+
+    def lv(self):
+        return self.bot.levels
+
+    def chip(self, m) -> str:
+        r = crew.rank_of(m)
+        if r in RANK_LOOK:
+            label, col = RANK_LOOK[r]
+        elif any(crew.base(x.name) == crew.base(crew.NEW) for x in m.roles):
+            label, col = "New Rider", "#a1a1aa"
+        else:
+            return '<span class="chip">Member</span>'
+        return f'<span class="chip" style="--c:{col}"><i></i>{label}</span>'
+
+    def badge(self, m) -> str | None:
+        ids = self.lv().st.get("badge_roles", [])
+        return next((r.name for r in reversed(m.roles) if r.id in ids), None)
+
+    @staticmethod
+    def av(m, s: int = 40) -> str:
+        return f'<img class="av" loading="lazy" style="width:{s}px;height:{s}px" src="{m.display_avatar.replace(size=128, format="png").url}">'
+
+    def plate(self, m) -> str:
+        return (f'<img class="plate" loading="lazy" src="/plate/{m.id}.png">' if self.bot.plates.cached(m.id)
+                else '<span class="t3 sm">No plate yet</span>')
+
+    def humans(self):
+        g = self.guild()
+        return [m for m in g.members if not m.bot] if g else []
+
+    def table(self, which: str):
+        return self.lv().ranked(self.guild(), self.lv().st[which])
+
+    # --- pages -----------------------------------------------------------------------------------------------------
+    async def home(self, request):
+        g, me = self.guild(), request["m"]
+        verified = discord.utils.get(g.roles, name="Verified")
+        vcs = [v for v in g.voice_channels if not v.name.startswith("🏍️・BLS")
+               and (crew.is_staff(me) or (verified and v.permissions_for(verified).view_channel))]
+        vc_html = ""
+        for v in vcs:
+            people = [m for m in v.members if not m.bot]
+            vc_html += f'<div class="vch">{ic("mic", 16)}{esc(v.name.split("・")[-1])}<span class="r">{f"{len(people)} in" if people else "Empty"}</span></div>'
+            vc_html += "".join(f'<a class="row" href="/u/{m.id}">{self.av(m, 36)}<div><div class="nm">{esc(clean_name(m))}</div>'
+                               f'<div class="meta">{self.chip(m)}<span>Level {levels.level_of(self.lv().xp(m.id))[0]}</span></div></div></a>' for m in people)
+        events = sorted([e for e in g.scheduled_events if e.status in (discord.EventStatus.scheduled, discord.EventStatus.active)],
+                        key=lambda e: e.start_time)
+        if events:
+            e = events[0]
+            ride = (f'<a class="card empty" href="https://discord.com/events/{g.id}/{e.id}"><div class="iconbox">{ic("cal")}</div><div style="flex:1">'
+                    f'<div class="nm">{esc(e.name)}</div><div class="t2 sm">{"Happening now" if e.status == discord.EventStatus.active else e.start_time.astimezone(levels.UK).strftime("%a %-d %b · %-I:%M%p").replace("AM", "am").replace("PM", "pm")}'
+                    f' · {e.user_count or 0} interested</div></div><span class="ibtn">Interested</span></a>')
+        else:
+            ride = (f'<div class="card empty"><div class="iconbox">{ic("cal")}</div><div><div class="nm">No rides planned yet</div>'
+                    '<div class="t2 sm" style="margin-top:2px">Planned rides appear here with a reminder. Turn on Rideouts pings so you never miss one.</div></div></div>')
+        top3 = "".join(f'<a class="row" href="/u/{m.id}"><span class="pos p{n}">{n}</span>{self.av(m, 32)}<div class="nm">{esc(clean_name(m))}</div>'
+                       f'<div class="r xp">{x:,}<span>XP</span></div></a>' for n, (m, x) in enumerate(self.table("week")[:3], 1))
+        bls = self.bot.blscount.last
+        h = dt.datetime.now(levels.UK).hour
+        greet = "Good morning" if 5 <= h < 12 else "Good afternoon" if 12 <= h < 18 else "Good evening"
+        body = f"""
+<div class="card pad row"><div><div class="lbl">Playing BLS right now</div><div class="stat">{f"{bls:,}" if bls is not None else "–"}</div></div>
+  <a class="btn sm r" href="https://www.roblox.com/games/114502773150473">{ic("play", 16)}Play BLS</a></div>
+<section><div class="sh"><h3>In voice</h3><span class="live"><i></i>Live</span></div><div class="card list">{vc_html}<div style="height:10px"></div></div></section>
+<section><div class="sh"><h3>Next rideout</h3></div>{ride}</section>
+<section><div class="sh"><h3>Top this week</h3><a href="/ranks">Leaderboard{ic("chev", 16)}</a></div><div class="card list">{top3 or '<div class="row t2">No XP yet this week</div>'}</div></section>"""
+        return self.page(request, "/", "Home", body, sub=f"{greet}, {esc(clean_name(me))}", upd=True)
+
+    def stats_tiles(self, m) -> str:
+        wk = self.table("week")
+        al = self.table("xp")
+        wpos = next((k for k, (x, _) in enumerate(wk, 1) if x.id == m.id), None)
+        apos = next((k for k, (x, _) in enumerate(al, 1) if x.id == m.id), None)
+        return (f'<div class="grid2"><div class="card pad"><div class="lbl">This week</div><div class="stat">{self.lv().st["week"].get(str(m.id), 0):,}</div>'
+                f'<div class="t3 sm">XP{f" · #{wpos} in DPGS" if wpos else ""}</div></div>'
+                f'<div class="card pad"><div class="lbl">All time</div><div class="stat">{self.lv().xp(m.id):,}</div>'
+                f'<div class="t3 sm">XP{f" · #{apos} in DPGS" if apos else ""}</div></div></div>')
+
+    def sub_line(self, m) -> str:
+        b = self.badge(m)
+        return f'{self.chip(m)}<span>Level {levels.level_of(self.lv().xp(m.id))[0]} · {esc(levels.bare(b)) if b else "No badge yet"}</span>'
+
+    async def me(self, request):
+        m = request["m"]
+        lv, into, need = levels.level_of(self.lv().xp(m.id))
+        nxt = next(((l, n) for l, n in levels.badges() if l > lv), None)
+        wall = self.bot.plates.wall_channel(self.guild()) if hasattr(self.bot.plates, "wall_channel") else None
+        plate_link = f"https://discord.com/channels/{self.guild().id}/{wall.id}" if wall else f"https://discord.com/channels/{self.guild().id}"
+        body = f"""
+<a class="card" style="overflow:hidden;padding:0" href="/card/{m.id}.png"><img src="/card/{m.id}.png" style="width:100%;display:block"></a>
+<div class="grid2"><button class="btn" onclick="shareCard('/card/{m.id}.png')">{ic("share", 18)}Share card</button>
+  <a class="btn sec" href="{plate_link}">{ic("pen", 18)}Edit plate</a></div>
+<section><div class="sh"><h3>Progress</h3></div><div class="card pad">
+  <div class="row"><div class="nm">Level {lv}</div><div class="r t2 sm">{need - into:,} XP to level {lv + 1}</div></div>
+  <div class="bar" style="margin:12px 0 16px"><i style="width:{int(100 * into / need) if need else 0}%"></i></div>
+  <div class="row"><div class="iconbox">{nxt[1].split(" ")[0] if nxt else "🐐"}</div><div><div class="nm">{esc(levels.bare(nxt[1])) if nxt else "Every badge earned"}</div>
+  <div class="t2 sm">{f"Next badge at level {nxt[0]}" if nxt else "Top of the ladder"}</div></div></div></div></section>
+{self.stats_tiles(m)}
+<div class="t3 sm" style="text-align:center"><a href="/logout">Log out</a></div>"""
+        return self.page(request, "/me", "Your profile", body, sub=self.sub_line(m))
+
+    async def ranks(self, request):
+        me, all_time = request["m"], request.query.get("all") == "1"
+        rows = self.table("xp" if all_time else "week")
+        html_rows = "".join(
+            f'<a class="row{" you" if m.id == me.id else ""}" href="/u/{m.id}"><span class="pos{" p" + str(n) if n <= 3 else ""}">{n}</span>{self.av(m, 36)}'
+            f'<div><div class="nm">{esc(clean_name(m))}</div><div class="meta">Level {levels.level_of(self.lv().xp(m.id))[0]} · '
+            f'{esc(levels.bare(self.badge(m))) if self.badge(m) else "No badge yet"}</div></div><div class="r xp">{x:,}<span>XP</span></div></a>'
+            for n, (m, x) in enumerate(rows[:10], 1))
+        pos = next((k for k, (x, _) in enumerate(rows, 1) if x.id == me.id), None)
+        body = f"""<div class="seg"><a href="/ranks" class="{"" if all_time else "on"}">This week</a><a href="/ranks?all=1" class="{"on" if all_time else ""}">All time</a></div>
+<div class="card list">{html_rows or '<div class="row t2">No XP yet</div>'}</div>
+<div class="t3 sm" style="text-align:center">{"" if all_time else "Resets Sundays at 7pm · "}{f"You're #{pos}" if pos else "Earn some XP to get on the board"}</div>"""
+        return self.page(request, "/ranks", "Leaderboard", body, sub="Chat, voice and clips in #media all earn XP")
+
+    async def crew(self, request):
+        everyone = request.query.get("all") == "1"
+        people = self.humans()
+        xp = self.lv().xp
+        if everyone:
+            rows = "".join(f'<a class="row" href="/u/{m.id}">{self.av(m, 36)}<div><div class="nm">{esc(clean_name(m))}</div>'
+                           f'<div class="meta">{self.chip(m)}<span>Level {levels.level_of(xp(m.id))[0]}</span></div></div><div class="r">{self.plate(m)}</div></a>'
+                           for m in sorted(people, key=lambda m: clean_name(m).lower()))
+            groups = f'<div class="card list">{rows}</div>'
+        else:
+            groups = ""
+            for title, key in (("Elite Riders", crew.ELITE), ("Certi Riders", crew.CERTI), ("Prospects", crew.PROSPECT)):
+                ms = sorted([m for m in people if crew.rank_of(m) == key], key=lambda m: -xp(m.id))
+                rows = "".join(f'<a class="row" href="/u/{m.id}">{self.av(m, 36)}<div><div class="nm">{esc(clean_name(m))}</div>'
+                               f'<div class="meta">Level {levels.level_of(xp(m.id))[0]}{" · " + esc(t.name.replace("📅", "").strip()) if (t := next((r for r in m.roles if r.name.startswith("📅")), None)) else ""}</div></div>'
+                               f'<div class="r">{self.plate(m)}</div></a>' for m in ms)
+                groups += (f'<section><div class="sh"><h3><span style="width:8px;height:8px;border-radius:50%;background:{RANK_LOOK[key][1]}"></span>'
+                           f'{title} · {len(ms)}</h3></div><div class="card list">{rows or "<div class=row><span class=t3>Nobody yet</span></div>"}</div></section>')
+        n_crew = sum(1 for m in people if crew.rank_of(m))
+        body = f"""<div class="seg"><a href="/crew" class="{"" if everyone else "on"}">Crew</a><a href="/crew?all=1" class="{"on" if everyone else ""}">Everyone</a></div>{groups}"""
+        return self.page(request, "/crew", "The crew", body, sub=f"{n_crew} riders in the crew · {len(people)} in the server")
+
+    async def profile(self, request):
+        me, g = request["m"], self.guild()
+        try:
+            m = g.get_member(int(request.match_info["uid"]))
+        except ValueError:
+            m = None
+        if not m or m.bot:
+            raise web.HTTPFound("/crew")
+        if m.id == me.id:
+            raise web.HTTPFound("/me")
+        body = (f'<a class="card" style="overflow:hidden;padding:0" href="/card/{m.id}.png"><img src="/card/{m.id}.png" style="width:100%;display:block"></a>'
+                + self.stats_tiles(m)
+                + (f'<section><div class="sh"><h3>Plate</h3></div><a class="card pad" href="/plate/{m.id}.png"><img src="/plate/{m.id}.png" style="width:100%;border-radius:6px"></a></section>'
+                   if self.bot.plates.cached(m.id) else ""))
+        if crew.is_staff(me):
+            cur = crew.rank_of(m)
+            opts = [("Not in crew", "none", None, "#a1a1aa"), ("Prospect", "prospect", crew.PROSPECT, "#beff0c"),
+                    ("Certi", "certi", crew.CERTI, "#3da9ff"), ("Elite", "elite", crew.ELITE, "#ff999e")]
+            btns = "".join(f'<button class="{"on" if key == cur else ""}" style="--c:{c}" '
+                           f'onclick="hq(\'/api/rank\',{{uid:\'{m.id}\',rank:\'{v}\'}},\'Make {esc(clean_name(m))} {lab}?\')">{lab}</button>'
+                           for lab, v, key, c in opts)
+            since = self.bot.crew.st["since"].get(str(m.id))
+            tenure = next((r.name.replace("📅", "").strip() for r in m.roles if r.name.startswith("📅")), None)
+            temp = self.bot.tempstaff.st.get(str(m.id))
+            body += f"""<section><div class="sh"><h3>Staff controls</h3><span class="t3 sm">Only staff see this</span></div>
+<div class="card pad" style="display:flex;flex-direction:column;gap:14px">
+  <div><div class="lbl" style="margin-bottom:8px">Crew rank</div><div class="opt">{btns}</div></div>
+  <div class="row"><div><div class="lbl">Time in the crew</div><div class="nm">{esc(tenure or ("Under a month" if cur else "Not in the crew"))}</div>
+    <div class="t3 sm">{f"Since {dt.datetime.fromtimestamp(since, levels.UK):%-d %b %Y}" if since else "From their Discord join date"}</div></div>
+    <div class="r row" style="gap:6px"><input type="date" id="since"><button class="ibtn" onclick="hq('/api/since',{{uid:'{m.id}',date:document.getElementById('since').value}})">Set</button></div></div>
+  <div class="row"><div><div class="lbl">Temp Staff</div><div class="nm">{f"Until {dt.datetime.fromtimestamp(temp, levels.UK):%-d %b, %-I:%M%p}" if temp else "Not temp staff"}</div></div>
+    <div class="r row" style="gap:6px"><input type="number" id="days" min="1" max="30" value="3"><button class="ibtn" onclick="hq('/api/temp',{{uid:'{m.id}',days:+document.getElementById('days').value}},'Make {esc(clean_name(m))} Temp Staff?')">{ic("key", 14)}Give</button></div></div>
+  <div class="t3 sm">Every change is logged in #staff-log with your name.</div>
+</div></section>"""
+        return self.page(request, "/crew", clean_name(m), body, sub=self.sub_line(m), back=("/crew", "Crew"))
+
+    async def staff(self, request):
+        me = request["m"]
+        if not crew.is_staff(me):
+            raise web.HTTPFound("/")
+        people, now = self.humans(), time.time()
+        cc = self.bot.crew.st.get("count") or 0
+        newr = [m for m in people if any(crew.base(r.name) == crew.base(crew.NEW) for r in m.roles) and not crew.rank_of(m)]
+        seen = getattr(self.bot, "seen", {})
+        since = getattr(self.bot, "since", None)
+        quiet = [m for m in people if not seen.get(m.id) or now - seen[m.id].timestamp() > 14 * 86400]
+        never = [m for m in quiet if not seen.get(m.id)]
+        dated = sorted([m for m in quiet if seen.get(m.id)], key=lambda m: seen[m.id])
+        nudge = lambda m: (f'<span class="t3 sm r">Nudged</span>' if now - self.nudged.get(m.id, 0) < NUDGE_DAYS * 86400 else
+                           f'<button class="ibtn r" onclick="hq(\'/api/nudge\',{{uid:\'{m.id}\'}},\'Send {esc(clean_name(m))} a friendly DM?\')">{ic("send", 14)}Nudge</button>')
+        qrows = "".join(f'<div class="row">{self.av(m, 36)}<div><a class="nm" href="/u/{m.id}">{esc(clean_name(m))}</a><div class="meta">{self.chip(m)}'
+                        f'{f"<span>{int((now - seen[m.id].timestamp()) // 86400)} days</span>" if seen.get(m.id) else ""}</div></div>{nudge(m)}</div>'
+                        for m in dated + never)
+        tryouts = "".join(f'<a class="row" href="/u/{m.id}">{self.av(m, 36)}<div class="nm">{esc(clean_name(m))}</div><span class="ibtn r">Crew rank</span></a>' for m in newr)
+        import nightwatch
+        nw = nightwatch.mode()
+        nw_text = {"on": ("Live", "#34d399", "Watching while no staff are around."), "shane": ("Dry run", "#ff2d6f", "Watching, changing nothing yet.")}.get(nw, ("Off", "#71717a", "Not running."))
+        body = f"""
+<div class="card pad"><div class="row"><div><div class="lbl">In-game crew</div><div class="stat">{cc}<span class="t3" style="font-size:18px;font-weight:600"> / 50</span></div></div>
+  <div class="r row" style="gap:8px"><button class="ibtn" onclick="hq('/api/count',{{delta:-1}})">{ic("minus", 16)}</button><button class="ibtn" onclick="hq('/api/count',{{delta:1}})">{ic("plus", 16)}</button></div></div>
+  <div class="bar" style="margin-top:14px"><i style="width:{min(100, cc * 2)}%;background:#f5a524"></i></div>
+  <div class="t3 sm" style="margin-top:8px">{max(0, 50 - cc)} spots left · goes up by itself when someone passes a tryout</div></div>
+<section><div class="sh"><h3>Tryouts to do</h3>{f'<span class="chip" style="--c:#f5a524">{len(newr)} waiting</span>' if newr else ''}</div>
+<div class="card list">{tryouts or '<div class="row t2 sm">Nobody waiting. New members show up here when they verify.</div>'}</div></section>
+<section><div class="sh"><h3>Night watch</h3></div><div class="card empty"><div class="iconbox">{ic("moon")}</div><div style="flex:1">
+  <div class="row"><div class="nm">{nw_text[0]}</div><span class="chip r" style="--c:{nw_text[1]}"><i></i>{nw_text[0]}</span></div>
+  <div class="t2 sm" style="margin-top:2px">{nw_text[2]} Alerts go to Shane's DMs with Ban, Kick, Time out and Let off.</div></div></div></section>
+<section><div class="sh"><h3>Quiet members · {len(quiet)}</h3></div>
+<div class="t2 sm" style="padding:0 4px">{f"{len(never)} not seen since tracking began on {since:%-d %b}. " if never and since else ""}Nudge sends them a friendly DM (once a week each).</div>
+<div class="card list">{qrows or '<div class="row t2">Everyone has been around lately</div>'}</div></section>"""
+        return self.page(request, "/staff", "Staff", body, sub="Only staff see this tab", upd=True)
+
+    # --- images ------------------------------------------------------------------------------------------------------
+    async def card_png(self, request):
+        try:
+            m = self.guild().get_member(int(request.match_info["uid"]))
+        except ValueError:
+            m = None
+        if not m:
+            raise web.HTTPNotFound()
+        hit = self.cards.get(m.id)
+        if not hit or time.time() - hit[0] > 300:
+            hit = (time.time(), await self.bot.rider.card(m))
+            self.cards[m.id] = hit
+        return web.Response(body=hit[1], content_type="image/png", headers={"Cache-Control": "private, max-age=300"})
+
+    async def plate_png(self, request):
+        try:
+            p = self.bot.plates.cached(int(request.match_info["uid"]))
+        except ValueError:
+            p = None
+        if not p:
+            raise web.HTTPNotFound()
+        return web.FileResponse(p, headers={"Cache-Control": "private, max-age=600"})
+
+    async def static(self, request):
+        name = request.match_info["name"]
+        files = {"Inter.ttf": ASSETS / "Inter.ttf", "icon.png": HERE / "assets" / "server_icon.png"}
+        if name not in files:
+            raise web.HTTPNotFound()
+        return web.FileResponse(files[name], headers={"Cache-Control": "public, max-age=604800"})
+
+    # --- staff actions -------------------------------------------------------------------------------------------------
+    async def api(self, request):
+        me = request["m"]
+        if request.headers.get("X-HQ") != "1" or not crew.is_staff(me):
+            return web.json_response({"text": "Only staff can do that."}, status=403)
+        try:
+            data = await request.json()
+        except ValueError:
+            data = {}
+        g = self.guild()
+        action = request.match_info["action"]
+        target = g.get_member(int(data["uid"])) if str(data.get("uid", "")).isdigit() else None
+        try:
+            if action == "count":
+                n = max(0, min(200, (self.bot.crew.st.get("count") or 0) + (1 if data.get("delta") == 1 else -1)))
+                self.bot.crew.st["count"] = n
+                self.bot.crew.save()
+                await self.bot.crew.crew_check(g)
+                text = f"In-game crew now {n}/50"
+                await self.logline(g, f"🏍️ {me.mention} set the in-game crew to **{n}/50** (website)")
+            elif not target or target.bot:
+                return web.json_response({"text": "They're not in the server any more."}, status=404)
+            elif action == "rank":
+                rank = {"none": None, "prospect": crew.PROSPECT, "certi": crew.CERTI, "elite": crew.ELITE}.get(data.get("rank"), "bad")
+                if rank == "bad":
+                    return web.json_response({"text": "Unknown rank"}, status=400)
+                before = crew.rank_of(target)
+                await self.bot.crew.set_rank(g, target, rank, me)
+                text = f"{clean_name(target)}: {crew.base(before) if before else 'not in the crew'} → {crew.base(rank) if rank else 'not in the crew'}"
+                await self.logline(g, f"🏍️ {me.mention} changed {target.mention}'s crew rank: **{crew.base(before) if before else 'not in the crew'}** → "
+                                      f"**{crew.base(rank) if rank else 'not in the crew'}** (website)")
+            elif action == "since":
+                try:
+                    d = dt.datetime.strptime(str(data.get("date", "")), "%Y-%m-%d").replace(tzinfo=dt.timezone.utc)
+                except ValueError:
+                    return web.json_response({"text": "Pick a date first"}, status=400)
+                if d.timestamp() > time.time():
+                    return web.json_response({"text": "That date's in the future"}, status=400)
+                self.bot.crew.st["since"][str(target.id)] = d.timestamp()
+                self.bot.crew.save()
+                role = await self.bot.crew.tenure(g, target)
+                text = f"Joined the crew {d:%-d %b %Y}" + (f": {role}" if role else "")
+                await self.logline(g, f"📅 {me.mention} set {target.mention}'s crew start to **{d:%-d %b %Y}** (website)")
+            elif action == "temp":
+                days = int(data.get("days") or 0)
+                text = await self.bot.tempstaff.grant(g, target, days, me)
+                text = text.replace("**", "").split(" until <")[0] + f" for {max(1, min(30, days))} day(s)"
+            elif action == "nudge":
+                if time.time() - self.nudged.get(target.id, 0) < NUDGE_DAYS * 86400:
+                    return web.json_response({"text": "Already nudged this week"}, status=429)
+                try:
+                    await target.send(f"👋 Hey {clean_name(target)}, it's been a while! The DPGS crew would love to see you back. "
+                                      "Hop in 🎙️ Main VC or say hi in #main-chat any time. 🏍️")
+                except discord.HTTPException:
+                    return web.json_response({"text": "Their DMs are closed"}, status=400)
+                self.nudged[target.id] = time.time()
+                text = f"Nudged {clean_name(target)}"
+                await self.logline(g, f"📨 {me.mention} nudged {target.mention} (quiet member, website)")
+            else:
+                return web.json_response({"text": "Unknown action"}, status=404)
+        except discord.HTTPException as e:
+            return web.json_response({"text": f"Discord said no: {e.text or e.status}"}, status=502)
+        self.cards.pop(getattr(target, "id", 0), None)
+        return web.json_response({"text": text})
+
+    async def logline(self, g, line: str):
+        th = await stafflog.target(self.bot, g, "mod")
+        if th:
+            try:
+                await th.send(line, allowed_mentions=discord.AllowedMentions.none())
+            except discord.HTTPException:
+                pass
+
+    async def stop(self):
+        if self.runner:
+            await self.runner.cleanup()
+            self.runner = None

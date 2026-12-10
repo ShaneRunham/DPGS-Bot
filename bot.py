@@ -28,6 +28,7 @@ Two things it does besides reporting (2026-11-26):
 Cut 2026-12-10 for lack of use (Shane): suggestions, trades system, garage, rides tool, giveaways, help desk,
 contact staff, tryouts, strikes, BLS update cards, the weekly /inspect report, the Battles/Giveaways/Polls
 ping roles (all in git history).
+- HQ website: members-only crew hub (home, me, ranks, crew, profiles, staff tab with crew rank / count / Temp Staff / nudge), /hq login links (hqweb.py, 2026-12-10, HQ_WEB=off|on).
 - Role audit: 1st of the month 12:00 a DM to Shane: staff roles and changes, permission changes, misfit roles, empty roles (roleaudit.py, 2026-12-10, ROLE_AUDIT=off|on).
 It changes nothing else: no roles or channels; the only messages it removes are in #media (media.py), plus spam the night watch removes while no staff are around (nightwatch.py)."""
 import asyncio
@@ -65,6 +66,7 @@ import milestones
 import roleaudit
 import nightwatch
 import checklist
+import hqweb
 import blscount
 import welcome
 
@@ -115,6 +117,7 @@ class InspectBot(discord.Client):
         self.announce = announce.Announce(self)
         self.selfroles = selfroles.SelfRoles(self.guild)
         self.purge = purge.Purge(self)
+        self.hq = hqweb.HQ(self)   # 🌐 DPGS HQ website (HQ_WEB=off|on, private via Tailscale)
         self.checklist = checklist.Checklist(self)   # 🏍️ new rider checklist DM (CHECKLIST=off|shane|on)
         self.nightwatch = nightwatch.NightWatch(self)   # 🌙 moderates while staff are away (NIGHT_WATCH=off|shane|on)
         self.milestones = milestones.Milestones(self)   # 🎉 member milestones + birthday (MILESTONES=off|shane|on)
@@ -149,6 +152,10 @@ class InspectBot(discord.Client):
             crew_tick.start()
         await self.set_up()
         await self.show_status()
+        try:
+            await self.hq.start()
+        except Exception:
+            log.exception("HQ website didn't start")
         g = self.guild()
         if g:
             self.plates.schedule_wall(g)   # catch name/role changes made while the bot was off
@@ -478,6 +485,18 @@ async def purge_cmd(interaction: discord.Interaction, amount: app_commands.Range
                     member: discord.Member | None = None):
     """Bulk delete (purge.py)."""
     await bot.purge.start(interaction, amount, member)
+
+
+if hqweb.enabled():
+    @bot.tree.command(name="hq", description="Get your private login link for the DPGS HQ website")
+    @app_commands.guild_only()
+    @app_commands.default_permissions(kick_members=True)   # staff only while the site is private (Shane 2026-12-10)
+    async def hq_cmd(interaction: discord.Interaction):
+        """hqweb.py: a one-time login link (10 min), only the caller sees it."""
+        v = discord.ui.View()
+        v.add_item(discord.ui.Button(label="Open DPGS HQ", url=bot.hq.link_for(interaction.user.id), emoji="🌐"))
+        await interaction.response.send_message("🌐 Your private login link for **DPGS HQ**. It works once and runs out in "
+                                                "10 minutes. Don't share it.", view=v, ephemeral=True)
 
 
 if nightwatch.mode() == "on":   # members only see /report once Shane says go

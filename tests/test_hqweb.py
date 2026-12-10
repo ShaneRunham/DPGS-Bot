@@ -1,0 +1,79 @@
+"""DPGS HQ website (hqweb.py): signed tokens, one-time login links, sessions, staff-only actions."""
+import asyncio
+import os
+import sys
+import tempfile
+import time
+import unittest
+from pathlib import Path
+from types import SimpleNamespace as NS
+from unittest import mock
+
+from aiohttp.test_utils import make_mocked_request
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import hqweb  # noqa: E402
+
+TMP = Path(tempfile.mkdtemp()) / "hq_secret"
+
+
+def member(uid=5, roles=("Verified",)):
+    return NS(id=uid, bot=False, roles=[NS(name=r) for r in roles], display_name="Rider", name="rider")
+
+
+def hq(members=()):
+    h = hqweb.HQ(NS(guild=lambda: NS(id=1, get_member=lambda uid: next((m for m in members if m.id == uid), None))))
+    return h
+
+
+@mock.patch.object(hqweb, "SECRET_FILE", TMP)
+class Tokens(unittest.TestCase):
+    def test_sign_roundtrip_and_tamper(self):
+        t = hqweb.sign("s:5:999")
+        self.assertEqual(hqweb.unsign(t), "s:5:999")
+        body, mac = t.split(".")
+        self.assertIsNone(hqweb.unsign(body + "x." + mac))
+        self.assertIsNone(hqweb.unsign("garbage"))
+
+    def test_login_link_works_once(self):
+        h = hq([member()])
+        url = h.link_for(5)
+        req = make_mocked_request("GET", url.split(hqweb.base_url())[1])
+        r = asyncio.run(h.login(req))
+        self.assertEqual(r.status, 302)
+        self.assertIn("hq", r.cookies)
+        again = asyncio.run(h.login(make_mocked_request("GET", url.split(hqweb.base_url())[1])))
+        self.assertIn("expired or was already used", again.text)
+
+    def test_expired_link(self):
+        h = hq([member()])
+        t = hqweb.sign(f"login:5:{int(time.time()) - 1}:abc")
+        r = asyncio.run(h.login(make_mocked_request("GET", f"/login?t={t}")))
+        self.assertIn("expired", r.text)
+
+    def test_session_needs_verified_member(self):
+        ok, outsider = member(5), member(6, roles=())
+        h = hq([ok, outsider])
+        good = hqweb.sign(f"s:5:{int(time.time()) + 60}")
+        self.assertIs(h.member(make_mocked_request("GET", "/", headers={"Cookie": f"hq={good}"})), ok)
+        bad = hqweb.sign(f"s:6:{int(time.time()) + 60}")
+        self.assertIsNone(h.member(make_mocked_request("GET", "/", headers={"Cookie": f"hq={bad}"})))
+        old = hqweb.sign(f"s:5:{int(time.time()) - 1}")
+        self.assertIsNone(h.member(make_mocked_request("GET", "/", headers={"Cookie": f"hq={old}"})))
+        left = hqweb.sign(f"s:7:{int(time.time()) + 60}")
+        self.assertIsNone(h.member(make_mocked_request("GET", "/", headers={"Cookie": f"hq={left}"})))
+
+    def test_actions_need_staff_and_header(self):
+        h = hq([member()])
+        req = make_mocked_request("POST", "/api/count", headers={"X-HQ": "1"}, match_info={"action": "count"})
+        req["m"] = member()
+        with mock.patch.object(hqweb.crew, "is_staff", lambda m: False):
+            self.assertEqual(asyncio.run(h.api(req)).status, 403)
+        req2 = make_mocked_request("POST", "/api/count", match_info={"action": "count"})
+        req2["m"] = member()
+        with mock.patch.object(hqweb.crew, "is_staff", lambda m: True):
+            self.assertEqual(asyncio.run(h.api(req2)).status, 403)     # no X-HQ header: cross-site form
+
+
+if __name__ == "__main__":
+    unittest.main()

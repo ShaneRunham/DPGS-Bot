@@ -217,6 +217,11 @@ nav a.on .pill { background:var(--acc-s); color:var(--acc); }
 }
 .or::before, .or::after { content:""; flex:1; height:1px; background:var(--line); }
 .side-brand { display:none; }
+a.row:active, .btn:active, .ibtn:active, nav a:active, .seg a:active, .opt button:active { opacity:.75; }
+a.row { transition:background .15s; } a.row:active { background:rgba(255,255,255,.04); }
+.lightbox { position:fixed; inset:0; background:rgba(0,0,0,.92); display:flex; align-items:center; justify-content:center;
+  padding:16px; z-index:50; cursor:zoom-out; }
+.lightbox img { max-width:100%; max-height:100%; border-radius:12px; }
 /* Tablet and PC: the bottom bar becomes a sidebar with the logo, the page gets wider, big images stay a sensible size */
 @media (min-width: 768px) {
   body.app nav .side-brand { display:flex; align-items:center; gap:10px; position:absolute; top:22px; left:22px; font-weight:800; font-size:16px; color:var(--t1); }
@@ -261,6 +266,29 @@ async function installApp() {
   document.getElementById('install').classList.remove('show');
 }
 addEventListener('DOMContentLoaded', showInstall);
+addEventListener('click', e => {
+  const a = e.target.closest('a.zoom'); if (!a) return;
+  e.preventDefault();
+  const lb = document.createElement('div'); lb.className = 'lightbox';
+  lb.innerHTML = '<img alt="">'; lb.firstChild.src = a.href; lb.onclick = () => lb.remove();
+  document.body.appendChild(lb);
+});
+// Live pages (Home, Staff): refresh the content every 30 s while the page is on screen
+let liveAt = Date.now();
+setInterval(async () => {
+  const main = document.querySelector('main[data-live]');
+  if (!main || document.hidden || document.querySelector('.lightbox, .toast') || document.activeElement.tagName === 'INPUT') return;
+  try {
+    const r = await fetch(location.href, {cache:'no-store'}); if (!r.ok) return;
+    const doc = new DOMParser().parseFromString(await r.text(), 'text/html');
+    const fresh = doc.querySelector('main[data-live]'); if (fresh) { main.innerHTML = fresh.innerHTML; liveAt = Date.now(); showInstall(); }
+  } catch (e) {}
+}, 30000);
+setInterval(() => {
+  const u = document.querySelector('.upd span'); if (!u) return;
+  const s = Math.round((Date.now() - liveAt) / 1000);
+  u.textContent = s < 45 ? 'Updated just now' : 'Updated ' + Math.round(s / 60) + ' min ago';
+}, 15000);
 async function shareCard(url) {
   try {
     const b = await (await fetch(url)).blob(); const f = new File([b], 'rider-card.png', {type:'image/png'});
@@ -300,6 +328,22 @@ self.addEventListener('fetch', e => {
 RANK_LOOK = {crew.ELITE: ("Elite", "#ff999e"), crew.CERTI: ("Certi", "#3da9ff"), crew.PROSPECT: ("Prospect", "#beff0c")}
 
 
+def shrink(data: bytes, width: int, fmt: str = "WEBP") -> bytes:
+    """Resize (keeping the aspect) and re-encode: plates are ~750 KB PNGs and rider cards ~1.4 MB, far too heavy for
+    phones on data (the Crew page was 13.6 MB). WebP at q82 is ~10x smaller and looks the same."""
+    import io
+    from PIL import Image
+    im = Image.open(io.BytesIO(data))
+    if im.width > width:
+        im = im.resize((width, round(im.height * width / im.width)), Image.LANCZOS)
+    out = io.BytesIO()
+    if fmt == "PNG":
+        im.save(out, "PNG", optimize=True)
+    else:
+        im.save(out, "WEBP", quality=82, method=4)
+    return out.getvalue()
+
+
 def clean_name(m) -> str:
     n = levels.bare(levels.plain(m.display_name))
     return n if any(ch.isalnum() for ch in n) else f"{m.display_name} ({m.name})"
@@ -310,6 +354,7 @@ class HQ:
         self.bot = bot
         self.used: dict[str, float] = {}      # login nonces already used
         self.cards: dict[int, tuple[float, bytes]] = {}
+        self.imgs: dict[tuple, bytes] = {}   # (kind, uid, mtime/stamp, width, fmt) -> encoded image
         self.nudged: dict[int, float] = {}
         self.codes: dict[str, tuple[int, float]] = {}   # 6-character login code -> (member id, expiry)
         self.runner = None
@@ -451,8 +496,8 @@ class HQ:
                 f'<a href="/me" class="r"><img class="me" src="{me.display_avatar.replace(size=64, format="png").url}"></a></div>')
         return self.html(title, f'{head}<div class="title">{esc(title)}</div>'
                                 + (f'<div class="subtitle">{sub}</div>' if sub else "")
-                                + (f'<div class="upd">{ic("clock", 13)}Updated just now</div>' if upd else "")
-                                + f"<main>{body}</main><nav>{nav}</nav>")
+                                + (f'<div class="upd">{ic("clock", 13)}<span>Updated just now</span></div>' if upd else "")
+                                + f"<main{' data-live' if upd else ''}>{body}</main><nav>{nav}</nav>")
 
     def lv(self):
         return self.bot.levels
@@ -476,7 +521,7 @@ class HQ:
         return f'<img class="av" style="width:{s}px;height:{s}px" src="{m.display_avatar.replace(size=128, format="png").url}">'
 
     def plate(self, m) -> str:
-        return (f'<img class="plate" src="/plate/{m.id}.png">' if self.bot.plates.cached(m.id)
+        return (f'<img class="plate" src="/plate/{m.id}.png?w=160" alt="">' if self.bot.plates.cached(m.id)
                 else '<span class="t3 sm">No plate yet</span>')
 
     def humans(self):
@@ -542,8 +587,8 @@ class HQ:
         wall = self.bot.plates.wall_channel(self.guild()) if hasattr(self.bot.plates, "wall_channel") else None
         plate_link = f"https://discord.com/channels/{self.guild().id}/{wall.id}" if wall else f"https://discord.com/channels/{self.guild().id}"
         body = f"""
-<a class="card hero" style="overflow:hidden;padding:0" href="/card/{m.id}.png"><img src="/card/{m.id}.png" style="width:100%;display:block"></a>
-<div class="grid2"><button class="btn" onclick="shareCard('/card/{m.id}.png')">{ic("share", 18)}Share card</button>
+<a class="card hero zoom" style="overflow:hidden;padding:0" href="/card/{m.id}.png?w=1400"><img src="/card/{m.id}.png" alt="Rider card" style="width:100%;display:block"></a>
+<div class="grid2"><button class="btn" onclick="shareCard('/card/{m.id}.png?w=1400&fmt=png')">{ic("share", 18)}Share card</button>
   <a class="btn sec" href="{plate_link}">{ic("pen", 18)}Edit plate</a></div>
 <section><div class="sh"><h3>Progress</h3></div><div class="card pad">
   <div class="row"><div class="nm">Level {lv}</div><div class="r t2 sm">{need - into:,} XP to level {lv + 1}</div></div>
@@ -601,9 +646,9 @@ class HQ:
             raise web.HTTPFound("/crew")
         if m.id == me.id:
             raise web.HTTPFound("/me")
-        body = (f'<a class="card hero" style="overflow:hidden;padding:0" href="/card/{m.id}.png"><img src="/card/{m.id}.png" style="width:100%;display:block"></a>'
+        body = (f'<a class="card hero zoom" style="overflow:hidden;padding:0" href="/card/{m.id}.png?w=1400"><img src="/card/{m.id}.png" alt="Rider card" style="width:100%;display:block"></a>'
                 + self.stats_tiles(m)
-                + (f'<section><div class="sh"><h3>Plate</h3></div><a class="card pad hero" href="/plate/{m.id}.png"><img src="/plate/{m.id}.png" style="width:100%;border-radius:6px"></a></section>'
+                + (f'<section><div class="sh"><h3>Plate</h3></div><a class="card pad hero zoom" href="/plate/{m.id}.png?w=1400"><img src="/plate/{m.id}.png" alt="Plate" style="width:100%;border-radius:6px"></a></section>'
                    if self.bot.plates.cached(m.id) else ""))
         if crew.is_staff(me):
             cur = crew.rank_of(m)
@@ -650,7 +695,7 @@ class HQ:
         nw_text = {"on": ("Live", "#34d399", "Watching while no staff are around."), "shane": ("Dry run", "#ff2d6f", "Watching, changing nothing yet.")}.get(nw, ("Off", "#71717a", "Not running."))
         body = f"""
 <div class="card pad"><div class="row"><div><div class="lbl">In-game crew</div><div class="stat">{cc}<span class="t3" style="font-size:18px;font-weight:600"> / 50</span></div></div>
-  <div class="r row" style="gap:8px"><button class="ibtn" onclick="hq('/api/count',{{delta:-1}})">{ic("minus", 16)}</button><button class="ibtn" onclick="hq('/api/count',{{delta:1}})">{ic("plus", 16)}</button></div></div>
+  <div class="r row" style="gap:8px"><button class="ibtn" aria-label="One fewer in the in-game crew" onclick="hq('/api/count',{{delta:-1}})">{ic("minus", 16)}</button><button class="ibtn" aria-label="One more in the in-game crew" onclick="hq('/api/count',{{delta:1}})">{ic("plus", 16)}</button></div></div>
   <div class="bar" style="margin-top:14px"><i style="width:{min(100, cc * 2)}%;background:#f5a524"></i></div>
   <div class="t3 sm" style="margin-top:8px">{max(0, 50 - cc)} spots left · goes up by itself when someone passes a tryout</div></div>
 <section><div class="sh"><h3>Tryouts to do</h3>{f'<span class="chip" style="--c:#f5a524">{len(newr)} waiting</span>' if newr else ''}</div>
@@ -677,6 +722,16 @@ class HQ:
 <button class="btn" onclick="location.reload()">Try again</button></div>""", bare=True)
 
     # --- images ------------------------------------------------------------------------------------------------------
+    @staticmethod
+    def img_args(request, default: int) -> tuple[int, str]:
+        w = request.query.get("w", "")
+        width = int(w) if w.isdigit() and int(w) in (160, 400, 1000, 1400) else default
+        return width, ("PNG" if request.query.get("fmt") == "png" else "WEBP")
+
+    def img_response(self, body: bytes, fmt: str, age: int) -> web.Response:
+        return web.Response(body=body, content_type="image/png" if fmt == "PNG" else "image/webp",
+                            headers={"Cache-Control": f"private, max-age={age}"})
+
     async def card_png(self, request):
         try:
             m = self.guild().get_member(int(request.match_info["uid"]))
@@ -688,16 +743,27 @@ class HQ:
         if not hit or time.time() - hit[0] > 300:
             hit = (time.time(), await self.bot.rider.card(m))
             self.cards[m.id] = hit
-        return web.Response(body=hit[1], content_type="image/png", headers={"Cache-Control": "private, max-age=300"})
+        width, fmt = self.img_args(request, 1000)
+        key = ("card", m.id, hit[0], width, fmt)
+        if key not in self.imgs:
+            self.imgs = {k: v for k, v in self.imgs.items() if not (k[0] == "card" and k[1] == m.id)}
+            self.imgs[key] = await asyncio.to_thread(shrink, hit[1], width, fmt)
+        return self.img_response(self.imgs[key], fmt, 300)
 
     async def plate_png(self, request):
         try:
-            p = self.bot.plates.cached(int(request.match_info["uid"]))
+            uid = int(request.match_info["uid"])
+            p = self.bot.plates.cached(uid)
         except ValueError:
             p = None
         if not p:
             raise web.HTTPNotFound()
-        return web.FileResponse(p, headers={"Cache-Control": "private, max-age=600"})
+        width, fmt = self.img_args(request, 1000)
+        key = ("plate", uid, p.stat().st_mtime, width, fmt)
+        if key not in self.imgs:
+            self.imgs = {k: v for k, v in self.imgs.items() if not (k[0] == "plate" and k[1] == uid and k[3] == width and k[4] == fmt)}
+            self.imgs[key] = await asyncio.to_thread(shrink, p.read_bytes(), width, fmt)
+        return self.img_response(self.imgs[key], fmt, 600)
 
     async def static(self, request):
         name = request.match_info["name"]

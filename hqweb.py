@@ -294,7 +294,8 @@ input[type=number] { width:64px; }
 nav { position:fixed; bottom:0; left:50%; transform:translateX(-50%); width:100%; max-width:520px; display:flex; background:#101014;
   border-top:1px solid var(--line); padding:8px 8px calc(10px + env(safe-area-inset-bottom)); }
 nav a { flex:1; display:flex; flex-direction:column; align-items:center; gap:4px; color:var(--t3); font-size:11.5px; font-weight:600; }
-nav a .pill { width:56px; height:30px; border-radius:99px; display:grid; place-items:center; }
+nav a { min-width:0; }
+nav a .pill { width:min(56px, 100%); height:30px; border-radius:99px; display:grid; place-items:center; }
 nav a.on { color:var(--t1); }
 nav a.on .pill { background:var(--acc-s); color:var(--acc); }
 .install { display:none; align-items:center; gap:14px; padding:14px 16px; }
@@ -849,7 +850,7 @@ class HQ:
 
     def page(self, request, tab: str, title: str, body: str, sub: str = "", upd: bool = False, back: str | None = None):
         me = request["m"]
-        tabs = [("/", "home", "Home"), ("/me", "user", "Me"), ("/ranks", "trophy", "Ranks"), ("/crew", "users", "Crew"), ("/clips", "film", "Clips")]
+        tabs = [("/", "home", "Home"), ("/clips", "film", "Clips"), ("/ranks", "trophy", "Ranks"), ("/crew", "users", "Crew"), ("/me", "user", "Me")]
         if crew.is_staff(me):
             tabs.append(("/staff", "shield", "Staff"))
         nav = ('<a href="/" class="side-brand"><img src="/static/icon.png"><span>DPGS <b>HQ</b></span></a>'

@@ -31,6 +31,7 @@ Two things it does besides reporting (2026-11-26):
 - Help desk: /help answers questions from handbook.py, no AI (helpdesk.py, 2026-12-03, HELP_DESK=off|shane|on).
 - Purge: /purge <1-1000> [member], staff bulk delete with a confirm, pinned and 14+ day old kept, logged (purge.py, 2026-12-03, PURGE=off|shane|on).
 - Backup: every Sunday 04:00 it saves the whole layout to backups/auto-*.json (snapshot.py), keeping 12.
+- Role audit: 1st of the month 12:00 a DM to Shane: staff roles and changes, permission changes, misfit roles, empty roles (roleaudit.py, 2026-12-10, ROLE_AUDIT=off|on).
 It changes nothing else: no roles or channels; the only messages it removes are in #trades (trades2.py) and #media
 (media.py)."""
 import asyncio
@@ -73,6 +74,7 @@ import contact
 import crew
 import stafflog
 import milestones
+import roleaudit
 import blscount
 import welcome
 
@@ -82,6 +84,7 @@ GUILD_ID = int(os.environ.get("GUILD_ID") or 0)
 REPORT_CHANNEL = os.environ.get("REPORT_CHANNEL", "bot-testing")
 WEEKLY = dt.time(10, 0, tzinfo=ZoneInfo("Europe/London"))
 BACKUP_AT = dt.time(4, 0, tzinfo=ZoneInfo("Europe/London"))  # Sundays: snapshot.py layout backup
+AUDIT_AT = dt.time(12, 0, tzinfo=ZoneInfo("Europe/London"))  # 1st of the month: roleaudit.py DM to Shane
 WEEKLY_ON = os.environ.get("WEEKLY_REPORT", "on") != "off"  # Shane turned it off 2026-11-27; /inspect still works
 COLOUR = {checks.RED: 0xE5484D, checks.AMBER: 0xF5A524, checks.GREEN: 0x30A46C, checks.INFO: 0x8B8D98}
 NO_PINGS = discord.AllowedMentions.none()
@@ -148,6 +151,8 @@ class InspectBot(discord.Client):
             save_activity.start()
         if not weekly_backup.is_running():
             weekly_backup.start()
+        if not role_audit.is_running():
+            role_audit.start()
         if not suggestion_tick.is_running():
             suggestion_tick.start()
         if not giveaway_tick.is_running():
@@ -622,6 +627,18 @@ async def weekly_backup():
             log.info("Layout backup saved: %s", snapshot.save(g).name)
         except Exception:
             log.exception("layout backup failed")
+
+
+@tasks.loop(time=AUDIT_AT)
+async def role_audit():
+    if not roleaudit.enabled() or dt.datetime.now(AUDIT_AT.tzinfo).day != 1:
+        return
+    g = bot.guild()
+    if g:
+        try:
+            await roleaudit.send(bot, g, bot.levels.st["xp"], bot.levels.st["badge_roles"], KEEP_ROLES)
+        except Exception:
+            log.exception("role audit failed")
 
 
 @tasks.loop(hours=1)

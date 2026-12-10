@@ -56,6 +56,7 @@ Screenshots from Discord on my phone. Members' names and pictures are blurred.
 | **BLS player count** | A locked voice channel whose name shows how many people are playing the game, from Roblox's public API, rounded and renamed at most every 30 minutes to keep the audit log quiet |
 | **Activity check** | Monthly ✅ I'm active card in announcements, a DM reminder on day 4 and a report for staff. It never kicks anyone |
 | **Contact staff** | A 🆘 button on the help desk opens a short form, then a private thread with the member where the senior staff get pinged. Close archives it and DMs the member. One open request each, with a cooldown (in testing) |
+| **Milestones** | A card in announcements when the server reaches 50, 75 and 100 members, then every 50 (people only, each posted once), and a birthday card every 6 September |
 | **Spam trap** | Posting in #trap gets a non-staff account softbanned: banned with its last hour of messages wiped, then unbanned at once. A hijacked account can come back once it's secured |
 
 ## Staff tools
@@ -94,6 +95,6 @@ It started read-only, and the audit still changes nothing.
 `selfroles.py` · `checkin.py` · `trap.py` · `announce.py` · `strikes.py` · `stafflog.py` / `modlog.py` ·
 `summary.py` · `snapshot.py` backups · `cards.py` the house card style ·
 `helpdesk.py` / `handbook.py` the help desk · `purge.py` · `tempstaff.py` · `blscount.py` the player count.
-`tests/` has 292 offline tests using fake server objects; my Forgejo CI runs them on every push.
+`tests/` has 299 offline tests using fake server objects; my Forgejo CI runs them on every push.
 
 Server, channel and member IDs, tokens and members' names are replaced before publishing.

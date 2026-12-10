@@ -71,6 +71,7 @@ import tempstaff
 import tryouts
 import contact
 import crew
+import milestones
 import blscount
 import welcome
 
@@ -130,6 +131,7 @@ class InspectBot(discord.Client):
         self.purge = purge.Purge(self)
         self.tryouts = tryouts.Tryouts(self)
         self.contact = contact.Contact(self)
+        self.milestones = milestones.Milestones(self)   # 🎉 member milestones + birthday (MILESTONES=off|shane|on)
         self.crew = crew.Crew(self)   # crew ranks + time in crew (CREW=on; replaced the tryout sign-ups 2026-12-09)   # 🆘 Contact staff (CONTACT=off|shane|on)
         self.welcome = welcome.Welcome(os.environ.get("WELCOME_CARDS", "off") == "on")
 
@@ -165,6 +167,7 @@ class InspectBot(discord.Client):
         if g:
             await self.suggestions.ensure_panel(g)
             self.plates.schedule_wall(g)   # catch name/role changes made while the bot was off
+            self.milestones.prime(g)
             await self.trades.catch_up(g)
         await self.helpdesk.send_preview()   # HELP_DESK=shane: panel DMed to Shane once
         if g:
@@ -283,6 +286,7 @@ class InspectBot(discord.Client):
             self.remember(member)
             await self.show_status()
             await self.welcome.joined(member)  # Rider Licence welcome in arrivals
+            await self.milestones.check(member.guild)
 
     def remember(self, member):
         """Keep the member's own server name, as long as it isn't a "(@roblox)" one."""
@@ -781,6 +785,10 @@ async def crew_tick():
             await bot.crew.tick(g)   # 📅 time-in-crew roles
         except Exception:
             log.exception("crew tick failed")
+        try:
+            await bot.milestones.tick(g)   # 🎂 birthday card on 6 Sep
+        except Exception:
+            log.exception("milestones tick failed")
 
 
 @tasks.loop(minutes=1)

@@ -73,7 +73,10 @@ class Push:
     def _send_one(self, sub: dict, payload: str) -> int:
         from pywebpush import WebPushException, webpush
         try:
-            webpush(sub, payload, vapid_private_key=self.st["key"], vapid_claims={"sub": CONTACT}, ttl=3600, timeout=10)
+            if not getattr(self, "vapid", None):
+                from py_vapid import Vapid
+                self.vapid = Vapid.from_pem(self.st["key"].encode())
+            webpush(sub, payload, vapid_private_key=self.vapid, vapid_claims={"sub": CONTACT}, ttl=3600, timeout=10)
             return 201
         except WebPushException as e:
             return getattr(e.response, "status_code", 0) or 0

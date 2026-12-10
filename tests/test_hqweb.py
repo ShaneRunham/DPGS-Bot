@@ -163,6 +163,15 @@ class NewFeatures(unittest.TestCase):
             self.assertEqual(p.topics_for("https://fcm.example/x", 5), ["rides"])
             self.assertIsNone(p.topics_for("https://fcm.example/x", 6))   # someone else's device
 
+    def test_push_signs_with_the_saved_key(self):
+        import hqpush
+        from py_vapid import Vapid
+        with mock.patch.object(hqpush, "FILE", Path(tempfile.mkdtemp()) / "p.json"):
+            p = hqpush.Push()
+            with mock.patch("pywebpush.webpush") as wp:
+                self.assertEqual(p._send_one({"endpoint": "https://x"}, "{}"), 201)
+            self.assertIsInstance(wp.call_args.kwargs["vapid_private_key"], Vapid)   # a PEM string made pywebpush fail (2026-12-10)
+
     def test_discord_text_made_plain(self):
         g = NS(get_member=lambda i: NS(display_name="Jay", name="jay") if i == 7 else None, get_channel=lambda i: None)
         out = hqweb.discord_plain("**Flood** by <@7> in <#9>\n-# hxxp://x", g)

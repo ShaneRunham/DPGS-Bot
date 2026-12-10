@@ -1,0 +1,15 @@
+# DPGS HQ website's own Tailscale name (2026-12-10, Shane): https://dpgs-hq.tailnet.ts.net
+# A separate Tailscale node in userspace mode with host networking, so it can reach the bot's site on 127.0.0.1:8090
+# without touching the PC's own Tailscale (fedora). Plain tailscaled (containerboot's login gives up after 60 s);
+# login and `serve` were done once with `docker exec` and live in ./state. Private (tailnet only) until Funnel is on:
+#   docker exec dpgs-hq-tailscale tailscale --socket=/tmp/ts.sock funnel --bg 8090
+services:
+  dpgs-hq:
+    image: tailscale/tailscale:latest
+    container_name: dpgs-hq-tailscale
+    network_mode: host
+    restart: unless-stopped
+    entrypoint: ["tailscaled", "--tun=userspace-networking", "--statedir=/var/lib/tailscale",
+                 "--socket=/tmp/ts.sock", "--port=41642"]
+    volumes:
+      - ./state:/var/lib/tailscale

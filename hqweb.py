@@ -268,7 +268,7 @@ details.acc[open] summary .cur { color:var(--acc); }
 .fchips { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; margin:0 -16px; padding:0 16px; }
 .fchips::-webkit-scrollbar { display:none; }
 .fchips span { white-space:nowrap; }
-.clips.swipe { display:flex; overflow-x:auto; scroll-snap-type:x mandatory; gap:10px; margin:0 -16px; padding:0 16px; scrollbar-width:none; }
+.clips.swipe { display:flex; overflow-x:auto; scroll-snap-type:x mandatory; gap:10px; margin:0 -16px; padding:0 16px; scrollbar-width:none; scroll-padding-inline:16px; }
 .clips.swipe::-webkit-scrollbar { display:none; }
 .clips.swipe .tile { flex:0 0 42%; scroll-snap-align:start; }
 .inbox .txt { font-size:14px; line-height:1.4; white-space:pre-line; word-break:break-word; }

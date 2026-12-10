@@ -166,6 +166,13 @@ html.hidden body::before { animation-play-state:paused; }
 body::after { content:""; position:fixed; left:0; right:0; top:0; height:140px; z-index:-1; pointer-events:none;
   background:linear-gradient(var(--bg), rgba(10,10,13,0)); }
 @media (prefers-reduced-motion: reduce) { body::before { animation:none; } }
+/* wide layout (tablet landscape, PC): the glow sits behind more empty space, so it's brighter, and the sidebar lets it through (Shane 2026-12-10) */
+@media (min-width: 768px) {
+  body::before { background:radial-gradient(34% 30% at 24% 22%, rgba(255,45,111,.34), transparent 70%),
+                            radial-gradient(32% 28% at 76% 60%, rgba(150,70,255,.26), transparent 70%),
+                            radial-gradient(28% 26% at 52% 90%, rgba(255,45,111,.20), transparent 70%); }
+  body.app nav { background:rgba(16,16,20,.72); }
+}
 .top { display:flex; align-items:center; gap:10px; padding:14px 20px 6px; }
 .top .logo { width:26px; height:26px; border-radius:50%; }
 .top .brand { font-weight:800; font-size:15px; letter-spacing:.02em; }

@@ -237,6 +237,7 @@ nav { view-transition-name: nav; }
 }
 a:focus-visible, button:focus-visible, input:focus-visible { outline:2px solid var(--acc); outline-offset:2px; }
 a.row:focus-visible { outline-offset:-2px; border-radius:12px; }
+@media (max-width: 480px) { .vcempty { flex-wrap:wrap; } .vcempty .btn { width:100%; margin-left:0; } }
 .install .later { background:none; border:0; color:var(--t3); font:600 13px Inter, sans-serif; cursor:pointer; padding:0 6px; }
 /* Tablet portrait (600-767px): the phone layout, a bit wider */
 @media (min-width: 600px) and (max-width: 767px) { body.app { max-width:680px; } body.app nav { max-width:680px; } }
@@ -605,8 +606,8 @@ class HQ:
             voice = f'<div class="card list">{vc_html}</div>'
         else:
             join = (f'<a class="btn sm sec r" href="https://discord.com/channels/{g.id}/{main_vc.id}">{ic("mic", 16)}Join Main VC</a>' if main_vc else "")
-            voice = (f'<div class="card empty" style="align-items:center"><div class="iconbox">{ic("mic")}</div><div style="flex:1;min-width:0">'
-                     f'<div class="nm">Nobody\'s in voice right now</div><div class="t2 sm">Be the first in, the crew will follow</div></div>{join}</div>')
+            voice = (f'<div class="card empty vcempty" style="align-items:center"><div class="iconbox">{ic("mic")}</div><div style="flex:1;min-width:0">'
+                     f'<div class="nm">Nobody\'s in voice</div><div class="t2 sm">Be the first in, the crew will follow</div></div>{join}</div>')
         events = sorted([e for e in g.scheduled_events if e.status in (discord.EventStatus.scheduled, discord.EventStatus.active)],
                         key=lambda e: e.start_time)
         if events:

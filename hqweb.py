@@ -219,8 +219,9 @@ nav a.on .pill { background:var(--acc-s); color:var(--acc); }
 .side-brand { display:none; }
 a.row:active, .btn:active, .ibtn:active, nav a:active, .seg a:active, .opt button:active { opacity:.75; }
 a.row { transition:background .15s; } a.row:active { background:rgba(255,255,255,.04); }
-.lightbox { position:fixed; inset:0; background:rgba(0,0,0,.92); display:flex; align-items:center; justify-content:center;
-  padding:16px; z-index:50; cursor:zoom-out; }
+.lightbox { position:fixed; inset:0; background:rgba(5,5,7,.97); display:flex; flex-direction:column; align-items:center;
+  justify-content:center; gap:14px; padding:16px; z-index:50; cursor:zoom-out; }
+.lightbox span { color:var(--t3); font-size:13px; font-weight:600; }
 .lightbox img { max-width:100%; max-height:100%; border-radius:12px; }
 /* Tablet and PC: the bottom bar becomes a sidebar with the logo, the page gets wider, big images stay a sensible size */
 @media (min-width: 768px) {
@@ -270,7 +271,7 @@ addEventListener('click', e => {
   const a = e.target.closest('a.zoom'); if (!a) return;
   e.preventDefault();
   const lb = document.createElement('div'); lb.className = 'lightbox';
-  lb.innerHTML = '<img alt="">'; lb.firstChild.src = a.href; lb.onclick = () => lb.remove();
+  lb.innerHTML = '<img alt=""><span>Tap to close</span>'; lb.firstChild.src = a.href; lb.onclick = () => lb.remove();
   document.body.appendChild(lb);
 });
 // Live pages (Home, Staff): refresh the content every 30 s while the page is on screen

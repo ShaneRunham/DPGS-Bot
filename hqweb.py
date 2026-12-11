@@ -158,9 +158,10 @@ body::before { content:""; position:fixed; left:50%; top:50%; width:60vmax; heig
   background:radial-gradient(34% 30% at 24% 22%, rgba(255,45,111,.20), transparent 70%),
              radial-gradient(32% 28% at 76% 60%, rgba(150,70,255,.15), transparent 70%),
              radial-gradient(28% 26% at 52% 90%, rgba(255,45,111,.12), transparent 70%);
-  animation:hqdrift 38s ease-in-out infinite alternate; }
-@keyframes hqdrift { 0% { transform:scale(2.6) translate3d(0,0,0) rotate(0deg); }
-  50% { transform:scale(2.75) translate3d(4%,3%,0) rotate(10deg); } 100% { transform:scale(2.65) translate3d(-3%,5%,0) rotate(-8deg); } }
+  animation:hqdrift 16s ease-in-out infinite alternate, hqpulse 7s ease-in-out infinite alternate; }
+@keyframes hqdrift { 0% { transform:scale(2.6) translate3d(-9%,-6%,0) rotate(-14deg); }
+  50% { transform:scale(2.85) translate3d(10%,7%,0) rotate(18deg); } 100% { transform:scale(2.7) translate3d(-6%,11%,0) rotate(-10deg); } }
+@keyframes hqpulse { from { opacity:.75; } to { opacity:1; } }
 html.hidden body::before { animation-play-state:paused; }
 /* fade the glow out at the very top, so it melts into the phone's status bar instead of stopping at a hard line */
 body::after { content:""; position:fixed; left:0; right:0; top:0; height:140px; z-index:-1; pointer-events:none;

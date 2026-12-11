@@ -9,7 +9,7 @@ we fell into so you don't repeat them. The README has the feature-by-feature log
 |---|---|---|
 | Fri 11 Dec 12:00 | Staff test: only Shane, Kingpin, Wheelie racer can sign in; Funnel on; invite DMed to the two testers; DM to Shane | `hq-stafftest.timer` → `hq_stafftest.py` (writes `HQ_PUBLIC=staff`, invite text in `hq_stafftest.note`) |
 | Sat 12 Dec 12:00 | Night watch goes live (separate thing, keep it a separate day from app changes) | `nightwatch-golive.timer` |
-| Sun 13 Dec 18:00 | Launch: every verified member, @everyone launch card in #announcements (Shane approved v3: Open DPGS HQ link + Log in with Discord), DM to Shane | `hq-golive.timer` → `hq_golive.py` → `hq_launch.py post` |
+| **Tue 15 Dec 19:00** (moved from Sun 13 Dec 18:00, Shane 11 Dec: usage resets Tue 17:59) | Launch: every verified member, @everyone launch card in #announcements (Shane approved v3: Open DPGS HQ link + Log in with Discord), DM to Shane | `hq-golive.timer` → `hq_golive.py` → `hq_launch.py post` |
 | Sun 19:00 | First weekly leaderboard notification lands | levels weekly reset |
 
 - **Hold the launch:** `systemctl --user disable --now hq-golive.timer` (app stays at the staff-test stage).

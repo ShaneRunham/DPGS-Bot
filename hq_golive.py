@@ -1,5 +1,5 @@
 """One-off (Shane 2026-12-10: "keep it scheduled"): DPGS HQ launch, Sun 13 Dec 18:00 (hq-golive.timer).
-1. HQ_PUBLIC=on in .env (every verified member; hqweb.NEVER still kept out), Funnel on, bot restarted.
+1. HQ_PUBLIC=on in .env (crew only: Prospect/Certi/Elite + staff; Shane 2026-12-11), Funnel on, bot restarted.
 2. Waits until the site answers with the bot connected, then posts the launch card (hq_launch.py post: @everyone).
 3. DMs Shane what happened. Done once: hq_golive.done. To hold the launch: systemctl --user disable --now hq-golive.timer."""
 import os, re, subprocess, sys, time, urllib.request
@@ -47,7 +47,7 @@ def main():
     time.sleep(10)
     post = subprocess.run([PY, "hq_launch.py", "post"], capture_output=True, text=True, timeout=120)
     ok = post.returncode == 0 and (HERE / "hq_launch.done").exists()
-    dm(("🚀 **DPGS HQ is live.** Everyone verified can get in with `/hq`, and the launch post is up in #announcements."
+    dm(("🚀 **DPGS HQ is live.** The crew (Prospect, Certi, Elite) and staff can get in with `/hq`, and the launch post is up in #announcements."
         if ok else "⚠️ **DPGS HQ is live for everyone, but the launch post failed:** " + (post.stderr or post.stdout)[-300:])
        + ("" if funnel.returncode == 0 else "\n⚠️ Funnel: " + (funnel.stderr or funnel.stdout)[-200:]))
 

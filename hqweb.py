@@ -1385,6 +1385,9 @@ class HQ:
         if m.id != SHANE and (mode == "off" or (mode == "staff" and not pl.is_staff(m))):
             return self.page(request, "/me", "Your plate", '<div class="card empty"><div class="iconbox">' + ic("pen") + '</div><div><div class="nm">Plates aren\'t open yet</div>'
                              '<div class="t2 sm" style="margin-top:2px">Keep an eye on announcements.</div></div></div>', back=("/me", "Me"))
+        if not pl.rec(m.id) and not pl.earned(m):
+            return self.page(request, "/me", "Your plate", '<div class="card empty"><div class="iconbox">🪪</div><div><div class="nm">Plates are earned</div>'
+                             '<div class="t2 sm" style="margin-top:2px">Pass your DPGS tryout to unlock yours: hop in Main VC and ask staff for a tryout.</div></div></div>', back=("/me", "Me"))
         imp = pl.impounded(m.id)
         if imp:
             until = dt.datetime.fromtimestamp(imp["until"], levels.UK)
@@ -1434,6 +1437,8 @@ class HQ:
             if (me.id != SHANE and (mode == "off" or (mode == "staff" and not pl.is_staff(me)))) or pl.impounded(me.id):
                 return web.json_response({"error": "You can't change your plate right now."}, status=403)
             old = pl.rec(me.id)
+            if not old and not pl.earned(me):
+                return web.json_response({"error": "Plates are earned: pass your tryout to unlock yours."}, status=403)
             base = self.plate_rec(me)
             raw = str(data.get("text", ""))[:40]
             t, why = pl.check_text(me, old, raw, when=lambda ts: dt.datetime.fromtimestamp(ts, levels.UK).strftime("%a %-d %b"))

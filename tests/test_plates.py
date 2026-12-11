@@ -4,6 +4,7 @@ import time
 import unittest
 from pathlib import Path
 from types import SimpleNamespace as NS
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import plates as pm  # noqa: E402
@@ -173,10 +174,22 @@ class Wall(unittest.TestCase):
         self.assertTrue(empty.stdout[:2] == b"\xff\xd8", empty.stderr[-300:])
 
 
+class Earned(unittest.TestCase):
+    def test_only_crew_or_staff_can_make_one(self):
+        import plates, crew
+        rider = NS(id=7, roles=[], guild=None)
+        with mock.patch.object(plates.Plates, "is_staff", staticmethod(lambda m: False)):
+            with mock.patch.object(crew, "rank_of", lambda m: None):
+                self.assertFalse(plates.Plates.earned(rider))      # just joined and verified: no plate yet
+            with mock.patch.object(crew, "rank_of", lambda m: crew.PROSPECT):
+                self.assertTrue(plates.Plates.earned(rider))       # passed the tryout
+
+
 class Reset(unittest.TestCase):
     def test_reset_frees_text_keeps_look_waives_limit(self):
         import asyncio
         b = box(); b.schedule_wall = lambda g: None; b.bot = None
+        b.earned = lambda m: True   # a crew member (plates are earned since 2026-12-11)
         b.st["plates"]["5"] = {"text": "RAPIDS", "style": "pink", "font": "slab", "ink": "white", "changed": time.time()}
         said = []
         async def edit(content=None, view=None): said.append(content)

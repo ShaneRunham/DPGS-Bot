@@ -90,7 +90,7 @@ class Checklist(unittest.IsolatedAsyncioTestCase):
 
     def test_card(self):
         e = checklist.card(["plate"])
-        self.assertIn("✅ ~~Make your plate~~", e.description)
+        self.assertIn("✅ ~~Pass your tryout~~", e.description)
         self.assertIn("⬜ 👋 **Say hi in #main-chat**", e.description)
         self.assertIn("All done", checklist.card(["plate", "hi", "voice"]).description)
 

@@ -62,11 +62,9 @@ def welcome_embed(g: discord.Guild) -> tuple[discord.Embed, discord.ui.View]:
         rows.append(f"🔔 **Pick your pings:** {roles.mention}")
     if rules:
         rows.append(f"📕 **Read the rules and find the server map:** {rules.mention}")
-    if wall:
-        rows.append(f"🪪 **Make your number plate:** tap **Make my plate** in {wall.mention}")
     vc = next((c for c in g.voice_channels if c.name.split("・")[-1] == "Main VC"), None)
     if vc:
-        rows.append(f"🏁 **Want in the crew?** Hop in {vc.mention} and ask staff for a tryout")
+        rows.append(f"🏁 **Want in the crew?** Hop in {vc.mention} and ask staff for a tryout. Passing unlocks your number plate 🪪")
     if ride:
         rows.append(f"🏍️ **Catch a rideout:** {ride.mention}")
     if main:

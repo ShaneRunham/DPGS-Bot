@@ -29,7 +29,7 @@ def commands_card():
         "Only you see the answers to most of these, so use them anywhere.",
         fields=[
             ("🏍️ You", "`/rank` your level card\n`/rider` your profile (or anyone's)\n`/leaderboard` top 10 riders\n"
-                        "`/plate` make your number plate", True),
+                        "`/plate` your number plate (unlocks when you pass your tryout)", True),
             ("🎧 Music", "Join a VC, then in its chat:\n`/play` a song or link\n`/queue` · `/skip` (vote)", True),
             ("❓ Stuck?", "Ask in #main-chat or ping a staff member", True),
         ])

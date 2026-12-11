@@ -21,7 +21,7 @@ log = logging.getLogger("inspect-bot.checklist")
 FILE = Path(__file__).resolve().parent / "checklist.json"
 SHANE = 000000000000000000
 STEP_XP, BONUS_XP, DAYS = 50, 100, 14
-STEPS = (("plate", "🪪", "Make your plate", "type `/plate` and design your own DPGS number plate"),
+STEPS = (("plate", "🏁", "Pass your tryout", "hop in 🎙️ Main VC and ask staff, passing unlocks your plate"),   # was "Make your plate" (plates are earned, 2026-12-11)
          ("hi", "👋", "Say hi in #main-chat", "introduce yourself to the crew"),
          ("voice", "🎙️", "Hop in a voice channel", "the crew hangs out in 🎙️ Main VC"))
 MAIN = "main-chat"
@@ -107,7 +107,8 @@ class Checklist:
     # --- the three steps -----------------------------------------------------------------------------
     async def check_plate(self, member):
         plates = getattr(self.bot, "plates", None)
-        if plates is not None and plates.rec(member.id):
+        import crew
+        if (plates is not None and plates.rec(member.id)) or crew.rank_of(member) is not None:   # passed the tryout (or had a plate before)
             await self.tick_off(member, "plate")
 
     async def on_message(self, message: discord.Message):

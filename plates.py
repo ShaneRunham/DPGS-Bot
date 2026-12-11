@@ -644,6 +644,8 @@ class Plates:
             where = next((c.mention for c in interaction.guild.text_channels if c.name.endswith("bot-cmds")), "#bot-cmds")
             return await interaction.response.send_message(f"Plates are made in {where}.", ephemeral=True)
         r = self.rec(m.id)
+        if not r and not self.earned(m):
+            return await interaction.response.send_message(self.EARNED_MSG, ephemeral=True)
         if text is None:
             if not r:
                 return await interaction.response.send_message("You haven't got a plate yet. Make one: `/plate BLACKI`.",
@@ -676,6 +678,8 @@ class Plates:
         cid = (interaction.data or {}).get("custom_id", "")
         if cid == "pl:make":                       # 🪪 Make my plate on the wall: ask for the text
             r = self.rec(interaction.user.id)
+            if not r and not self.earned(interaction.user):
+                return await interaction.response.send_message(self.EARNED_MSG, ephemeral=True) or True
             await interaction.response.send_modal(MakeForm(r["text"] if r else None))
             return True
         if cid == "pl:makeform":
@@ -896,6 +900,14 @@ class Plates:
         if gone:
             self.save()
             self.schedule_wall(g)
+
+    @staticmethod
+    def earned(member) -> bool:
+        """Plates are earned (Shane 2026-12-11): in the crew (passed a tryout) or staff. Plates made before this stay."""
+        import crew
+        return member.id == SHANE or Plates.is_staff(member) or crew.rank_of(member) is not None
+
+    EARNED_MSG = '🪪 **Plates are earned.** Pass your DPGS tryout to unlock yours: hop in 🎙️ Main VC and ask staff for a tryout.'
 
     def access(self) -> str:
         """off / staff / everyone. Set with /plateaccess; until then from PLATES in .env (on = everyone)."""

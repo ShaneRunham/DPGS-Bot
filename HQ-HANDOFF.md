@@ -1,0 +1,60 @@
+# DPGS HQ: handoff (written 2026-12-11, end of the build chat)
+
+Read this before touching the DPGS HQ app. Short version of status first, then how everything works, then the traps
+we fell into so you don't repeat them. The README has the feature-by-feature log; this file is the "how to work on it".
+
+## Status and schedule (all automatic, nothing needs a chat)
+
+| When | What | How |
+|---|---|---|
+| Fri 11 Dec 12:00 | Staff test: only Shane, Kingpin, Wheelie racer can sign in; Funnel on; invite DMed to the two testers; DM to Shane | `hq-stafftest.timer` → `hq_stafftest.py` (writes `HQ_PUBLIC=staff`, invite text in `hq_stafftest.note`) |
+| Sat 12 Dec 12:00 | Night watch goes live (separate thing, keep it a separate day from app changes) | `nightwatch-golive.timer` |
+| Sun 13 Dec 18:00 | Launch: every verified member, @everyone launch card in #announcements (Shane approved v2), DM to Shane | `hq-golive.timer` → `hq_golive.py` → `hq_launch.py post` |
+| Sun 19:00 | First weekly leaderboard notification lands | levels weekly reset |
+
+- **Hold the launch:** `systemctl --user disable --now hq-golive.timer` (app stays at the staff-test stage).
+- After they've run: delete `hq-stafftest.*` and `hq-golive.*` in `~/.config/systemd/user/` (+ `daemon-reload`).
+- Usage was tight when this was written: fixes only, no polishing.
+
+## Access (hqweb.access / allowed)
+
+- `.env HQ_PUBLIC`: unset/off = Shane only; `staff` = Shane + `hqweb.TESTERS` (Kingpin 000000000000000000, Wheelie racer 000000000000000000); `on` = every verified member.
+- `hqweb.NEVER` = T K (000000000000000000), HARLZ (000000000000000000), bobbyyy (000000000000000000): never allowed, any stage. They get the same "coming soon" as anyone shut out. **Never post about the app anywhere the Co-Owner role can read** (every staff channel, incl. #staff-announcements): DM people instead.
+- `/hq` gives a one-time link + 6-char code. Code login locks per device (X-Forwarded-For from Tailscale) after 10 wrong in 10 min.
+
+## How it's built
+
+- One file: `hqweb.py` (aiohttp on 127.0.0.1:8090 inside the bot). CSS and JS are Python strings (`CSS`, `JS`) served as `/static/app.css|app.js?v=<hash>`; `VERSION` changes whenever they change.
+- Address: https://dpgs-hq.tailnet.ts.net, Tailscale node `dpgs-hq` in Docker (`hq/tailscale/compose.yaml`, key expiry disabled). Funnel = public internet (pages still need login). `docker exec dpgs-hq-tailscale tailscale --socket=/tmp/ts.sock funnel --bg 8090` / `funnel --https=443 off` then `serve --bg 8090`.
+- Pages: Home (BLS count, voice, next rideout, clips row, top 3), Clips (filters), Ranks, Crew (search), Me (card, plate, progress, notifications, install), /plate (plate maker), /u/<id> profiles (+ staff controls), Staff (crew count, tryouts, night watch inbox, quiet members), /staff/log (Mod log), /offline.
+- Notifications: `hqpush.py` (pywebpush, VAPID key in `hq_push.json`, sign with a `Vapid` object, not the PEM string). Topics rides/crew/ranks; Me › Notifications › Send me a test.
+- Background: `body::before` aurora (option D, Shane 11 Dec): a 60vmax layer scaled 2.6x, transform + opacity only (GPU, no repaint), cards see-through (`--s1 .62`, `--s2 .7`), `body::after` fades it into the status bar, paused when hidden, still for reduce-motion. Wide layout: sidebar `rgba(16,16,20,.72)`.
+- Speed: `HQ.cached(key, ttl, fn)` = stale-while-revalidate (clips 3 min, mod log 60 s), warmed on the first request. Live pages (Home, Staff) poll every 30 s and only redraw when the HTML changed. An app left open reloads itself on return if `app.css?v=` changed (after 60 s away).
+- Plates: `plates.draw(member, r, preview=True)` → small WebP for the maker; `platekit/fastrank.py` = numpy Max/Min filter (pixel-identical, 46 designs compared), ~2.5x faster previews.
+- Tests: `~/.local/share/homelab-bot-venv/bin/python -m unittest discover -s tests` (all pass). `tests/test_hqweb.py` covers access, login, push, plate maker, cache, CSS bracket balance.
+
+## Checking on the real devices (Shane wants it ON DEVICE)
+
+- adb: `~/.claude/skills/adb-devices/scripts/adb-connect.py phone|tablet` (ports change; if "no adb port found", ask Shane to turn on Wireless debugging / send the pairing code: `adb pair <ip>:<port> <code>`). Phone 100.64.0.1, tablet 100.64.0.1 / 192.168.0.114.
+- Phone uses the **installed app** (WebAPK `org.chromium.webapk.a2b8b634cfc2bb4b5_v2`): open with `adb shell monkey -p <pkg> -c android.intent.category.LAUNCHER 1`; its page is the `dpgs-hq` CDP target. Tablet uses Brave (`com.brave.browser`, DPGS tab).
+- CDP: `adb forward tcp:9433 localabstract:chrome_devtools_remote` (phone) / `tcp:9422` (tablet). Scripts in `tools/hq-checks/`: `nav.py PORT URL`, `ev.py PORT JS`, `device_pages.py` (every page screen by screen), `device_interactions.py`, `device_perf.py` (fps/jank, on vs off), `headless_*.py` (PC: throwaway headless Brave, 4x CPU throttle, idle main-thread work).
+- **Only screenshot when the app is on screen** (scripts check `dumpsys window` focus). Shane uses his phone: don't drive it while he's mid-call/app unless he said go; a background tab never runs requestAnimationFrame (scripts hang).
+- `/json/activate` on Chrome doesn't bring the tab forward if another tab is showing: open the WebAPK instead.
+
+## Traps we hit (don't repeat)
+
+1. **Backslashes in the JS string:** `JS` is a normal Python string, so `\'` becomes `'` and `\p`/`\.` warn. Use `"..."` in JS for apostrophes and `\\` for regex escapes. Check every JS change: `python -W error -c "import hqweb"` then `node --check` on `hqweb.JS` written to a file.
+2. **A stray `}` in CSS** broke every rule after it (phone top bar stacked). The bracket test catches it now.
+3. **Preview flags:** a script that checks `argv[1] == "preview"` ran LIVE on `--preview` (teaser posted 7 min early). Read argument parsing before running anything that posts; new scripts refuse unknown args.
+4. **Stale page on the phone:** an open app kept old CSS for hours; now it reloads on return, but when checking a change on device, reload first.
+5. **Shimmer that never stopped** (Me page, 60 repaints/s): images already cached finish before JS runs; `stopShimmer()` handles it. Measure idle main-thread work (`headless_idle_work.py`) after any animation change.
+6. **`pkill -f <pattern>` inside the same bash command** matches the shell itself and kills it (exit 144). Kill the browser by process group in Python instead (`os.killpg`), as the scripts do.
+7. **Renaming a member:** set only the plain name ("OTF WES"); the bot stores it in `names.json` and adds " (@roblox)". A full "X (@roblox)" gets reverted.
+8. **bikelifesociety.com:** its robots.txt blocks AI collection. Never fetch it; the BLS bike list (`bike-list/bls_bikes.json`, 134) came from Shane's own screenshots. "My bikes" was built and dropped (anyone could add bikes they don't own).
+9. Restart the bot at most about once a minute (rapid restarts stall the member chunk ~2 min). Wait for `/ranks` to answer 200/302 before testing.
+
+## Shane's preferences for this project
+
+- Previews in his DMs via the bot before anything goes live (posts, DMs, images); nothing public without "go".
+- Fix the real problem, check it on the phone/tablet/PC, report in plain words; restrained, polished look (DPGS pink #ff2d6f on near-black).
+- Ideas he turned down: My bikes, rideouts "I'm going" walk-through not built yet (options A/B + reminders/attendance offered), BLS stats need 3VOL (he thinks it won't happen; don't push).

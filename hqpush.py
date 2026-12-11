@@ -19,7 +19,7 @@ from pathlib import Path
 log = logging.getLogger("inspect-bot.hqpush")
 FILE = Path(__file__).resolve().parent / "hq_push.json"
 TOPICS = {"rides": "Rideouts starting", "crew": "New riders joining the crew", "ranks": "Weekly leaderboard results"}
-CONTACT = "mailto:dpgs-hq@invalid.example"   # VAPID needs a contact; no personal address
+CONTACT = "https://dpgs-hq.tailnet.ts.net"   # VAPID contact: the site itself (no personal address). Apple rejects mailto:…@invalid.example with 403 BadJwtToken (found 2026-12-11)
 
 
 class Push:
@@ -79,7 +79,9 @@ class Push:
             webpush(sub, payload, vapid_private_key=self.vapid, vapid_claims={"sub": CONTACT}, ttl=3600, timeout=10)
             return 201
         except WebPushException as e:
-            return getattr(e.response, "status_code", 0) or 0
+            code = getattr(e.response, "status_code", 0) or 0
+            log.warning("push: %s refused (%s): %s", sub.get("endpoint", "?").split("/")[2], code, (getattr(e.response, "text", "") or "")[:200])
+            return code
         except Exception:
             log.exception("push: send failed")
             return 0

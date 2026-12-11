@@ -54,6 +54,8 @@ we fell into so you don't repeat them. The README has the feature-by-feature log
 8. **bikelifesociety.com:** its robots.txt blocks AI collection. Never fetch it; the BLS bike list (`bike-list/bls_bikes.json`, 134) came from Shane's own screenshots. "My bikes" was built and dropped (anyone could add bikes they don't own).
 9. Restart the bot at most about once a minute (rapid restarts stall the member chunk ~2 min). Wait for `/ranks` to answer 200/302 before testing.
 
+10. **iPhone notifications need a real VAPID contact:** Apple refused every push with 403 `BadJwtToken` while `hqpush.CONTACT` was `mailto:…@invalid.example` (Google accepted it). Now the site URL; push refusals are logged with the reason. Tested 11 Dec on Bryddz's iPhone (201) and Shane's Android (201).
+
 - **Plates are earned** (Shane 11 Dec): only crew (Prospect/Certi/Elite) or staff can make a plate (`Plates.earned`), in /plate, the wall's Make my plate button and the app; existing plates kept. New-rider checklist step 1 is "Pass your tryout".
 
 ## Shane's preferences for this project

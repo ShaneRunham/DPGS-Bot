@@ -1317,6 +1317,17 @@ class HQ:
         try:
             await self.clips()
             await self.cached("modlog", 60, self._modlog_rows)
+            # every crew/staff rider card, 4 at a time: after the 6pm launch restart ~40 people open Me at once, and drawing
+            # them all cold took ~15 s each (load test 11 Dec); warmed, Me is instant
+            g, sem = self.guild(), asyncio.Semaphore(4)
+            async def one(m):
+                async with sem:
+                    if m.id not in self.warming and m.id not in self.cards:
+                        await self.warm_card(m)
+            t0 = time.time()
+            people = [m for m in g.members if not m.bot and (crew.rank_of(m) or crew.is_staff(m))]
+            await asyncio.gather(*(one(m) for m in people))
+            log.info("hq: %d rider cards ready in %.0f s", len(people), time.time() - t0)
         except Exception:
             log.exception("hq: warming caches failed")
 

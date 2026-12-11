@@ -422,6 +422,18 @@ async function hq(path, body, msg) {
 }
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');
 document.addEventListener('visibilitychange', () => document.documentElement.classList.toggle('hidden', document.hidden));
+// An app left open keeps its old look: when you come back to it, check for a newer version and reload if there is one
+const myCss = (document.querySelector('link[href*="app.css"]') || {}).href;
+let lastCheck = Date.now();
+document.addEventListener('visibilitychange', async () => {
+  if (document.hidden || Date.now() - lastCheck < 60000 || !myCss) return;
+  lastCheck = Date.now();
+  try {
+    const r = await fetch(location.href, {cache:'no-store'}); if (!r.ok) return;
+    const m = (await r.text()).match(/app\\.css\\?v=[a-f0-9]+/);
+    if (m && !myCss.includes(m[0])) location.reload();
+  } catch (e) {}
+});
 let deferredInstall = null;
 const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone;
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; showInstall(); });

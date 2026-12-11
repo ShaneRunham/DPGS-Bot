@@ -387,7 +387,8 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline:2px solid v
 a.row:focus-visible { outline-offset:-2px; border-radius:12px; }
 @media (max-width: 480px) { .vcempty { flex-wrap:wrap; } .vcempty .btn { width:100%; margin-left:0; }
   .install.show { flex-wrap:wrap; } .install > div { flex:1 1 calc(100% - 60px) !important; } .install .later { margin-left:auto; } }
-.install .later { background:none; border:0; color:var(--t3); font:600 13px Inter, sans-serif; cursor:pointer; padding:0 8px; height:40px; }
+.samtip { display:none; align-items:center; gap:14px; padding:14px 16px; } .samtip.show { display:flex; }
+.install .later, .samtip .later { background:none; border:0; color:var(--t3); font:600 13px Inter, sans-serif; cursor:pointer; padding:0 8px; height:40px; }
 /* Tablet portrait (600-767px): the phone layout, a bit wider */
 nav { max-width:none; padding-left:max(8px, calc(50% - 252px)); padding-right:max(8px, calc(50% - 252px)); }
 @media (min-width: 600px) and (max-width: 767px) { body.app { max-width:680px; } body.app nav { padding-left:calc(50% - 332px); padding-right:calc(50% - 332px); } }
@@ -498,6 +499,13 @@ document.addEventListener('visibilitychange', async () => {
 let deferredInstall = null;
 const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone;
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; showInstall(); });
+function samTip() {   // only in Samsung Internet on a phone in dark mode, until "Got it"
+  const t = document.getElementById('samtip'); if (!t) return;
+  let seen = false; try { seen = localStorage.getItem('hq-samtip') === '1'; } catch (x) {}
+  if (/SamsungBrowser/.test(navigator.userAgent) && matchMedia('(prefers-color-scheme: dark)').matches && !seen) t.classList.add('show');
+}
+addEventListener('DOMContentLoaded', samTip);
+function samTipDone() { try { localStorage.setItem('hq-samtip', '1'); } catch (x) {} const t = document.getElementById('samtip'); if (t) t.classList.remove('show'); }
 function laterInstall() {
   localStorage.setItem('hqInstallLater', Date.now()); document.getElementById('install').classList.remove('show');
 }
@@ -525,7 +533,7 @@ addEventListener('click', e => {
     hq(b.dataset.api, body, b.dataset.confirm); return;
   }
   const a = e.target.closest('[data-act]'); if (!a) return;
-  ({share: () => shareCard(a.dataset.url), install: installApp, later: laterInstall, reload: () => location.reload(), push: pushOn, pushtest: pushTest})[a.dataset.act]?.();
+  ({share: () => shareCard(a.dataset.url), install: installApp, later: laterInstall, samtip: samTipDone, reload: () => location.reload(), push: pushOn, pushtest: pushTest})[a.dataset.act]?.();
 });
 addEventListener('load', e => { if (e.target.matches && e.target.matches('.cardimg, .plateimg')) e.target.style.animation = 'none'; }, true);
 // a picture that was already saved can finish loading before this code runs: stop its shimmer too (it repaints every frame)
@@ -678,6 +686,11 @@ document.addEventListener('contextmenu', e => { if (document.documentElement.cla
 function chipFade() { document.querySelectorAll('.fchips').forEach(c => c.classList.toggle('more', c.scrollLeft + c.clientWidth < c.scrollWidth - 2)); }
 addEventListener('DOMContentLoaded', chipFade); addEventListener('resize', chipFade); document.addEventListener('scroll', e => { if (e.target.classList && e.target.classList.contains('fchips')) chipFade(); }, true);
 """
+
+# Samsung Internet's "Dark sites" recolours the app (pink -> dull red, found 11 Dec) and a site can't opt out: tell those members.
+SAMTIP = (f'<div class="card samtip" id="samtip"><div class="iconbox">{ic("moon")}</div>'
+          '<div style="flex:1"><div class="nm">Colours look off?</div><div class="t2 sm">Samsung Internet\'s <b>Dark sites</b> is darkening DPGS HQ. '
+          'Tap <b style="white-space:nowrap">⋮ › Light sites</b> to see it properly, or open it in Chrome.</div></div><button class="later" data-act="samtip">Got it</button></div>')
 
 INSTALL = ('<div class="card install" id="install"><img src="/static/icon-192.png" alt="" style="width:44px;height:44px;border-radius:12px">'
            '<div style="flex:1"><div class="nm">Get the DPGS HQ app</div><div class="t2 sm" id="install-hint">Opens straight from your home screen or desktop</div></div>'
@@ -1129,7 +1142,7 @@ class HQ:
         bls = self.bot.blscount.last
         h = dt.datetime.now(levels.UK).hour
         greet = "Good morning" if 5 <= h < 12 else "Good afternoon" if 12 <= h < 18 else "Good evening"
-        body = f"""{INSTALL}
+        body = f"""{INSTALL}{SAMTIP}
 <div class="card pad row"><div><div class="lbl">Playing BLS right now</div><div class="stat">{f"{bls:,}" if bls is not None else "–"}</div></div>
   <a class="btn sm sec r" href="https://www.roblox.com/games/114502773150473">{ic("play", 16)}Play BLS</a></div>
 <section><div class="sh"><h3>In voice</h3><span class="live"><i></i>Live</span></div>{voice}</section>

@@ -121,6 +121,8 @@ def unsign(token: str) -> str | None:
 
 # --- look (from the approved v4 mock-ups) ------------------------------------------------------------------------
 ICONS = {
+    'trash': '<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
+    'out': '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>',
  "home": '<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
  "user": '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
  "trophy": '<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>',
@@ -141,6 +143,11 @@ ICONS = {
  "search": '<path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/>',
  "minus": '<path d="M5 12h14"/>', "plus": '<path d="M5 12h14"/><path d="M12 5v14"/>',
 }
+
+
+def seg_pill(n: int, i: int) -> str:
+    """The sliding highlight behind a .seg's selected option (polish preview; hidden otherwise)."""
+    return f'<span class="segpill" style="--n:{n};--i:{i}" aria-hidden="true"></span>'
 
 
 def ic(name: str, size: int = 20) -> str:
@@ -280,9 +287,13 @@ section { display:flex; flex-direction:column; gap:10px; }
 .err { color:#ff8a8a; font-size:13px; font-weight:600; padding:0 2px; }
 .sw { display:flex; align-items:center; gap:12px; padding:12px 0; cursor:pointer; }
 .sw + .sw { border-top:1px solid var(--line); }
-.sw input { appearance:none; -webkit-appearance:none; width:44px; height:26px; border-radius:99px; background:var(--s3); position:relative; flex:none; margin-left:auto; cursor:pointer; transition:background .15s; }
-.sw input::after { content:""; position:absolute; top:3px; left:3px; width:20px; height:20px; border-radius:50%; background:#fff; transition:transform .15s; }
-.sw input:checked { background:var(--acc); } .sw input:checked::after { transform:translateX(18px); }
+.sw input { appearance:none; -webkit-appearance:none; width:46px; height:28px; border-radius:99px; background:#2b2b34; position:relative; flex:none; margin-left:auto; cursor:pointer;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.07); transition:background .22s ease, box-shadow .22s ease; }
+.sw input::after { content:""; position:absolute; top:3px; left:3px; width:22px; height:22px; border-radius:50%; background:#fff;
+  box-shadow:0 1px 3px rgba(0,0,0,.4), 0 2px 6px rgba(0,0,0,.18); transition:transform .32s cubic-bezier(.3,1.35,.5,1); }
+.sw input:checked { background:var(--acc); box-shadow:inset 0 0 0 1px rgba(255,255,255,.12); } .sw input:checked::after { transform:translateX(18px); }
+@media (hover:hover) { .sw:hover input:not(:checked) { background:#32323c; } }
+@media (prefers-reduced-motion: reduce) { .sw input, .sw input::after { transition:none; } }
 .inbox .row { align-items:flex-start; }
 .accs { overflow:hidden; }
 details.acc + details.acc { border-top:1px solid var(--line); }
@@ -412,6 +423,42 @@ a.row { transition:background .15s; } a.row:active { background:rgba(255,255,255
   body.app .toast { bottom:28px; }
   body.app .grid2.wide { grid-template-columns:1fr 1fr 1fr 1fr; }
 }
+
+/* new markup, hidden unless the polish preview is on */
+.mlic, .nwdot, .nwin, .tile .media img.sitebg, .segpill { display:none; }
+/* polish preview (html.next, Shane only until he says go) */
+.next a.row:active, .next .btn:active, .next .ibtn:active, .next nav a:active, .next .seg a:active, .next .opt button:active { opacity:1; }
+.next .btn, .next .ibtn, .next .opt button, .next a.card, .next .tile .media, .next .seg a, .next nav a .pill {
+  transition:transform .22s cubic-bezier(.3,.7,.4,1), background-color .15s, box-shadow .15s, filter .15s; }
+.next .btn:active, .next .ibtn:active, .next .opt button:active, .next a.card:active, .next .tile .media:active { transform:scale(.97); transition-duration:.07s; }
+.next nav a:active .pill { transform:scale(.9); transition-duration:.07s; }
+.next a.row:active { background:rgba(255,255,255,.055); }
+.next nav, .next .btn, .next .ibtn, .next .seg, .next .chips, .next .sh, .next .top, .next .backbar, .next .tile .by, .next .pos, .next .lbl { -webkit-user-select:none; user-select:none; }
+.next img { -webkit-touch-callout:none; -webkit-user-drag:none; }
+@media (display-mode: standalone) { html.next, .next body { overscroll-behavior-y:none; } }
+.next .seg { position:relative; isolation:isolate; } .next .seg a, .next .seg a.on { background:transparent; position:relative; } .next .seg a:hover { background:transparent; }
+.next .segpill { display:block; position:absolute; z-index:-1; top:3px; bottom:3px; left:calc(3px + var(--i) * (100% - 6px) / var(--n)); width:calc((100% - 6px) / var(--n));
+  border-radius:9px; background:#30303a; box-shadow:0 1px 3px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.08); view-transition-name:segpill; }
+::view-transition-group(segpill) { animation-duration:.3s; animation-timing-function:cubic-bezier(.3,.9,.3,1); }
+.next .seg a:nth-child(2) { view-transition-name:seglab1; } .next .seg a:nth-child(3) { view-transition-name:seglab2; }
+.next .seg a:nth-child(4) { view-transition-name:seglab3; } .next .seg a:nth-child(5) { view-transition-name:seglab4; }
+::view-transition-group(seglab1), ::view-transition-group(seglab2), ::view-transition-group(seglab3), ::view-transition-group(seglab4) { animation-duration:.3s; }
+.next .xp, .next .stat, .next .pos, .next .bar + .t3, .next .chip { font-variant-numeric:tabular-nums; }
+.next .title, .next .subtitle { text-wrap:balance; }
+.next .t2, .next .t3, .next .txt, .next .sm { text-wrap:pretty; }
+.next a.row:has(> .pos) > div:not(.r) { min-width:0; flex:1; }
+.next a.row:has(> .pos) .meta { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.next .mlic { display:inline-flex; color:var(--t2); margin-right:7px; vertical-align:-3px; } .next .mlem { display:none; }
+.next .modlog .txt { color:var(--t1); } .next .modlog .k { color:var(--t3); }
+.next .crewbar i { background:var(--acc) !important; }
+.next .nwchip, .next .nwout { display:none; }
+.next .nwdot { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:8px; vertical-align:1px; box-shadow:0 0 0 3px rgba(255,255,255,.04); }
+.next .nwin { display:block; margin-top:10px; padding-top:10px; border-top:1px solid var(--line); }
+.next .tile .media img.sitebg { display:block; position:absolute; inset:-20%; width:140%; height:140%; filter:blur(22px) saturate(1.7) brightness(.72); transform:scale(1.05); }
+.next .tile .site { background:linear-gradient(160deg, rgba(255,45,111,.26), rgba(255,45,111,.06) 55%, rgba(10,10,13,.5)); }
+.next .tile .site b { text-shadow:0 1px 8px rgba(0,0,0,.5); } .next .tile .site .t3 { color:rgba(255,255,255,.72); } .next .tile .playc { background:rgba(255,255,255,.18); -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); box-shadow:inset 0 1px 0 rgba(255,255,255,.25); }
+@media (max-width: 767px) { .next .fchips.more { -webkit-mask-image:linear-gradient(90deg, #000 calc(100% - 36px), transparent); mask-image:linear-gradient(90deg, #000 calc(100% - 36px), transparent); } }
+@media (prefers-reduced-motion: reduce) { .next .btn, .next .ibtn, .next .opt button, .next a.card, .next .tile .media, .next .seg a, .next nav a .pill { transition:none; } .next .segpill, .next .seg a { view-transition-name:none !important; } }
 """
 
 JS = """
@@ -595,6 +642,7 @@ async function pushOn() {
 }
 addEventListener('change', async e => {
   if (!e.target.closest('#push-opts')) return;
+  if (navigator.vibrate) navigator.vibrate(10);   // a small buzz on Android (silent mode and iPhones skip it)
   const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription(); if (!sub) return pushInit();
   const topics = [...document.querySelectorAll('#push-opts input:checked')].map(i => i.value);
   await pushPost('/api/m/push-sub', {sub:sub.toJSON(), topics});
@@ -613,6 +661,10 @@ async function shareCard(url) {
   } catch (e) {}
   location.href = url;
 }
+
+document.addEventListener('contextmenu', e => { if (document.documentElement.classList.contains('next') && e.target.closest && e.target.closest('a, img, nav, button, label, .btn, .ibtn, .seg, .tile, .pos, .chips')) e.preventDefault(); });
+function chipFade() { document.querySelectorAll('.fchips').forEach(c => c.classList.toggle('more', c.scrollLeft + c.clientWidth < c.scrollWidth - 2)); }
+addEventListener('DOMContentLoaded', chipFade); addEventListener('resize', chipFade); document.addEventListener('scroll', e => { if (e.target.classList && e.target.classList.contains('fchips')) chipFade(); }, true);
 """
 
 INSTALL = ('<div class="card install" id="install"><img src="/static/icon-192.png" alt="" style="width:44px;height:44px;border-radius:12px">'
@@ -764,7 +816,7 @@ class HQ:
         app.add_routes([web.get("/", self.home), web.get("/me", self.me), web.get("/ranks", self.ranks),
                         web.get("/crew", self.crew), web.get("/u/{uid}", self.profile), web.get("/staff", self.staff), web.get("/clips", self.clips_page), web.get("/staff/log", self.modlog_page), web.get("/plate", self.plate_page),
                         web.get("/login", self.login), web.get("/auth/discord", self.auth_start), web.get("/auth", self.auth_done), web.post("/login", self.login_code), web.get("/logout", self.logout),
-                        web.get("/manifest.webmanifest", self.manifest), web.get("/sw.js", self.sw), web.get("/offline", self.offline),
+                        web.get("/manifest.webmanifest", self.manifest), web.get("/sw.js", self.sw), web.get("/offline", self.offline), web.get("/next", self.next_toggle),
                         web.get("/card/{uid}.png", self.card_png), web.get("/plate/{uid}.png", self.plate_png),
                         web.get("/static/{name}", self.static), web.post("/api/m/{action}", self.mapi), web.post("/api/{action}", self.api)])
         self.runner = web.AppRunner(app)
@@ -950,9 +1002,17 @@ class HQ:
 </div>"""
         return self.html("DPGS HQ", body, bare=True)
 
+    async def next_toggle(self, request):
+        """Shane only: /next?on=1 shows him the polish preview in the real app, /next?on=0 back to what everyone sees."""
+        if request["m"].id != SHANE:
+            raise web.HTTPFound("/")
+        r = web.HTTPFound("/me")
+        r.set_cookie("hq_next", "1" if request.query.get("on", "1") == "1" else "0", max_age=30 * 86400, secure=True, httponly=True, samesite="Lax")
+        raise r
+
     # --- shared bits -----------------------------------------------------------------------------------------------
-    def html(self, title: str, body: str, bare: bool = False) -> web.Response:
-        doc = (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,'
+    def html(self, title: str, body: str, bare: bool = False, cls: str = "") -> web.Response:
+        doc = (f'<!doctype html><html lang="en"{f" class={chr(34)}{cls}{chr(34)}" if cls else ""}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,'
                f'initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a0a0d"><title>{esc(title)} · DPGS HQ</title>'
                f'<link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/static/favicon-48.png">'
                f'<link rel="apple-touch-icon" href="/static/apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">'
@@ -975,7 +1035,8 @@ class HQ:
         head = (f'<a class="backbar" href="{back[0]}">{ic("back")}{esc(back[1])}</a>' if back else
                 f'<div class="top"><img class="logo" src="/static/icon.png"><div class="brand">DPGS <b>HQ</b></div>'
                 f'<a href="/me" class="r"><img class="me" src="{me.display_avatar.replace(size=64, format="png").url}"></a></div>')
-        return self.html(title, f'{head}<div class="title">{esc(title)}</div>'
+        nxt = "" if me.id == SHANE and request.cookies.get("hq_next") == "0" else "next"   # polish: live for everyone 11 Dec (Shane can switch it off for himself with /next?on=0)
+        return self.html(title, cls=nxt, body=f'{head}<div class="title">{esc(title)}</div>'
                                 + (f'<div class="subtitle">{sub}</div>' if sub else "")
                                 + (f'<div class="upd">{ic("clock", 13)}<span>Updated just now</span></div>' if upd else "")
                                 + f"<main{' data-live' if upd else ''}>{body}</main><nav>{nav}</nav>")
@@ -1106,7 +1167,7 @@ class HQ:
             f'{esc(levels.bare(self.badge(m))) if self.badge(m) else "No badge yet"}</div></div><div class="r xp">{x:,}<span>XP</span></div></a>'
             for n, (m, x) in enumerate(rows[:10], 1))
         pos = next((k for k, (x, _) in enumerate(rows, 1) if x.id == me.id), None)
-        body = f"""<div class="seg"><a href="/ranks" class="{"" if all_time else "on"}">This week</a><a href="/ranks?all=1" class="{"on" if all_time else ""}">All time</a></div>
+        body = f"""<div class="seg">{seg_pill(2, 1 if all_time else 0)}<a href="/ranks" class="{"" if all_time else "on"}">This week</a><a href="/ranks?all=1" class="{"on" if all_time else ""}">All time</a></div>
 <div class="card list">{html_rows or '<div class="row t2">No XP yet</div>'}</div>
 <div class="t3 sm" style="text-align:center">{"" if all_time else "Resets Sundays at 7pm · "}{f"You're #{pos}" if pos else "Earn some XP to get on the board"}</div>"""
         return self.page(request, "/ranks", "Leaderboard", body, sub="Chat, voice and clips in #media all earn XP")
@@ -1131,7 +1192,7 @@ class HQ:
                            f'{title} · {len(ms)}</h3></div><div class="card list">{rows or "<div class=row><span class=t3>Nobody yet</span></div>"}</div></section>')
         n_crew = sum(1 for m in people if crew.rank_of(m))
         body = (f'<label class="search">{ic("search", 18)}<input id="q" type="search" placeholder="Search the crew" autocomplete="off" enterkeyhint="search" aria-label="Search the crew"></label>'
-                f'<div class="seg"><a href="/crew" class="{"" if everyone else "on"}">Crew</a><a href="/crew?all=1" class="{"on" if everyone else ""}">Everyone</a></div>{groups}'
+                f'<div class="seg">{seg_pill(2, 1 if everyone else 0)}<a href="/crew" class="{"" if everyone else "on"}">Crew</a><a href="/crew?all=1" class="{"on" if everyone else ""}">Everyone</a></div>{groups}'
                 '<div id="q-none" class="card empty hide"><div class="iconbox">' + ic("search") + '</div><div><div class="nm">Nobody called “<b></b>”</div>'
                 f'<div class="t2 sm" style="margin-top:2px">{"Try Everyone, they might not be in the crew yet." if not everyone else "Check the spelling, or they might have left."}</div></div></div>')
         return self.page(request, "/crew", "The crew", body, sub=f"{n_crew} riders in the crew · {len(people)} in the server")
@@ -1197,16 +1258,17 @@ class HQ:
         body = f"""
 <div class="card pad"><div class="row"><div><div class="lbl">In-game crew</div><div class="stat">{cc}<span class="t3" style="font-size:18px;font-weight:600"> / 50</span></div></div>
   <div class="r row" style="gap:8px">{act("/api/count", {"delta": -1}, ic("minus", 16), attrs=' aria-label="One fewer in the in-game crew"')}{act("/api/count", {"delta": 1}, ic("plus", 16), attrs=' aria-label="One more in the in-game crew"')}</div></div>
-  <div class="bar" style="margin-top:14px"><i style="width:{min(100, cc * 2)}%;background:#f5a524"></i></div>
+  <div class="bar crewbar" style="margin-top:14px"><i style="width:{min(100, cc * 2)}%;background:#f5a524"></i></div>
   <div class="t3 sm" style="margin-top:8px">{max(0, 50 - cc)} spots left · goes up by itself when someone passes a tryout</div></div>
 <section><div class="sh"><h3>Tryouts to do</h3>{f'<span class="chip" style="--c:#f5a524">{len(newr)} waiting</span>' if newr else ''}</div>
 {f'<div class="card list">{tryouts}</div>' if tryouts else '<div class="card empty"><div class="iconbox">' + ic("users") + '</div><div><div class="nm">Nobody waiting</div><div class="t2 sm" style="margin-top:2px">New members show up here when they verify.</div></div></div>'}</section>
 <section><div class="sh"><h3>Night watch</h3></div><div class="card empty"><div class="iconbox">{ic("moon")}</div><div style="flex:1">
-  <div class="row"><div class="nm">{nw_text[0]}</div><span class="chip r" style="--c:{nw_text[1]}"><i></i>{nw_text[0]}</span></div>
-  <div class="t2 sm" style="margin-top:2px">{nw_text[2]} Alerts go to Shane's DMs and show here{", with Ban, Kick, Time out and Let off" if me.id == SHANE else ""}.</div></div></div>
+  <div class="row"><div class="nm"><span class="nwdot" style="background:{nw_text[1]}"></span>{nw_text[0]}</div><span class="chip r nwchip" style="--c:{nw_text[1]}"><i></i>{nw_text[0]}</span></div>
+  <div class="t2 sm" style="margin-top:2px">{nw_text[2]} Alerts go to Shane's DMs and show here{", with Ban, Kick, Time out and Let off" if me.id == SHANE else ""}.</div>
+  {"" if self.bot.nightwatch.st.get("inbox") else '<div class="t3 sm nwin">Nothing flagged yet. Alerts from the watch and /report land here.</div>'}</div></div>
 {self.inbox(me)}</section>
 <a class="card empty" href="/staff/log" style="align-items:center"><div class="iconbox">{ic("shield")}</div><div style="flex:1;min-width:0"><div class="nm">Mod log</div>
-  <div class="t2 sm" style="margin-top:2px">Staff actions, deleted messages, leaves · searchable</div></div>{ic("chev")}</a>
+  <div class="t2 sm" style="margin-top:2px">Staff actions, deleted messages, leaves&nbsp;· searchable</div></div>{ic("chev")}</a>
 <section><div class="sh"><h3>Quiet members · {len(quiet)}</h3></div>
 <div class="t2 sm" style="padding:0 4px">{f"{len(never)} not seen since tracking began on {since:%-d %b}. " if never and since else ""}Nudge sends them a friendly DM (once a week each).</div>
 <div class="card list">{qrows or '<div class="row t2">Everyone has been around lately</div>'}</div></section>"""
@@ -1216,7 +1278,7 @@ class HQ:
     def inbox(self, me) -> str:
         items = list(reversed(self.bot.nightwatch.st.get("inbox", [])))[:15]
         if not items:
-            return '<div class="t3 sm" style="padding:0 4px">Nothing flagged yet. Alerts from the watch and /report land here.</div>'
+            return '<div class="t3 sm nwout" style="padding:0 4px">Nothing flagged yet. Alerts from the watch and /report land here.</div>'
         g = self.guild()
         rows = ""
         for it in items:
@@ -1307,9 +1369,13 @@ class HQ:
                     low = head.lower()
                     kind = ("del" if "deleted" in low else "edit" if "edited" in low else "nick" if "nickname" in low
                             else "join" if any(w in low for w in ("left", "joined", "join", "leave")) else "staff")
+                    em, title = (re.match(r"^([^\w\s@#(]+)\s*(.*)$", head) or re.match(r"^()(.*)$", head)).groups()
+                    icon = ("trash" if kind == "del" else "pen" if kind == "edit" else "user" if kind == "nick"
+                            else ("out" if any(w in low for w in ("left", "leave")) else "users") if kind == "join" else "shield")
+                    body_html = re.sub(r"(?m)^([A-Z][A-Za-z ]{0,18}):(?=\s)", r'<span class="k">\1:</span>', esc(rest))
                     rows += (f'<div class="row" data-kind="{kind}" data-name="{esc(sort_key(text))}"><div style="min-width:0;flex:1">'
-                             f'<div class="row" style="gap:8px"><div class="nm" style="font-size:14px">{esc(head)}</div><div class="r t3 sm" style="white-space:nowrap">{who}{when:%-I:%M%p}</div></div>'
-                             f'{f"<div class=\'txt t2\' style=\'margin-top:2px\'>{esc(rest)}</div>" if rest else ""}</div></div>')
+                             f'<div class="row" style="gap:8px"><div class="nm" style="font-size:14px"><span class="mlic">{ic(icon, 16)}</span><span class="mlem">{esc(em)} </span>{esc(title)}</div><div class="r t3 sm" style="white-space:nowrap">{who}{when:%-I:%M%p}</div></div>'
+                             f'{f"<div class=\'txt t2\' style=\'margin-top:2px\'>{body_html}</div>" if rest else ""}</div></div>')
             except discord.HTTPException as e:
                 log.warning("hq: couldn't read the mod log: %s", e)
         return rows
@@ -1357,7 +1423,8 @@ class HQ:
         for c in items:
             ago = ago_text(c["t"])
             if c["kind"] == "link":
-                inner = (f'<img src="{esc(c["thumb"])}" alt="" loading="lazy">' if c["thumb"] else f'<span class="site"><span class="playc">{ic("play", 22)}</span><b>{esc(c["site"])}</b><span class="t3 sm">Tap to watch</span></span>')
+                inner = (f'<img src="{esc(c["thumb"])}" alt="" loading="lazy">' if c["thumb"] else
+                         f'<img class="sitebg" src="{esc(c["by"].display_avatar.replace(size=128, format="webp").url)}" alt="" loading="lazy"><span class="site"><span class="playc">{ic("play", 22)}</span><b>{esc(c["site"])}</b><span class="t3 sm">Tap to watch</span></span>')
                 media_html = f'<a class="media" href="{esc(c["src"])}" target="_blank" rel="noopener">{inner}{f'<span class="badge">{ic("play", 12)}{esc(c["site"])}</span>' if c["thumb"] else ""}</a>'
             elif c["kind"] == "video":
                 media_html = (f'<a class="media" href="{esc(c["jump"])}" data-video="{esc(c["src"])}"><img src="{esc(c["thumb"])}" alt="" loading="lazy">'
@@ -1382,7 +1449,7 @@ class HQ:
         g = self.guild()
         ch = next((c for c in g.text_channels if c.name.split("・")[-1] == "media"), None)
         post = f'<a class="btn sec" href="https://discord.com/channels/{g.id}/{ch.id}">{ic("film", 18)}Post yours in #media</a>' if ch else ""
-        seg = '<div class="seg">' + "".join(f'<a href="/clips{"?f=" + k if k else ""}" class="{"on" if f == k else ""}">{lab}</a>'
+        seg = '<div class="seg">' + seg_pill(4, ("", "video", "image", "link").index(f)) + "".join(f'<a href="/clips{"?f=" + k if k else ""}" class="{"on" if f == k else ""}">{lab}</a>'
                                             for k, lab in (("", "All"), ("video", "Videos"), ("image", "Photos"), ("link", "Links"))) + "</div>"
         body = seg + (self.clip_tiles(items) if items else
                 f'<div class="card empty"><div class="iconbox">{ic("film")}</div><div><div class="nm">No clips yet</div>'

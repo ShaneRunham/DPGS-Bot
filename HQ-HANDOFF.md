@@ -20,6 +20,7 @@ we fell into so you don't repeat them. The README has the feature-by-feature log
 
 - `.env HQ_PUBLIC`: unset/off = Shane only; `staff` = Shane + `hqweb.TESTERS` (Kingpin 000000000000000000, Wheelie racer 000000000000000000); `on` = **crew only** (Prospect/Certi/Elite) + staff (Shane 11 Dec: "crew only for app"); anyone else gets "DPGS HQ is for the crew. Pass your tryout to get in" from /hq.
 - `hqweb.NO_STAFF` = T K (000000000000000000), HARLZ (000000000000000000), bobbyyy (000000000000000000): use the app like any member from launch, but `app_staff()` is False for them (no Staff tab, staff controls, Mod log or staff actions). Shane 11 Dec (on 10 Dec they were blocked entirely). They're not testers, so no access during the staff test. **Still never post about the app where the Co-Owner role can read before launch** (every staff channel): DM people instead.
+- **Log in with Discord** (OAuth2, identify only, 11 Dec): login page button → /auth/discord → Discord's Authorise screen → /auth → session. Secret: `.env HQ_DISCORD_SECRET` (bot application 000000000000000000, redirect https://dpgs-hq.tailnet.ts.net/auth set in the Developer Portal). Tested on Shane's phone. iPhone home-screen apps keep logins separate from Safari, so the code below stays.
 - `/hq` gives a one-time link + 6-char code. Code login locks per device (X-Forwarded-For from Tailscale) after 10 wrong in 10 min.
 
 ## How it's built

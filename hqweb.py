@@ -468,7 +468,7 @@ a.row { transition:background .15s; } a.row:active { background:rgba(255,255,255
 JS = """
 // Errors on members' phones/PCs land in the server log ("hq client error"), so problems show up without screenshots.
 (() => { let n = 0; const seen = new Set();
-  const report = (msg, src, line, col, stack) => { const key = msg + '|' + line; if (n >= 5 || seen.has(key)) return; seen.add(key); n++;
+  const report = (msg, src, line, col, stack) => { const key = msg + '|' + line; if (n >= 5 || seen.has(key) || /Transition was skipped|AbortError/.test(String(msg))) return;   // skipped page animations aren't errors seen.add(key); n++;
     try { fetch('/api/m/clienterr', {method: 'POST', keepalive: true, headers: {'Content-Type': 'application/json', 'X-HQ': '1'},
       body: JSON.stringify({msg: String(msg).slice(0, 300), src: String(src || '').slice(0, 200), line: line || 0, col: col || 0, stack: String(stack || '').slice(0, 600), page: location.pathname})}); } catch (x) {} };
   addEventListener('error', e => { if (e.filename && !e.filename.startsWith(location.origin)) return; report(e.message, e.filename, e.lineno, e.colno, e.error && e.error.stack); });

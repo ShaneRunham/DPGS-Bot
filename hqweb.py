@@ -448,7 +448,8 @@ a.row { transition:background .15s; } a.row:active { background:rgba(255,255,255
 .next .title, .next .subtitle { text-wrap:balance; }
 .next .t2, .next .t3, .next .txt, .next .sm { text-wrap:pretty; }
 .next a.row:has(> .pos) > div:not(.r) { min-width:0; flex:1; }
-.next a.row:has(> .pos) .meta { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.next a.row:has(> .pos) .meta, .next a.row:has(> .pos) .nm { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.next a.row:has(> .pos) .xp { margin-left:8px; }
 .next .mlic { display:inline-flex; color:var(--t2); margin-right:7px; vertical-align:-3px; } .next .mlem { display:none; }
 .next .modlog .txt { color:var(--t1); } .next .modlog .k { color:var(--t3); }
 .next .crewbar i { background:var(--acc) !important; }

@@ -1753,7 +1753,9 @@ class HQ:
         target = g.get_member(int(data["uid"])) if str(data.get("uid", "")).isdigit() else None
         try:
             if action == "count":
-                n = max(0, min(200, (self.bot.crew.st.get("count") or 0) + (1 if data.get("delta") == 1 else -1)))
+                if data.get("delta") not in (1, -1):   # only the +/- buttons; anything else used to count as -1 (found 11 Dec)
+                    return web.json_response({"text": "Bad request"}, status=400)
+                n = max(0, min(200, (self.bot.crew.st.get("count") or 0) + data["delta"]))
                 self.bot.crew.st["count"] = n
                 self.bot.crew.save()
                 await self.bot.crew.crew_check(g)

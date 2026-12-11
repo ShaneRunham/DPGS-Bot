@@ -38,6 +38,13 @@ we fell into so you don't repeat them. The README has the feature-by-feature log
 
 - Any code error on a member's phone/PC is reported to the server: `journalctl --user -u inspect-bot --since today | grep "hq client error"` shows device (iPhone/Android/PC), member, page, error and line. Max 5 per page load, 20 per member per 10 min. Push refusals are logged too (`push: <host> refused (<code>)`).
 
+## Launch-path findings (11 Dec tests)
+
+- From a Discord link: Discord shows **Leaving Discord › Visit site**, then opens HQ in its in-app browser (Android: a Custom Tab of the default browser). `/hq` link logs in there; notifications work (two prompts: site + browser app); **no install** (card hidden). Phones with the HQ app installed open the app instead.
+- Launch rush: rider cards are pre-drawn after every restart (38 in ~22 s); cold they took ~15 s each.
+- Small screens checked at 320/360/375 px. iPhone (Bryddz) checked: app, video, long-press, notifications (after the VAPID + Urgency fixes).
+- Testers now: Kingpin, Wheelie racer, Rookie (iPhone), shanerunhamalt (Shane's alt, member view; not crew, so refused from launch).
+
 ## Checking on the real devices (Shane wants it ON DEVICE)
 
 - adb: `~/.claude/skills/adb-devices/scripts/adb-connect.py phone|tablet` (ports change; if "no adb port found", ask Shane to turn on Wireless debugging / send the pairing code: `adb pair <ip>:<port> <code>`). Phone 100.64.0.1, tablet 100.64.0.1 / 192.168.0.114.

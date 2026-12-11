@@ -34,6 +34,10 @@ we fell into so you don't repeat them. The README has the feature-by-feature log
 - Plates: `plates.draw(member, r, preview=True)` → small WebP for the maker; `platekit/fastrank.py` = numpy Max/Min filter (pixel-identical, 46 designs compared), ~2.5x faster previews.
 - Tests: `~/.local/share/homelab-bot-venv/bin/python -m unittest discover -s tests` (all pass). `tests/test_hqweb.py` covers access, login, push, plate maker, cache, CSS bracket balance.
 
+## Errors from members' phones (since 11 Dec)
+
+- Any code error on a member's phone/PC is reported to the server: `journalctl --user -u inspect-bot --since today | grep "hq client error"` shows device (iPhone/Android/PC), member, page, error and line. Max 5 per page load, 20 per member per 10 min. Push refusals are logged too (`push: <host> refused (<code>)`).
+
 ## Checking on the real devices (Shane wants it ON DEVICE)
 
 - adb: `~/.claude/skills/adb-devices/scripts/adb-connect.py phone|tablet` (ports change; if "no adb port found", ask Shane to turn on Wireless debugging / send the pairing code: `adb pair <ip>:<port> <code>`). Phone 100.64.0.1, tablet 100.64.0.1 / 192.168.0.114.

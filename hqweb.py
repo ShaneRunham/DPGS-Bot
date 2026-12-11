@@ -60,11 +60,17 @@ def private() -> bool:
     return access() != "on"
 
 
-# Never let in, whatever the launch stage (Shane 2026-12-10: the other two Co-Owners, "don't need the app", then bobbyyy).
-# They get the same "isn't open yet" as anyone else who can't get in, so nothing gives it away.
-NEVER = {000000000000000000,   # tee1one (T K)
-         000000000000000000,   # maverick0151_ (HARLZ)
-         000000000000000000}   # rgb3nn3tt95 (bobbyyy)
+# Use the app like any member, but never as staff: no Staff tab, staff controls, Mod log or staff actions
+# (Shane 2026-12-11: the other two Co-Owners and bobbyyy; was "never let in" on 10 Dec).
+NO_STAFF = {000000000000000000,   # tee1one (T K)
+            000000000000000000,   # maverick0151_ (HARLZ)
+            000000000000000000}   # rgb3nn3tt95 (bobbyyy)
+
+
+def app_staff(m) -> bool:
+    return crew.is_staff(m) and m.id not in NO_STAFF
+
+
 # The staff test before launch (HQ_PUBLIC=staff): just Shane and these two (Shane 2026-12-10: "just us 3").
 TESTERS = {000000000000000000,   # Kingpin (Founder)
            000000000000000000}   # Wheelie racer (Owner)
@@ -72,8 +78,6 @@ TESTERS = {000000000000000000,   # Kingpin (Founder)
 
 def allowed(m) -> bool:
     """May this member use the site right now (they're already known to be in DPGS and verified or staff)?"""
-    if m.id in NEVER:
-        return False
     a = access()
     return a == "on" or m.id == SHANE or (a == "staff" and m.id in TESTERS)
 
@@ -913,7 +917,7 @@ class HQ:
     def page(self, request, tab: str, title: str, body: str, sub: str = "", upd: bool = False, back: str | None = None):
         me = request["m"]
         tabs = [("/", "home", "Home"), ("/clips", "film", "Clips"), ("/ranks", "trophy", "Ranks"), ("/crew", "users", "Crew"), ("/me", "user", "Me")]
-        if crew.is_staff(me):
+        if app_staff(me):
             tabs.append(("/staff", "shield", "Staff"))
         nav = ('<a href="/" class="side-brand"><img src="/static/icon.png"><span>DPGS <b>HQ</b></span></a>'
                + "".join(f'<a href="{h}" class="{"on" if h == tab else ""}"><span class="pill">{ic(i, 22)}</span>{l}</a>' for h, i, l in tabs)
@@ -1098,7 +1102,7 @@ class HQ:
                 + self.stats_tiles(m)
                 + (f'<section><div class="sh"><h3>Plate</h3></div><a class="card pad hero zoom" href="/plate/{m.id}.png?w=1400"><img class="plateimg" src="/plate/{m.id}.png" alt="Plate"></a></section>'
                    if self.bot.plates.cached(m.id) else ""))
-        if crew.is_staff(me):
+        if app_staff(me):
             cur = crew.rank_of(m)
             opts = [("Not in crew", "none", None, "#a1a1aa"), ("Prospect", "prospect", crew.PROSPECT, "#beff0c"),
                     ("Certi", "certi", crew.CERTI, "#3da9ff"), ("Elite", "elite", crew.ELITE, "#ff999e")]
@@ -1122,7 +1126,7 @@ class HQ:
 
     async def staff(self, request):
         me = request["m"]
-        if not crew.is_staff(me):
+        if not app_staff(me):
             raise web.HTTPFound("/")
         people, now = self.humans(), time.time()
         cc = self.bot.crew.st.get("count") or 0
@@ -1215,7 +1219,7 @@ class HQ:
     async def modlog_page(self, request):
         """#staff-log › Mod log in the app: the last 200 entries, newest first, searchable (same box as Crew)."""
         me = request["m"]
-        if not crew.is_staff(me):
+        if not app_staff(me):
             raise web.HTTPFound("/")
         rows = await self.cached("modlog", 60, self._modlog_rows)
         body = (f'<label class="search">{ic("search", 18)}<input id="q" type="search" placeholder="Search: a name, ban, crew rank…" autocomplete="off" enterkeyhint="search" aria-label="Search the mod log"></label>'
@@ -1563,7 +1567,7 @@ class HQ:
     # --- staff actions -------------------------------------------------------------------------------------------------
     async def api(self, request):
         me = request["m"]
-        if request.headers.get("X-HQ") != "1" or not crew.is_staff(me):
+        if request.headers.get("X-HQ") != "1" or not app_staff(me):
             return web.json_response({"text": "Only staff can do that."}, status=403)
         try:
             data = await request.json()

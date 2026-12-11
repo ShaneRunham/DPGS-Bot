@@ -70,12 +70,12 @@ class Tokens(unittest.TestCase):
             self.assertIsNone(h.member(req(7)))          # other staff (e.g. bobbyyy) wait for launch
             self.assertTrue(hqweb.private())
 
-    def test_blocked_co_owners_never_get_in(self):
-        for mode in ("staff", "on"):
-            with mock.patch.dict(os.environ, {"HQ_PUBLIC": mode}), mock.patch.object(hqweb.crew, "is_staff", lambda m: True):
-                for uid in hqweb.NEVER:
-                    self.assertFalse(hqweb.allowed(member(uid)), (mode, uid))
-                self.assertTrue(hqweb.allowed(member(hqweb.SHANE)))
+    def test_no_staff_members_use_the_app_but_not_as_staff(self):
+        with mock.patch.dict(os.environ, {"HQ_PUBLIC": "on"}), mock.patch.object(hqweb.crew, "is_staff", lambda m: True):
+            for uid in hqweb.NO_STAFF:
+                self.assertTrue(hqweb.allowed(member(uid)))
+                self.assertFalse(hqweb.app_staff(member(uid)))
+            self.assertTrue(hqweb.app_staff(member(hqweb.SHANE)))
 
     @mock.patch.dict(os.environ, {"HQ_PUBLIC": "on"})
     def test_session_needs_verified_member(self):

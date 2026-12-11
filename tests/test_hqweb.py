@@ -208,6 +208,18 @@ class NewFeatures(unittest.TestCase):
         self.assertEqual(hqweb.discord_plain("After: <@\u200b7>", g), "After: @Jay")
 
 
+class Stylesheet(unittest.TestCase):
+    def test_brackets_balance(self):
+        """A stray } once broke every style after it (the top bar fell apart, 2026-12-11)."""
+        import re
+        css = re.sub(r"/\*.*?\*/", "", hqweb.CSS, flags=re.S)
+        depth = 0
+        for i, ch in enumerate(css):
+            depth += {"{": 1, "}": -1}.get(ch, 0)
+            self.assertGreaterEqual(depth, 0, f"stray }} near: {css[max(0, i - 60):i + 1]!r}")
+        self.assertEqual(depth, 0)
+
+
 class Cache(unittest.TestCase):
     def test_stale_copy_served_while_refreshing(self):
         h = hq()

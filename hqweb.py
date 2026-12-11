@@ -143,37 +143,33 @@ def ic(name: str, size: int = 20) -> str:
 
 CSS = """
 @font-face { font-family: Inter; src: url(/static/Inter-latin.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
-:root { --bg:#0a0a0d; --s1:rgba(19,19,23,.88); --s2:#1b1b21; --s3:#24242c; --line:rgba(255,255,255,.07);
+:root { --bg:#0a0a0d; --s1:rgba(19,19,23,.62); --s2:rgba(27,27,33,.7); --s3:#24242c; --line:rgba(255,255,255,.07);
   --t1:#f4f4f6; --t2:#a1a1aa; --t3:#71717a; --acc:#ff2d6f; --acc-s:rgba(255,45,111,.13); --ok:#34d399; }
 * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
 a { color:inherit; text-decoration:none; }
 body { background:var(--bg); color:var(--t1); font:500 15px/1.45 Inter, system-ui, sans-serif; max-width:520px; margin:0 auto;
   min-height:100vh; min-height:100dvh; padding-bottom:96px; font-feature-settings:"cv11","ss01","tnum"; -webkit-font-smoothing:antialiased; }
 .i { flex:none; display:block; }
-/* moving background (2026-12-10, Shane): a slow DPGS pink/purple glow drifting behind everything.
+/* moving background (2026-12-10, Shane picked option D 11 Dec: aurora + see-through cards): a DPGS pink/purple aurora drifting behind everything.
    Drawn small (60vmax square) and scaled up 2.6x: it's soft anyway, and the GPU layer is ~1/3 the memory of a full-size one.
    Only transform animates, so it never repaints. Still for "reduce motion"; paused while the page is hidden. */
 body::before { content:""; position:fixed; left:50%; top:50%; width:60vmax; height:60vmax; margin:-30vmax 0 0 -30vmax; z-index:-1;
-  pointer-events:none; will-change:transform; transform:scale(2.6);
-  background:radial-gradient(34% 30% at 24% 22%, rgba(255,45,111,.20), transparent 70%),
-             radial-gradient(32% 28% at 76% 60%, rgba(150,70,255,.15), transparent 70%),
-             radial-gradient(28% 26% at 52% 90%, rgba(255,45,111,.12), transparent 70%);
-  animation:hqdrift 16s ease-in-out infinite alternate, hqpulse 7s ease-in-out infinite alternate; }
-@keyframes hqdrift { 0% { transform:scale(2.6) translate3d(-9%,-6%,0) rotate(-14deg); }
-  50% { transform:scale(2.85) translate3d(10%,7%,0) rotate(18deg); } 100% { transform:scale(2.7) translate3d(-6%,11%,0) rotate(-10deg); } }
+  pointer-events:none; will-change:transform, opacity; transform:scale(2.6);
+  background:radial-gradient(40% 18% at 30% 25%, rgba(255,45,111,.42), transparent 70%),
+             radial-gradient(36% 16% at 70% 55%, rgba(160,60,255,.36), transparent 70%),
+             radial-gradient(30% 20% at 40% 80%, rgba(200,20,60,.32), transparent 70%),
+             radial-gradient(26% 14% at 80% 20%, rgba(255,90,160,.26), transparent 70%);
+  animation:hqaurora 9s ease-in-out infinite alternate, hqpulse 4s ease-in-out infinite alternate; }
+@keyframes hqaurora { 0% { transform:scale(2.6) translate3d(-12%,-8%,0) rotate(-25deg); }
+  50% { transform:scale(3) translate3d(12%,9%,0) rotate(20deg); } 100% { transform:scale(2.7) translate3d(-6%,14%,0) rotate(-12deg); } }
 @keyframes hqpulse { from { opacity:.75; } to { opacity:1; } }
 html.hidden body::before { animation-play-state:paused; }
 /* fade the glow out at the very top, so it melts into the phone's status bar instead of stopping at a hard line */
 body::after { content:""; position:fixed; left:0; right:0; top:0; height:140px; z-index:-1; pointer-events:none;
   background:linear-gradient(var(--bg), rgba(10,10,13,0)); }
 @media (prefers-reduced-motion: reduce) { body::before { animation:none; } }
-/* wide layout (tablet landscape, PC): the glow sits behind more empty space, so it's brighter, and the sidebar lets it through (Shane 2026-12-10) */
-@media (min-width: 768px) {
-  body::before { background:radial-gradient(34% 30% at 24% 22%, rgba(255,45,111,.34), transparent 70%),
-                            radial-gradient(32% 28% at 76% 60%, rgba(150,70,255,.26), transparent 70%),
-                            radial-gradient(28% 26% at 52% 90%, rgba(255,45,111,.20), transparent 70%); }
-  body.app nav { background:rgba(16,16,20,.72); }
-}
+/* wide layout (tablet landscape, PC): the sidebar lets the aurora through too */
+@media (min-width: 768px) { body.app nav { background:rgba(16,16,20,.72); } }
 .top { display:flex; align-items:center; gap:10px; padding:14px 20px 6px; }
 .top .logo { width:26px; height:26px; border-radius:50%; }
 .top .brand { font-weight:800; font-size:15px; letter-spacing:.02em; }
@@ -467,6 +463,9 @@ addEventListener('click', e => {
   ({share: () => shareCard(a.dataset.url), install: installApp, later: laterInstall, reload: () => location.reload(), push: pushOn, pushtest: pushTest})[a.dataset.act]?.();
 });
 addEventListener('load', e => { if (e.target.matches && e.target.matches('.cardimg, .plateimg')) e.target.style.animation = 'none'; }, true);
+// a picture that was already saved can finish loading before this code runs: stop its shimmer too (it repaints every frame)
+const stopShimmer = () => document.querySelectorAll('.cardimg, .plateimg').forEach(i => { if (i.complete && i.naturalWidth) i.style.animation = 'none'; });
+stopShimmer(); addEventListener('DOMContentLoaded', stopShimmer); addEventListener('pageshow', stopShimmer);
 addEventListener('click', e => {
   const a = e.target.closest('a.zoom'); if (!a) return;
   e.preventDefault();
@@ -488,7 +487,7 @@ setInterval(async () => {
     const fresh = doc.querySelector('main[data-live]'); if (!fresh) return;
     if (fresh.innerHTML !== liveHTML) {
       const row = main.querySelector('.clips.swipe'), x = row ? row.scrollLeft : 0;
-      main.innerHTML = fresh.innerHTML; liveHTML = fresh.innerHTML;
+      main.innerHTML = fresh.innerHTML; liveHTML = fresh.innerHTML; stopShimmer();
       const row2 = main.querySelector('.clips.swipe'); if (row2) row2.scrollLeft = x;
       showInstall();
     }

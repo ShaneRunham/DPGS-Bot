@@ -434,7 +434,7 @@ a.row { transition:background .15s; } a.row:active { background:rgba(255,255,255
 .next nav a:active .pill { transform:scale(.9); transition-duration:.07s; }
 .next a.row:active { background:rgba(255,255,255,.055); }
 .next nav, .next .btn, .next .ibtn, .next .seg, .next .chips, .next .sh, .next .top, .next .backbar, .next .tile .by, .next .pos, .next .lbl { -webkit-user-select:none; user-select:none; }
-.next img { -webkit-touch-callout:none; -webkit-user-drag:none; }
+.next img, .next a { -webkit-touch-callout:none; -webkit-user-drag:none; }   /* iPhone: no link preview on long-press (Android: JS contextmenu) */
 @media (display-mode: standalone) { html.next, .next body { overscroll-behavior-y:none; } }
 .next .seg { position:relative; isolation:isolate; } .next .seg a, .next .seg a.on { background:transparent; position:relative; } .next .seg a:hover { background:transparent; }
 .next .segpill { display:block; position:absolute; z-index:-1; top:3px; bottom:3px; left:calc(3px + var(--i) * (100% - 6px) / var(--n)); width:calc((100% - 6px) / var(--n));

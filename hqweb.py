@@ -74,7 +74,8 @@ def app_staff(m) -> bool:
 
 # The staff test before launch (HQ_PUBLIC=staff): just Shane and these two (Shane 2026-12-10: "just us 3").
 TESTERS = {000000000000000000,   # Kingpin (Founder)
-           000000000000000000}   # Wheelie racer (Owner)
+           000000000000000000,   # Wheelie racer (Owner)
+           000000000000000000}   # Rookie (Elite, not staff): iPhone tester, Shane 2026-12-11
 
 
 def allowed(m) -> bool:

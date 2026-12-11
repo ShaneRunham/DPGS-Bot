@@ -516,7 +516,7 @@ function localTimes() {
   document.querySelectorAll('time[data-t]').forEach(e => { const d = new Date(+e.dataset.t * 1000), k = e.dataset.f;
     e.textContent = k === 'time' ? fix(d.toLocaleTimeString('en-GB', f.time)) : k === 'day' ? d.toLocaleDateString('en-GB', f.day)
       : d.toLocaleDateString('en-GB', f.day) + ' · ' + fix(d.toLocaleTimeString('en-GB', f.time)); });
-  const g = document.getElementById('greet'); if (g) { const h = new Date().getHours(); g.textContent = h >= 5 && h < 12 ? 'Good morning' : h >= 12 && h < 18 ? 'Good afternoon' : 'Good evening'; }
+  const g = document.getElementById('greet'); if (g) { const h = new Date().getHours(); g.textContent = (h >= 5 && h < 12 ? 'Good morning' : h >= 12 && h < 18 ? 'Good afternoon' : 'Good evening') + ', ' + g.dataset.n; }
 }
 addEventListener('DOMContentLoaded', localTimes);
 function samTip() {   // only in Samsung Internet on a phone in dark mode, until "Got it"
@@ -1169,7 +1169,7 @@ class HQ:
 <section><div class="sh"><h3>Next rideout</h3></div>{ride}</section>
 {self.clip_section(await self.clips(), 4)}
 <section><div class="sh"><h3>Top this week</h3><a href="/ranks">Leaderboard{ic("chev", 16)}</a></div><div class="card list">{top3 or '<div class="row t2">No XP yet this week</div>'}</div></section>"""
-        return self.page(request, "/", "Home", body, sub=f'<span id="greet">{greet}</span>, {esc(clean_name(me))}', upd=True)
+        return self.page(request, "/", "Home", body, sub=f'<span id="greet" data-n="{esc(clean_name(me))}">{greet}, {esc(clean_name(me))}</span>', upd=True)
 
     def stats_tiles(self, m) -> str:
         wk = self.table("week")

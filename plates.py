@@ -632,10 +632,29 @@ class Plates:
             r["lights"] = data["lights"]
         return r
 
+    # --- plates live in DPGS HQ once it's open to the crew ----------------------------------------------
+    def app_only(self) -> bool:
+        """From the HQ launch (HQ_PUBLIC=on, Shane 2026-12-11) plates are made and changed in the app, not in Discord.
+        Staff tools (impound, reset) stay here."""
+        return os.environ.get("HQ_PUBLIC") == "on" and getattr(self.bot, "hq", None) is not None
+
+    async def to_app(self, interaction: discord.Interaction):
+        m = interaction.user
+        if not self.rec(m.id) and not self.earned(m):
+            return await interaction.response.send_message(self.EARNED_MSG, ephemeral=True)
+        v = discord.ui.View()
+        v.add_item(discord.ui.Button(label="Open plate maker", emoji="🪪", url=self.bot.hq.link_for(m.id) + "&next=/plate"))
+        await interaction.response.send_message(
+            "🪪 **Plates are made in DPGS HQ now.** Tap below to design yours: text, design, font, colours, the lot. "
+            "It goes on the wall here when you save it.\n-# The button logs you straight in. It works once and runs out in 10 minutes.",
+            view=v, ephemeral=True)
+
     # --- /plate ------------------------------------------------------------------------------------
     async def command(self, interaction: discord.Interaction, text: str | None, post_to=None):
         """/plate, or the wall's 🪪 Make my plate form (post_to = #bot-cmds: the plate goes there, with a link back)."""
         m, ch = interaction.user, (post_to or interaction.channel)
+        if self.app_only():
+            return await self.to_app(interaction)
         mode = self.access()
         if m.id != SHANE and (mode == "off" or (mode == "staff" and not self.is_staff(m))):
             return await interaction.response.send_message("🪪 Plates aren't open yet. Keep an eye on announcements!",
@@ -676,6 +695,8 @@ class Plates:
     # --- dropdowns and impound -------------------------------------------------------------------------
     async def handle(self, interaction: discord.Interaction) -> bool:
         cid = (interaction.data or {}).get("custom_id", "")
+        if cid in ("pl:make", "pl:makeform") and self.app_only():
+            return await self.to_app(interaction) or True
         if cid == "pl:make":                       # 🪪 Make my plate on the wall: ask for the text
             r = self.rec(interaction.user.id)
             if not r and not self.earned(interaction.user):
@@ -699,6 +720,8 @@ class Plates:
             return False
         _, field, uid = cid.split(":")
         value = ((interaction.data or {}).get("values") or [""])[0]
+        if field in ("style", "font", "slogan", "ink", "cond") and self.app_only():
+            return await self.to_app(interaction) or True
         try:
             if field in ("toolimp", "toolrst"):
                 target = interaction.guild.get_member(int(uid)) if interaction.guild else None

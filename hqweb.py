@@ -79,7 +79,9 @@ TESTERS = {000000000000000000,   # Kingpin (Founder)
 def allowed(m) -> bool:
     """May this member use the site right now (they're already known to be in DPGS and verified or staff)?"""
     a = access()
-    return a == "on" or m.id == SHANE or (a == "staff" and m.id in TESTERS)
+    if a == "on":   # crew only (Shane 2026-12-11): passed a tryout, or staff
+        return m.id == SHANE or crew.is_staff(m) or crew.rank_of(m) is not None
+    return m.id == SHANE or (a == "staff" and m.id in TESTERS)
 
 
 def enabled() -> bool:

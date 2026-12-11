@@ -504,7 +504,9 @@ if hqweb.enabled():
     async def hq_cmd(interaction: discord.Interaction):
         """hqweb.py: a one-time login link (10 min), only the caller sees it. Shane only until launch (hqweb.private)."""
         if not hqweb.allowed(interaction.user):
-            return await interaction.response.send_message("🌐 **DPGS HQ** isn't open yet. Coming soon 👀", ephemeral=True)
+            msg = ("🌐 **DPGS HQ** is for the crew. Pass your tryout to get in: hop in 🎙️ Main VC and ask staff."
+                   if hqweb.access() == "on" else "🌐 **DPGS HQ** isn't open yet. Coming soon 👀")
+            return await interaction.response.send_message(msg, ephemeral=True)
         v = discord.ui.View()
         v.add_item(discord.ui.Button(label="Open DPGS HQ", url=bot.hq.link_for(interaction.user.id), emoji="🌐"))
         await interaction.response.send_message(f"🌐 Your private login for **DPGS HQ**. Tap the button, or type this code in the "

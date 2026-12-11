@@ -70,6 +70,14 @@ class Tokens(unittest.TestCase):
             self.assertIsNone(h.member(req(7)))          # other staff (e.g. bobbyyy) wait for launch
             self.assertTrue(hqweb.private())
 
+    def test_launch_is_crew_only(self):
+        with mock.patch.dict(os.environ, {"HQ_PUBLIC": "on"}), mock.patch.object(hqweb.crew, "is_staff", lambda m: False):
+            with mock.patch.object(hqweb.crew, "rank_of", lambda m: None):
+                self.assertFalse(hqweb.allowed(member(9)))       # verified but never passed a tryout
+                self.assertTrue(hqweb.allowed(member(hqweb.SHANE)))
+            with mock.patch.object(hqweb.crew, "rank_of", lambda m: hqweb.crew.CERTI):
+                self.assertTrue(hqweb.allowed(member(9)))
+
     def test_no_staff_members_use_the_app_but_not_as_staff(self):
         with mock.patch.dict(os.environ, {"HQ_PUBLIC": "on"}), mock.patch.object(hqweb.crew, "is_staff", lambda m: True):
             for uid in hqweb.NO_STAFF:
@@ -78,6 +86,8 @@ class Tokens(unittest.TestCase):
             self.assertTrue(hqweb.app_staff(member(hqweb.SHANE)))
 
     @mock.patch.dict(os.environ, {"HQ_PUBLIC": "on"})
+    @mock.patch.object(hqweb.crew, "rank_of", lambda m: hqweb.crew.PROSPECT if m.id == 5 else None)
+    @mock.patch.object(hqweb.crew, "is_staff", lambda m: False)
     def test_session_needs_verified_member(self):
         ok, outsider = member(5), member(6, roles=())
         h = hq([ok, outsider])

@@ -649,6 +649,7 @@ addEventListener('change', async e => {
   await pushPost('/api/m/push-sub', {sub:sub.toJSON(), topics});
 });
 addEventListener('DOMContentLoaded', pushInit);
+if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.go && new URL(e.data.go).origin === location.origin) location.href = e.data.go; });
 async function pushTest() {
   const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription(); if (!sub) return pushInit();
   const j = await pushPost('/api/m/push-test', {endpoint: sub.endpoint});
@@ -703,10 +704,16 @@ self.addEventListener('push', e => {
 self.addEventListener('notificationclick', e => {
   e.notification.close();
   const url = new URL(e.notification.data.url || '/', self.location.origin).href;
-  e.waitUntil(clients.matchAll({type: 'window', includeUncontrolled: true}).then(ws => {
+  e.waitUntil((async () => {   // iPhone: focus() can hand back nothing and navigate() can fail, so every step is guarded
+    const ws = await clients.matchAll({type: 'window', includeUncontrolled: true});
     const w = ws.find(x => x.url.startsWith(self.location.origin));
-    return w ? w.focus().then(w => w.navigate(url)) : clients.openWindow(url);
-  }));
+    if (w) {
+      let f = w; try { f = (await w.focus()) || w; } catch (x) {}
+      try { if (f.navigate && await f.navigate(url)) return; } catch (x) {}
+      try { f.postMessage({go: url}); return; } catch (x) {}
+    }
+    return clients.openWindow(url);
+  })());
 });
 """
 

@@ -76,7 +76,8 @@ class Push:
             if not getattr(self, "vapid", None):
                 from py_vapid import Vapid
                 self.vapid = Vapid.from_pem(self.st["key"].encode())
-            webpush(sub, payload, vapid_private_key=self.vapid, vapid_claims={"sub": CONTACT}, ttl=3600, timeout=10)
+            webpush(sub, payload, vapid_private_key=self.vapid, vapid_claims={"sub": CONTACT}, ttl=3600, timeout=10,
+                    headers={"Urgency": "high"})   # deliver now, even in Low Power Mode (Apple holds back normal ones)
             return 201
         except WebPushException as e:
             code = getattr(e.response, "status_code", 0) or 0

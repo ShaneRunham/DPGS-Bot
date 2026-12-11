@@ -14,7 +14,7 @@ def card():
         ("What's inside", "🪪 Your rider card, and design your plate in the app\n🏆 The leaderboard, live\n"
                           "🎬 Every clip from #media in one place\n🎙️ Who's in voice right now\n"
                           "🔔 Pings when a rideout starts and when the weekly leaderboard drops", False),
-        ("Get in", "Type `/hq` anywhere in the server, then tap **Open DPGS HQ**", False),
+        ("Get in", "**[Open DPGS HQ](https://dpgs-hq.tailnet.ts.net)**, then tap **Log in with Discord**\n-# or type `/hq` anywhere in the server", False),
         ("Install it", "Tap **Install** on Home\niPhone: Share › Add to Home Screen", True),
         ("Notifications", "Me › Notifications › **Turn on**", True),
     ])
@@ -29,7 +29,7 @@ async def main(mode):
             f = discord.File(IMAGE, "dpgs-hq.png")
             if mode == "preview":
                 u = await c.fetch_user(SHANE)
-                await u.send("**Preview: launch post v2** (#announcements, Sun 13 Dec ~6pm, pings @everyone; the ping doesn't fire in this preview). Say go.")
+                await u.send("**Preview: launch post v3** (Get in: one tappable Open DPGS HQ link + Log in with Discord) (#announcements, Sun 13 Dec ~6pm, pings @everyone; the ping doesn't fire in this preview). Say go.")
                 await u.send("@everyone", embed=card(), file=f, allowed_mentions=discord.AllowedMentions.none())
             elif mode == "post" and not DONE.exists():
                 g = c.get_guild(int(os.environ["GUILD_ID"]))

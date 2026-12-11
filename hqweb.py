@@ -152,6 +152,16 @@ def seg_pill(n: int, i: int) -> str:
     return f'<span class="segpill" style="--n:{n};--i:{i}" aria-hidden="true"></span>'
 
 
+def tlocal(when, kind: str = "daytime") -> str:
+    """A time of day shown in the viewer's own time zone (JS localTimes); the UK version is the fallback text.
+    kind: time (7:00pm), day (Fri 13 Dec), daytime (Fri 13 Dec · 7:00pm). when: aware datetime or unix seconds."""
+    if not isinstance(when, dt.datetime):
+        when = dt.datetime.fromtimestamp(when, levels.UK)
+    when = when.astimezone(levels.UK)
+    fmt = {"time": "%-I:%M%p", "day": "%a %-d %b", "daytime": "%a %-d %b · %-I:%M%p"}[kind]
+    return f'<time data-t="{int(when.timestamp())}" data-f="{kind}">{when.strftime(fmt).replace("AM", "am").replace("PM", "pm")}</time>'
+
+
 def ic(name: str, size: int = 20) -> str:
     return (f'<svg class="i" width="{size}" height="{size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
             f'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">{ICONS[name]}</svg>')
@@ -499,6 +509,16 @@ document.addEventListener('visibilitychange', async () => {
 let deferredInstall = null;
 const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone;
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; showInstall(); });
+// Times and the greeting in the viewer's own time zone (members abroad); the server's UK text is the fallback.
+function localTimes() {
+  const f = {time: {hour: 'numeric', minute: '2-digit', hour12: true}, day: {weekday: 'short', day: 'numeric', month: 'short'}};
+  const fix = t => t.replace(' am', 'am').replace(' pm', 'pm');
+  document.querySelectorAll('time[data-t]').forEach(e => { const d = new Date(+e.dataset.t * 1000), k = e.dataset.f;
+    e.textContent = k === 'time' ? fix(d.toLocaleTimeString('en-GB', f.time)) : k === 'day' ? d.toLocaleDateString('en-GB', f.day)
+      : d.toLocaleDateString('en-GB', f.day) + ' · ' + fix(d.toLocaleTimeString('en-GB', f.time)); });
+  const g = document.getElementById('greet'); if (g) { const h = new Date().getHours(); g.textContent = h >= 5 && h < 12 ? 'Good morning' : h >= 12 && h < 18 ? 'Good afternoon' : 'Good evening'; }
+}
+addEventListener('DOMContentLoaded', localTimes);
 function samTip() {   // only in Samsung Internet on a phone in dark mode, until "Got it"
   const t = document.getElementById('samtip'); if (!t) return;
   let seen = false; try { seen = localStorage.getItem('hq-samtip') === '1'; } catch (x) {}
@@ -560,7 +580,7 @@ setInterval(async () => {
     const fresh = doc.querySelector('main[data-live]'); if (!fresh) return;
     if (fresh.innerHTML !== liveHTML) {
       const row = main.querySelector('.clips.swipe'), x = row ? row.scrollLeft : 0;
-      main.innerHTML = fresh.innerHTML; liveHTML = fresh.innerHTML; stopShimmer();
+      main.innerHTML = fresh.innerHTML; liveHTML = fresh.innerHTML; stopShimmer(); localTimes();
       const row2 = main.querySelector('.clips.swipe'); if (row2) row2.scrollLeft = x;
       showInstall();
     }
@@ -1132,7 +1152,7 @@ class HQ:
         if events:
             e = events[0]
             ride = (f'<a class="card empty" href="https://discord.com/events/{g.id}/{e.id}"><div class="iconbox">{ic("cal")}</div><div style="flex:1">'
-                    f'<div class="nm">{esc(e.name)}</div><div class="t2 sm">{"Happening now" if e.status == discord.EventStatus.active else e.start_time.astimezone(levels.UK).strftime("%a %-d %b · %-I:%M%p").replace("AM", "am").replace("PM", "pm")}'
+                    f'<div class="nm">{esc(e.name)}</div><div class="t2 sm">{"Happening now" if e.status == discord.EventStatus.active else tlocal(e.start_time)}'
                     f' · {e.user_count or 0} interested</div></div><span class="ibtn">Interested</span></a>')
         else:
             ride = (f'<div class="card empty"><div class="iconbox">{ic("cal")}</div><div><div class="nm">No rides planned yet</div>'
@@ -1149,7 +1169,7 @@ class HQ:
 <section><div class="sh"><h3>Next rideout</h3></div>{ride}</section>
 {self.clip_section(await self.clips(), 4)}
 <section><div class="sh"><h3>Top this week</h3><a href="/ranks">Leaderboard{ic("chev", 16)}</a></div><div class="card list">{top3 or '<div class="row t2">No XP yet this week</div>'}</div></section>"""
-        return self.page(request, "/", "Home", body, sub=f"{greet}, {esc(clean_name(me))}", upd=True)
+        return self.page(request, "/", "Home", body, sub=f'<span id="greet">{greet}</span>, {esc(clean_name(me))}', upd=True)
 
     def stats_tiles(self, m) -> str:
         wk = self.table("week")
@@ -1259,7 +1279,7 @@ class HQ:
   <div class="row ctl"><div><div class="lbl">Time in the crew</div><div class="nm">{esc(tenure or ("Under a month" if cur else "Not in the crew"))}</div>
     <div class="t3 sm">{f"Since {dt.datetime.fromtimestamp(since, levels.UK):%-d %b %Y}" if since else "From their Discord join date"}</div></div>
     <div class="r row" style="gap:6px"><input type="date" id="since" value="{dt.datetime.fromtimestamp(since, levels.UK).date() if since else (m.joined_at.astimezone(levels.UK).date() if m.joined_at else "")}" max="{dt.datetime.now(levels.UK).date()}">{act("/api/since", {"uid": str(m.id)}, "Set", read={"date": "since"})}</div></div>
-  <div class="row ctl"><div><div class="lbl">Temp Staff</div><div class="nm">{f"Until {dt.datetime.fromtimestamp(temp, levels.UK):%-d %b, %-I:%M%p}" if temp else "Not temp staff"}</div></div>
+  <div class="row ctl"><div><div class="lbl">Temp Staff</div><div class="nm">{f"Until {tlocal(temp)}" if temp else "Not temp staff"}</div></div>
     <div class="r row" style="gap:6px"><input type="number" id="days" min="1" max="30" value="3" aria-label="Days"><span class="t3 sm">days</span>{act("/api/temp", {"uid": str(m.id)}, ic("key", 14) + "Give", confirm=f"Make {clean_name(m)} Temp Staff?", read={"days": "days"})}</div></div>
   <div class="t3 sm">Every change is logged in #staff-log with your name.</div>
 </div></section>"""
@@ -1324,7 +1344,7 @@ class HQ:
                 btns = "".join(act("/api/watch", {"uid": str(it["uid"]), "do": k}, lab, cls="ibtn", confirm=f"{lab}: {name}?")
                                for k, lab in (("ban", "Ban"), ("kick", "Kick"), ("mute", "Time out 1 day"), ("off", "Let off")))
             rows += (f'<div class="row">{self.av(who, 32) if who else "<div class=iconbox style=width:32px;height:32px>" + ic("moon", 16) + "</div>"}'
-                     f'<div style="flex:1;min-width:0"><div class="t3 sm">{ago} · {when:%-I:%M%p}</div>'
+                     f'<div style="flex:1;min-width:0"><div class="t3 sm">{ago} · {tlocal(when, 'time')}</div>'
                      f'<div class="txt">{esc(discord_plain(it["text"], g))}</div>{f"<div class=acts>{btns}</div>" if btns else ""}</div></div>')
         return f'<div class="card list inbox">{rows}</div>'
 
@@ -1416,7 +1436,7 @@ class HQ:
                             else ("out" if any(w in low for w in ("left", "leave")) else "users") if kind == "join" else "shield")
                     body_html = re.sub(r"(?m)^([A-Z][A-Za-z ]{0,18}):(?=\s)", r'<span class="k">\1:</span>', esc(rest))
                     rows += (f'<div class="row" data-kind="{kind}" data-name="{esc(sort_key(text))}"><div style="min-width:0;flex:1">'
-                             f'<div class="row" style="gap:8px"><div class="nm" style="font-size:14px"><span class="mlic">{ic(icon, 16)}</span><span class="mlem">{esc(em)} </span>{esc(title)}</div><div class="r t3 sm" style="white-space:nowrap">{who}{when:%-I:%M%p}</div></div>'
+                             f'<div class="row" style="gap:8px"><div class="nm" style="font-size:14px"><span class="mlic">{ic(icon, 16)}</span><span class="mlem">{esc(em)} </span>{esc(title)}</div><div class="r t3 sm" style="white-space:nowrap">{who}{tlocal(when, 'time')}</div></div>'
                              f'{f"<div class=\'txt t2\' style=\'margin-top:2px\'>{body_html}</div>" if rest else ""}</div></div>')
             except discord.HTTPException as e:
                 log.warning("hq: couldn't read the mod log: %s", e)
@@ -1550,12 +1570,12 @@ class HQ:
         if imp:
             until = dt.datetime.fromtimestamp(imp["until"], levels.UK)
             return self.page(request, "/me", "Your plate", f'<div class="card empty"><div class="iconbox">🚨</div><div><div class="nm">Your plate is impounded</div>'
-                             f'<div class="t2 sm" style="margin-top:2px">You can change it after {until:%a %-d %b, %-I:%M%p}.</div></div></div>', back=("/me", "Me"))
+                             f'<div class="t2 sm" style="margin-top:2px">You can change it after {tlocal(until)}.</div></div></div>', back=("/me", "Me"))
         r = self.plate_rec(m)
         have = bool(pl.rec(m.id))
         img = f"/plate/{m.id}.png?w=920" if have and pl.cached(m.id) else "data:,"
         locked = have and time.time() - r.get("changed", 0) < 7 * 86400
-        note = (f"You can change the text once a week (next: {dt.datetime.fromtimestamp(r['changed'] + 7 * 86400, levels.UK):%a %-d %b}). Everything else, any time."
+        note = (f"You can change the text once a week (next: {tlocal(r['changed'] + 7 * 86400, 'day')}). Everything else, any time."
                 if locked else "One of a kind: nobody else can have the same text. You can change it once a week.")
         body = f"""<form id="pm" class="pm-top" autocomplete="off">
 <div class="card pm-prev"><img id="pm-img" src="{img}" alt="Your plate"><div class="spin"></div></div>

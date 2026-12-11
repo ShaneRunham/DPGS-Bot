@@ -26,6 +26,7 @@ import logging
 import os
 import re
 import secrets
+from urllib.parse import quote
 import time
 from pathlib import Path
 
@@ -762,7 +763,7 @@ class HQ:
         app = web.Application(middlewares=[self.guard])
         app.add_routes([web.get("/", self.home), web.get("/me", self.me), web.get("/ranks", self.ranks),
                         web.get("/crew", self.crew), web.get("/u/{uid}", self.profile), web.get("/staff", self.staff), web.get("/clips", self.clips_page), web.get("/staff/log", self.modlog_page), web.get("/plate", self.plate_page),
-                        web.get("/login", self.login), web.post("/login", self.login_code), web.get("/logout", self.logout),
+                        web.get("/login", self.login), web.get("/auth/discord", self.auth_start), web.get("/auth", self.auth_done), web.post("/login", self.login_code), web.get("/logout", self.logout),
                         web.get("/manifest.webmanifest", self.manifest), web.get("/sw.js", self.sw), web.get("/offline", self.offline),
                         web.get("/card/{uid}.png", self.card_png), web.get("/plate/{uid}.png", self.plate_png),
                         web.get("/static/{name}", self.static), web.post("/api/m/{action}", self.mapi), web.post("/api/{action}", self.api)])
@@ -820,11 +821,11 @@ class HQ:
         if "warm" not in self.swr_busy and not self.swr_store:   # first request after a start: fill the caches now
             self.swr_busy.add("warm")
             asyncio.create_task(self.warm_caches())
-        if request.path.startswith(("/login", "/logout")):
+        if request.path.startswith(("/login", "/logout", "/auth")):
             return await handler(request)
         member = self.member(request)
         if member is None:
-            return self.login_page()
+            return self.login_page(nxt=request.path_qs)
         request["m"] = member
         hit = self.cards.get(member.id)
         if (not hit or time.time() - hit[0] > 600) and member.id not in self.warming:
@@ -879,7 +880,53 @@ class HQ:
         r.del_cookie("hq")
         return r
 
-    def login_page(self, note: str = "") -> web.Response:
+    # --- Log in with Discord (OAuth2, 2026-12-11) ------------------------------------------------------------------
+    async def auth_start(self, request):
+        """Send them to Discord's "Authorise DPGS HQ" screen (identify scope only: their id and name)."""
+        nxt = request.query.get("next", "/")
+        nxt64 = base64.urlsafe_b64encode(nxt.encode()).decode().rstrip("=")
+        state = sign(f"oauth:{int(time.time()) + 600}:{secrets.token_hex(6)}:{nxt64}")
+        q = {"client_id": str(self.bot.application_id or ""), "redirect_uri": base_url() + "/auth", "response_type": "code",
+             "scope": "identify", "state": state, "prompt": "none"}
+        from urllib.parse import urlencode
+        raise web.HTTPFound("https://discord.com/oauth2/authorize?" + urlencode(q))
+
+    async def auth_done(self, request):
+        """Discord sends them back here with a one-time code: swap it for their id, then the usual session cookie."""
+        if request.query.get("error"):
+            return self.login_page("Login cancelled. Tap Log in with Discord to try again.")
+        p = unsign(request.query.get("state", ""))
+        if not p or not p.startswith("oauth:") or int(p.split(":")[1]) < time.time() or not request.query.get("code"):
+            return self.login_page("That login took too long. Tap Log in with Discord to try again.")
+        nxt64 = p.split(":", 3)[3]
+        nxt = base64.urlsafe_b64decode(nxt64 + "=" * (-len(nxt64) % 4)).decode(errors="ignore") or "/"
+        secret = os.getenv("HQ_DISCORD_SECRET", "")
+        try:
+            async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=15)) as s:
+                async with s.post("https://discord.com/api/v10/oauth2/token", data={
+                        "grant_type": "authorization_code", "code": request.query["code"], "redirect_uri": base_url() + "/auth"},
+                        auth=aiohttp.BasicAuth(str(self.bot.application_id), secret)) as r:
+                    tok = await r.json()
+                async with s.get("https://discord.com/api/v10/users/@me",
+                                 headers={"Authorization": f"Bearer {tok.get('access_token', '')}"}) as r:
+                    who = await r.json() if r.status == 200 else {}
+        except (aiohttp.ClientError, asyncio.TimeoutError, ValueError):
+            log.exception("hq: Discord login failed")
+            who = {}
+        uid = int(who["id"]) if str(who.get("id", "")).isdigit() else None
+        if not uid:
+            return self.login_page("Discord didn't let that login through. Try again, or type /hq in Discord for a code.")
+        g = self.guild()
+        m = g.get_member(uid) if g else None
+        if not m or not (crew.is_staff(m) or any(r.name == "Verified" for r in m.roles)):
+            return self.login_page("That Discord account isn't a verified member of DPGS.")
+        if not allowed(m):
+            return self.login_page("DPGS HQ is for the crew. Pass your tryout to get in: hop in Main VC and ask staff."
+                                   if access() == "on" else "DPGS HQ isn't open yet. Coming soon.")
+        log.info("hq: %s logged in with Discord", m)
+        return self.session(uid, nxt)
+
+    def login_page(self, note: str = "", nxt: str = "/") -> web.Response:
         g = self.guild()
         body = f"""<div class="loginwrap">
 <div class="grow">
@@ -893,9 +940,9 @@ class HQ:
   </div>
 </div>
 {f'<div class="card pad t2 sm" style="margin-bottom:14px;text-align:center">{esc(note)}</div>' if note else ''}
-<a class="btn" style="width:100%;height:52px;background:#5865f2;font-size:16px" href="https://discord.com/channels/{g.id if g else ''}">Open Discord and type /hq</a>
-<div class="t3 sm" style="text-align:center;margin-top:12px">The bot sends you a private login link and a code. For verified DPGS members.</div>
-<div class="or">or enter your code</div>
+<a class="btn" style="width:100%;height:52px;background:#5865f2;font-size:16px" href="/auth/discord?next={esc(quote(nxt, safe='/?=&'))}">Log in with Discord</a>
+<div class="t3 sm" style="text-align:center;margin-top:12px">One tap, then Authorise. For the DPGS crew.</div>
+<div class="or">iPhone home-screen app? Type /hq in Discord, then enter the code</div>
 <form method="post" action="/login" style="display:flex;flex-direction:column;gap:10px">
   <input class="code" name="code" maxlength="6" autocomplete="one-time-code" autocapitalize="characters" placeholder="Code from /hq">
   <button class="btn sec" style="height:48px">Log in</button>

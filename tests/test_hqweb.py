@@ -218,6 +218,25 @@ class NewFeatures(unittest.TestCase):
         self.assertEqual(hqweb.discord_plain("After: <@\u200b7>", g), "After: @Jay")
 
 
+class DiscordLogin(unittest.TestCase):
+    def test_start_sends_to_discord_identify_only(self):
+        h = hqweb.HQ(NS(guild=lambda: NS(id=1), application_id=42))
+        with self.assertRaises(hqweb.web.HTTPFound) as cm:
+            asyncio.run(h.auth_start(make_mocked_request("GET", "/auth/discord?next=/me")))
+        loc = cm.exception.location
+        self.assertTrue(loc.startswith("https://discord.com/oauth2/authorize?"))
+        self.assertIn("client_id=42", loc); self.assertIn("scope=identify", loc)
+
+    @mock.patch.object(hqweb, "SECRET_FILE", TMP)
+    def test_bad_or_old_state_is_refused(self):
+        h = hqweb.HQ(NS(guild=lambda: NS(id=1), application_id=42))
+        for state in ("junk", hqweb.sign(f"oauth:{int(time.time()) - 5}:ab:Lw")):
+            r = asyncio.run(h.auth_done(make_mocked_request("GET", f"/auth?code=x&state={state}")))
+            self.assertIn("took too long", r.text)
+        r = asyncio.run(h.auth_done(make_mocked_request("GET", "/auth?error=access_denied")))
+        self.assertIn("cancelled", r.text)
+
+
 class Stylesheet(unittest.TestCase):
     def test_brackets_balance(self):
         """A stray } once broke every style after it (the top bar fell apart, 2026-12-11)."""

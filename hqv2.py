@@ -99,7 +99,38 @@ async def home(hq, me) -> dict:
         "clips": clips,
         "top": [{**person(hq, m, 64), "xp": x} for m, x in hq.table("week")[:3]],
         "you": you(hq, me),
+        "feed": activity(hq, g),
     }
+
+
+def activity(hq, g, n: int = 8) -> list[dict]:
+    """Newest crew activity (feed.py) for Home: several level-ups by one rider within 12 hours show once, at the highest."""
+    import feed
+    import hqweb
+    out, last_level = [], {}
+    for e in reversed(feed.load()):
+        m = g.get_member(int(e["uid"]))
+        if not m or m.bot:
+            continue
+        if e["kind"] == "level":
+            prev = last_level.get(e["uid"])
+            if prev is not None and prev - e["t"] < 12 * 3600:
+                continue
+            last_level[e["uid"]] = e["t"]
+        item = {"kind": e["kind"], "who": person(hq, m, 64),
+                "ago": hqweb.ago_text(dt.datetime.fromtimestamp(e["t"], dt.timezone.utc))}
+        if e["kind"] == "level":
+            item.update(level=e["level"], badge=levels.bare(e["badge"]) if e.get("badge") else None)
+        elif e["kind"] == "rank":
+            item.update(joined=bool(e.get("joined")), rank=hqweb.RANK_LOOK.get(e.get("rank"), (None,))[0])
+        elif e["kind"] == "plate":
+            if not hq.bot.plates.cached(m.id):
+                continue
+            item.update(plate=f"/plate/{m.id}.png?w=160", text=e.get("text"))
+        out.append(item)
+        if len(out) >= n:
+            break
+    return out
 
 
 def you(hq, me) -> dict:

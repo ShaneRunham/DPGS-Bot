@@ -41,3 +41,25 @@ class FeedTest(unittest.TestCase):
         pl.set_text(m, r, "DPGS 1")          # same text: no event
         pl.set_text(m, r, "DPGS 2")
         self.assertEqual([(e["text"], e["new"]) for e in feed.load()], [("DPGS 1", True), ("DPGS 2", False)])
+
+
+class ActivityTest(unittest.TestCase):
+    """hqv2.activity: what Home's crew activity shows."""
+    def test_level_ups_collapse_and_leavers_skipped(self):
+        import types, hqv2
+        from unittest import mock
+        def member(i):
+            m = mock.MagicMock(); m.id = i; m.bot = False; return m
+        here = {1: member(1), 2: member(2)}
+        g = types.SimpleNamespace(get_member=lambda i: here.get(i))
+        hq = mock.MagicMock()
+        events = [{"t": 1000, "kind": "level", "uid": "1", "level": 5},
+                  {"t": 2000, "kind": "level", "uid": "1", "level": 6},     # same rider within 12h: only the newest
+                  {"t": 3000, "kind": "level", "uid": "3", "level": 9},     # left the server: skipped
+                  {"t": 4000, "kind": "rank", "uid": "2", "rank": None, "joined": True}]
+        with mock.patch.object(feed, "load", return_value=events), \
+             mock.patch.object(hqv2, "person", lambda hq, m, size=128: {"id": str(m.id)}):
+            out = hqv2.activity(hq, g)
+        self.assertEqual([(o["kind"], o["who"]["id"]) for o in out], [("rank", "2"), ("level", "1")])
+        self.assertEqual(out[1]["level"], 6)
+        self.assertTrue(out[0]["joined"])

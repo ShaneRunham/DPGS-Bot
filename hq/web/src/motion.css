@@ -100,3 +100,28 @@
 .pos.p1 { box-shadow:0 0 14px rgba(245,197,66,.35); }
 nav { background:rgba(10,10,13,.78); -webkit-backdrop-filter:blur(18px) saturate(1.4); backdrop-filter:blur(18px) saturate(1.4); }
 nav a.on .pill { box-shadow:0 0 18px -4px rgba(255,45,111,.6); }
+
+/* busy voice chat (5+): faces in a grid instead of a long list (Shane 15 Dec) */
+.vgrid { display:grid; grid-template-columns:repeat(4, 1fr); gap:12px 6px; padding:12px 12px 14px; }
+.vface { display:flex; flex-direction:column; align-items:center; gap:4px; min-width:0; text-align:center; }
+.vface .ava { position:relative; }
+.vface .av { border:2px solid transparent; }
+.vface .st { position:absolute; right:-3px; bottom:-3px; width:20px; height:20px; border-radius:50%; display:grid; place-items:center;
+  background:#2a1418; color:#ff6b6b; border:2px solid #131317; }
+.vface .st.lv { color:#fff; background:var(--acc); }
+.vface .n { font-size:12.5px; font-weight:600; max-width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.vface .l { font-size:9.5px; color:var(--t3); letter-spacing:.12em; margin-top:-2px; }
+.vface:active { transform:scale(.95); }
+
+/* crew activity */
+.frow { align-items:center; }
+.fav { position:relative; flex:none; }
+.fk { position:absolute; right:-4px; bottom:-4px; width:20px; height:20px; border-radius:50%; display:grid; place-items:center;
+  border:2px solid #131317; color:#fff; }
+.k-level { background:#f5a524; } .k-rank { background:var(--acc); } .k-plate { background:#3da9ff; }
+.ftxt { flex:1; min-width:0; font-size:14px; color:var(--t2); line-height:1.35; }
+.ftxt b { color:var(--t1); font-weight:600; } .ftxt b.acc { color:var(--acc); }
+.ftxt .mono { font-size:10.5px; letter-spacing:.12em; margin-top:3px; }
+.flv { flex:none; min-width:34px; height:34px; padding:0 6px; border-radius:10px; display:grid; place-items:center; font-weight:800; font-size:15px;
+  font-variant-numeric:tabular-nums; color:#f5c542; background:rgba(245,197,66,.12); }
+.feed .plate { height:26px; }

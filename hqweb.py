@@ -37,6 +37,7 @@ from aiohttp import web
 import crew
 import hqpush
 import levels
+import plates
 import stafflog
 
 log = logging.getLogger("inspect-bot.hqweb")
@@ -1579,7 +1580,7 @@ class HQ:
                 if locked else "One of a kind: nobody else can have the same text. You can change it once a week.")
         body = f"""<form id="pm" class="pm-top" autocomplete="off">
 <div class="card pm-prev"><img id="pm-img" src="{img}" alt="Your plate"><div class="spin"></div></div>
-<div class="field"><div class="lbl">Plate text</div><input type="text" id="pm-text" name="text" value="{esc(r["text"])}" maxlength="12" placeholder="YOUR NAME" required>
+<div class="field"><div class="lbl">Plate text</div><input type="text" id="pm-text" name="text" value="{esc(r["text"])}" maxlength="{plates.MAX_LEN}" placeholder="YOUR NAME" required>
 <div class="note">{note}</div><div class="err" id="pm-err"></div></div>
 <div id="pm-opts">{self.plate_opts(m, r)}</div>
 <button class="btn pm-save" type="submit">Save plate</button></form>"""

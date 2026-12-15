@@ -23,7 +23,7 @@ function RankRow({ r, n, mine, lead }: { r: Row; n: number; mine: boolean; lead?
       <div style={{ flex: 1, minWidth: 0 }}><div className="nm ell">{r.name}{mine && <span className="youtag mono">You</span>}</div>
         <div className="meta ell">Level {r.level} · {r.badge ?? 'No badge yet'}</div></div>
       <div className="r xp">{r.xp.toLocaleString('en-GB')}<span>XP</span></div>
-      {lead ? <span className="gap" style={{ width: `${Math.max(2, 100 * r.xp / lead)}%` }} /> : null}
+      {lead && r.xp / lead >= 0.04 ? <span className="gap" style={{ '--k': Math.min(1, r.xp / lead) } as React.CSSProperties} /> : null}
     </Link>
   )
 }
@@ -53,7 +53,7 @@ export default function Ranks() {
         {showing && (showing.rows.length ? <>
           <div className="rise" style={{ '--n': 2 } as React.CSSProperties} key={`p${all}`}><Podium top={showing.rows.slice(0, 3)} me={showing.you?.id} /></div>
           {showing.rows.length > 3 && (
-            <div className="card list rise" style={{ '--n': 3 } as React.CSSProperties} key={`l${all}`}>
+            <div className="card list ranklist rise" style={{ '--n': 3 } as React.CSSProperties} key={`l${all}`}>
               {showing.rows.slice(3).map((r, i) => <RankRow key={r.id} r={r} n={i + 4} mine={r.id === showing.you?.id} lead={showing.rows[3].xp} />)}
             </div>)}
         </> : <div className="card pad t2">No XP yet{all ? '' : ' this week'}. Say something in chat to get on the board.</div>)}

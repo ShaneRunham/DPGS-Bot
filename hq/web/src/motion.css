@@ -183,9 +183,14 @@ nav a.on .pill { box-shadow:0 0 18px -4px rgba(255,45,111,.6); }
 .step.s1 .bn { font-size:58px; opacity:.8; text-shadow:0 0 24px rgba(245,197,66,.5); }
 .step .youtag { margin:2px 0 0; }
 .step.me .av { box-shadow:0 0 0 2px #131317, 0 0 0 4px var(--rc), 0 0 0 6px rgba(255,45,111,.6); }
-/* how far behind the leader each rider is: a thin bar along the bottom of the row */
-.rrow { position:relative; overflow:hidden; }
-.rrow .gap { position:absolute; left:0; bottom:0; height:2px; border-radius:0 2px 2px 0; transform-origin:left;
-  background:linear-gradient(90deg, rgba(255,45,111,.15), rgba(255,45,111,.6)); animation:fill 1s cubic-bezier(.2,.8,.2,1) both .2s; }
-.rrow.you .gap { background:linear-gradient(90deg, rgba(255,45,111,.3), var(--acc)); height:3px; }
+/* how close each rider is to #4: the row's divider line fills up in pink (inset like the dividers, never past the card) */
+.ranklist { overflow:hidden; }
+.ranklist > .row + .row::before { display:none; }
+.rrow { position:relative; }
+.rrow::after { content:""; position:absolute; left:16px; right:16px; bottom:0; height:1px; background:var(--line); }
+.rrow:last-child::after { display:none; }
+.rrow .gap { position:absolute; left:16px; bottom:0; height:2px; z-index:1; width:calc((100% - 32px) * var(--k)); border-radius:2px;
+  transform-origin:left; background:linear-gradient(90deg, rgba(255,45,111,.2), rgba(255,45,111,.7)); animation:fill 1s cubic-bezier(.2,.8,.2,1) both .2s; }
+.rrow:last-child .gap { bottom:6px; }
+.rrow.you .gap { background:linear-gradient(90deg, rgba(255,45,111,.35), var(--acc)); }
 @media (prefers-reduced-motion: reduce) { .rrow .gap { animation:none; } }

@@ -9,7 +9,8 @@ import discord, cards
 
 SHANE, BRYDZ = 000000000000000000, 000000000000000000
 STAFF = {000000000000000000, 000000000000000000}   # Kingpin, Wheelie racer
-NAMES = {000000000000000000: "Kingpin", 000000000000000000: "Wheelie racer", BRYDZ: "Rookie"}
+NAMES = {000000000000000000: "Kingpin", 000000000000000000: "Wheelie racer", BRYDZ: "Rookie",
+         000000000000000000: "n0tjxrge787"}
 URL, IMAGE = "https://dpgs-hq.tailnet.ts.net/v2/", HERE / "assets" / "hq-v2-testers.png"
 
 
@@ -38,6 +39,9 @@ def view() -> discord.ui.View:
     return v
 
 
+ONLY = None   # --preview <id>: just that tester's card
+
+
 async def main(preview: bool):
     c = discord.Client(intents=discord.Intents.none())
 
@@ -46,8 +50,11 @@ async def main(preview: bool):
         try:
             if preview:
                 u = await c.fetch_user(SHANE)
-                await u.send("To forward, in this order: Kingpin, Wheelie racer, Rookie (staff, staff, iPhone version).")
+                if ONLY is None:
+                    await u.send("To forward, in this order: Kingpin, Wheelie racer, Rookie (staff, staff, iPhone version).")
                 for uid, n in NAMES.items():
+                    if ONLY is not None and uid != ONLY:
+                        continue
                     await u.send(embed=card(uid), view=view(), file=discord.File(IMAGE, "hq-v2.png"),
                                  allowed_mentions=discord.AllowedMentions.none())
                 print("preview sent to Shane")
@@ -64,6 +71,8 @@ async def main(preview: bool):
     await c.start(os.environ["INSPECT_BOT_TOKEN"])
 
 if __name__ == "__main__":
+    if len(sys.argv) == 3 and sys.argv[1] == "--preview" and sys.argv[2].isdigit():
+        ONLY = int(sys.argv.pop())
     if sys.argv[1:] not in (["--preview"], ["--send"]):
-        sys.exit("usage: dm_testers.py --preview | --send")
+        sys.exit("usage: dm_testers.py --preview [tester id] | --send")
     asyncio.run(main(sys.argv[1] == "--preview"))

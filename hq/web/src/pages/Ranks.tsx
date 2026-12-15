@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useApi, type Person } from '../api'
-import { Av, Link, Podium } from '../ui'
+import { Av, Icon, Link, Podium } from '../ui'
 
 type Row = Person & { xp: number; badge: string | null }
 type RanksData = { all: boolean; rows: Row[]; total: number; you: (Row & { pos: number }) | null; resetAt: number | null }
@@ -29,12 +29,13 @@ function RankRow({ r, n, mine, lead }: { r: Row; n: number; mine: boolean; lead?
 }
 
 export default function Ranks() {
+  const [more, setMore] = useState(false)
   const [all, setAll] = useState(new URLSearchParams(location.search).get('all') === '1')
   const d = useApi<RanksData>(all ? 'ranks?all=1' : 'ranks', 60)
   const now = useNow()
   const pick = (a: boolean) => { setAll(a); history.replaceState(null, '', a ? '/v2/ranks?all=1' : '/v2/ranks') }
   const showing = d && d.all === all ? d : null
-  const inList = showing?.you && showing.you.pos <= showing.rows.length
+  const inList = showing?.you && showing.you.pos <= (more ? showing.rows.length : Math.min(10, showing.rows.length))
 
   return (
     <>
@@ -54,8 +55,10 @@ export default function Ranks() {
           <div className="rise" style={{ '--n': 2 } as React.CSSProperties} key={`p${all}`}><Podium top={showing.rows.slice(0, 3)} me={showing.you?.id} /></div>
           {showing.rows.length > 3 && (
             <div className="card list ranklist rise" style={{ '--n': 3 } as React.CSSProperties} key={`l${all}`}>
-              {showing.rows.slice(3).map((r, i) => <RankRow key={r.id} r={r} n={i + 4} mine={r.id === showing.you?.id} lead={showing.rows[3].xp} />)}
+              {showing.rows.slice(3, more ? undefined : 10).map((r, i) => <RankRow key={r.id} r={r} n={i + 4} mine={r.id === showing.you?.id} lead={showing.rows[3].xp} />)}
             </div>)}
+          {!more && showing.rows.length > 10 && (
+            <button className="morebtn" onClick={() => setMore(true)}>Show all {showing.rows.length}<Icon name="chev" size={16} /></button>)}
         </> : <div className="card pad t2">No XP yet{all ? '' : ' this week'}. Say something in chat to get on the board.</div>)}
         {showing && !inList && (
           <div className="mebar">{showing.you

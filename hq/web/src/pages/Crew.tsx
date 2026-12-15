@@ -1,18 +1,17 @@
 import { useMemo, useState } from 'react'
 import { useApi, type Person } from '../api'
-import { Av, Chip, Icon, Link } from '../ui'
+import { Av, Icon, Link } from '../ui'
 
-type Rider = Person & { rank: string | null; xp: number; tenure: string | null; username: string; plate: string | null }
+type Rider = Person & { rank: string | null; xp: number; username: string }
 type CrewData = { people: Rider[]; ranks: { name: string; color: string }[] }
 
 const key = (s: string) => s.normalize('NFKD').replace(/[^\p{L}\p{N}]/gu, '').toLowerCase()
 
-function Row({ r, chip }: { r: Rider; chip?: boolean }) {
+function Face({ r, color }: { r: Rider; color?: string }) {
   return (
-    <Link className="row crow" to={`/v2/u/${r.id}`}><Av p={r} size={38} />
-      <div style={{ flex: 1, minWidth: 0 }}><div className="nm ell">{r.name}</div>
-        <div className="meta">{chip && <Chip p={r} />}<span className="ell">Level {r.level}{!chip && r.tenure ? ` · ${r.tenure}` : ''}</span></div></div>
-      {r.plate ? <img className="plate" src={r.plate} alt="" loading="lazy" /> : <span className="noplate mono">No plate</span>}
+    <Link className="cface" to={`/v2/u/${r.id}`}>
+      <span className="ring2" style={{ '--c': color ?? '#52525b' } as React.CSSProperties}><Av p={r} size={52} /></span>
+      <span className="n">{r.name}</span><span className="l mono">Lvl {r.level}</span>
     </Link>
   )
 }
@@ -65,13 +64,13 @@ export default function Crew() {
         {d && !everyone && groups.filter(g => g.people.length || !q).map((g, i) => (
           <section key={g.name} id={`r-${g.name}`} className="rise" style={{ '--n': 3 + i, scrollMarginTop: 16 } as React.CSSProperties}>
             <div className="sh"><h3 style={{ '--dot': g.color } as React.CSSProperties} className="rk">{g.name} riders · {g.people.length}</h3></div>
-            <div className="card list ranklist">{g.people.length ? g.people.map(r => <Row key={r.id} r={r} />)
-              : <div className="row t3" style={{ padding: '14px 16px' }}>Nobody yet</div>}</div>
+            <div className="card cgrid">{g.people.length ? g.people.map(r => <Face key={r.id} r={r} color={g.color} />)
+              : <div className="t3" style={{ gridColumn: '1 / -1', padding: '4px 4px' }}>Nobody yet</div>}</div>
           </section>
         ))}
         {d && everyone && shown.length > 0 && (
-          <div className="card list ranklist rise" style={{ '--n': 3 } as React.CSSProperties}>
-            {[...shown].sort((a, b) => key(a.name).localeCompare(key(b.name))).map(r => <Row key={r.id} r={r} chip />)}
+          <div className="card cgrid rise" style={{ '--n': 3 } as React.CSSProperties}>
+            {[...shown].sort((a, b) => key(a.name).localeCompare(key(b.name))).map(r => <Face key={r.id} r={r} color={d.ranks.find(k => k.name === r.rank)?.color} />)}
           </div>
         )}
       </main>

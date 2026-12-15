@@ -180,14 +180,8 @@ def ranks(hq, me, all_time: bool, n: int = 25) -> dict:
 
 
 def crew_list(hq) -> dict:
-    """Everyone in the server (humans), with crew rank, how long they've been in (📅 role) and plate; the app groups,
-    sorts and searches."""
+    """Everyone in the server (humans), with crew rank; the app groups, sorts and searches."""
     import hqweb
-    out = []
-    for m in hq.humans():
-        r = crew.rank_of(m)
-        t = next((x.name.replace("📅", "").strip() for x in m.roles if x.name.startswith("📅")), None)
-        out.append({**person(hq, m, 128), "rank": hqweb.RANK_LOOK[r][0] if r in hqweb.RANK_LOOK else None,
-                    "xp": hq.lv().xp(m.id), "tenure": t, "username": m.name,
-                    "plate": f"/plate/{m.id}.png?w=160" if hq.bot.plates.cached(m.id) else None})
+    out = [{**person(hq, m, 128), "rank": hqweb.RANK_LOOK[r][0] if (r := crew.rank_of(m)) in hqweb.RANK_LOOK else None,
+            "xp": hq.lv().xp(m.id), "username": m.name} for m in hq.humans()]
     return {"people": out, "ranks": [{"name": n, "color": c} for n, c in hqweb.RANK_LOOK.values()]}

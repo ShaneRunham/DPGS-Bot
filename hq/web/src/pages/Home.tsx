@@ -10,7 +10,7 @@ type HomeData = {
   greet: string; name: string; bls: number | null
   voice: { name: string; people: Voicer[] }[]; quiet: string[]; joinMain: string | null
   ride: { name: string; url: string; when: string; interested: number } | null
-  clips: Clip[]; top: (Person & { xp: number })[]; you: You; photo: string | null
+  clips: Clip[]; top: (Person & { xp: number })[]; you: You
 }
 
 const BLS = 'https://www.roblox.com/games/114502773150473'
@@ -79,7 +79,7 @@ function YouCard({ y }: { y: You }) {
       <div className="row" style={{ position: 'relative' }}>
         <div className="ring" style={{ '--p': `${pct}%` } as React.CSSProperties}><img src={y.av} alt="" /></div>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div className="lvl"><small>LEVEL</small>{level}</div>
+          <div className="lvl"><small className="mono">Lvl</small>{level}</div>
           <div className="meta" style={{ marginTop: 6 }}><Chip p={y} />{y.next && <span>Next badge at {y.next.level}</span>}</div>
         </div>
         <Icon name="chev" size={18} />
@@ -95,17 +95,23 @@ function YouCard({ y }: { y: You }) {
 }
 
 function Hero({ d, bls }: { d: HomeData; bls: number }) {
-  const inVc = d.voice.reduce((n, v) => n + v.people.length, 0)
+  const people = d.voice.flatMap(v => v.people)
   const main = d.voice.find(v => v.name === 'Main VC')
+  const line = !people.length ? "Nobody's in voice yet. Be the first in."
+    : main && main.people.length === people.length ? `${people.length} in Main VC right now`
+    : `${people.length} in voice right now`
   return (
-    <div className={`hero rise${d.photo ? '' : ' nophoto'}`}>
-      {d.photo && <img className="bg" src={d.photo} alt="" />}
+    <div className="hero rise">
+      <img className="mark" src="/static/icon.png" alt="" />
       <span className="pillx mono"><span className="dot" /><b>{d.bls != null ? bls.toLocaleString('en-GB') : '–'}</b>riding BLS now</span>
       <h1 className={d.name.length > 11 ? 'long' : ''}>{d.greet},<br /><em>{d.name}.</em></h1>
-      <p>{inVc ? (main && main.people.length === inVc ? `${inVc} in Main VC right now. Hop in.` : `${inVc} in voice right now${main ? `, ${main.people.length} in Main VC` : ''}. Hop in.`) : "Nobody's in voice yet. Be the first in, the crew will follow."}</p>
+      <div className="who">
+        {people.length > 0 && <span className="faces">{people.slice(0, 5).map(p => <img key={p.id} src={p.av} alt="" />)}</span>}
+        <span>{line}</span>
+      </div>
       <div className="acts">
         <a className="gbtn" href={BLS}><Icon name="play" size={18} />Play BLS</a>
-        {d.joinMain && <a className="obtn" href={d.joinMain}><Icon name="mic" size={18} />{main ? 'Join Main VC' : 'Open Main VC'}</a>}
+        {d.joinMain && <a className="obtn" href={d.joinMain}><Icon name="mic" size={18} />Join VC</a>}
       </div>
     </div>
   )

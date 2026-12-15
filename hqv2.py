@@ -84,9 +84,7 @@ async def home(hq, me) -> dict:
         ride = {"name": e.name, "url": f"https://discord.com/events/{g.id}/{e.id}", "interested": e.user_count or 0,
                 "when": "Happening now" if e.status == discord.EventStatus.active else hqweb.tlocal(e.start_time)}
     clips = []
-    every = await hq.clips()
-    photo = next((c["thumb"] for c in every if c["kind"] == "image"), None)   # newest #media picture: the hero photo
-    for c in every[:4]:
+    for c in (await hq.clips())[:4]:
         clips.append({"kind": c["kind"], "src": c["src"], "thumb": c["thumb"], "site": c.get("site"), "jump": c["jump"],
                       "cap": c["cap"], "fires": c["fires"], "ago": hqweb.ago_text(c["t"]), "by": person(hq, c["by"], 64)})
     h = dt.datetime.now(levels.UK).hour
@@ -101,7 +99,6 @@ async def home(hq, me) -> dict:
         "clips": clips,
         "top": [{**person(hq, m, 64), "xp": x} for m, x in hq.table("week")[:3]],
         "you": you(hq, me),
-        "photo": photo,
     }
 
 

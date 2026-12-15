@@ -1,0 +1,48 @@
+# DPGS HQ rebuild plan (React), written 2026-12-15
+
+Shane's decisions (15 Dec): launch delayed 1-2 weeks for a full overhaul; front end rebuilt in React; DPGS pink
+`#ff2d6f` on near-black stays; design skill = impeccable (installed, no hooks); taste-skill skipped.
+The launch timer `hq-golive.timer` is disabled until the new date is set.
+
+## How it will work
+
+- **Front end:** React + TypeScript + Vite + Tailwind v4 in `hq/web/`. Built on the PC with `npm run build` into
+  `hq/web/dist/`; the bot serves those files. No Node running on the server, nothing new to keep alive.
+- **Back end:** stays `hqweb.py` in the bot (aiohttp, 127.0.0.1:8090, same Tailscale address). Each page's data
+  becomes a JSON endpoint (`/api/v2/home`, `/api/v2/ranks`, ...), built from the same code that makes today's HTML.
+  Login, sessions, access rules (`allowed`, `app_staff`, `NO_STAFF`), push, plates and card images are kept as
+  they are: same address, so logins carry over.
+- **Side by side:** the new app lives at `/v2/` and only Shane can open it (like the old `/next` preview). The
+  current app keeps working for the testers until the new one is switched in at launch.
+- **From the link list:** parts from Aceternity, React Bits, 21st.dev, ObsidianUI, BoardUI and bencho are copied
+  in one by one (they're copy-paste components, not big dependencies) and restyled to DPGS pink. GSAP for motion.
+  transitions.dev for page transitions. Not used: Lenis (does little on phones), taste-skill.
+- **Speed budget:** HQ is used on phones, often mid-range Android. Every page checked on Shane's phone for
+  load time, smoothness (fps) and idle CPU, as before (`tools/hq-checks/`). Effects that hurt this get cut.
+
+## Steps
+
+| # | What | Done when |
+|---|---|---|
+| 0 | **Delay notice** to members (they were told Wed 7pm) | Shane approves the DM preview, posts or says go |
+| 1 | **Design direction:** `impeccable init` + `document` (PRODUCT.md, DESIGN.md), then 2-3 looks for Home mocked into a real phone screenshot | Shane picks one |
+| 2 | **Set-up:** Vite/React/Tailwind project, `/v2/` route (Shane only), app shell (top bar, bottom tabs, wide-screen sidebar), service worker + manifest | Shell opens on the phone as the installed app |
+| 3 | **Data:** JSON endpoints for every page, with tests next to the existing ones | `unittest` passes |
+| 4 | **Pages moved over**, one at a time: Home, Ranks, Clips, Crew, Me, profiles, plate maker, Staff, Mod log, login/offline | Each matches today's app (nothing lost), checked on phone + tablet + PC |
+| 5 | **Polish pass** with impeccable (`critique`, `audit`, `polish`) and the speed checks | No P0/P1 findings left; phone smooth |
+| 6 | **The 12 ideas** (agreed 11 Dec), in this order: app icon shortcuts, notify everyone (Shane only), rules + who to ask, #announcements, crew anniversaries, activity feed, staff member history, Flavibot Music + DJ Mode; then who's online dots, #main-chat peek, Join links on busy voice, Open in Discord | Each previewed in Shane's DMs and checked on device |
+| 7 | **Tester round:** switch testers (Kingpin, Wheelie racer, Bryddz on iPhone) to the new app | Their feedback fixed |
+| 8 | **Launch:** new date on `hq-golive.timer`, launch card re-previewed, old HTML pages removed afterwards | Live |
+
+Steps 6's last four slip to after launch if time is short (same rule as before).
+
+## Open questions for Shane
+
+- New launch date (needed for the delay notice). Suggestion: a Wed or Sun 19:00, 1-2 weeks out.
+- Activity feed (idea d) starts empty: should the bot start **recording** level-ups, crew joins and new plates
+  now (a small back-end change, nothing visible), so the feed isn't empty at launch?
+
+## Rules carried over
+
+Everything in `HQ-HANDOFF.md` still applies: previews in Shane's DMs before anything member-visible, test on the
+real devices, never post about the app where Co-Owners can read it, restart the bot at most once a minute.

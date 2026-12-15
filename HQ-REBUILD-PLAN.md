@@ -103,6 +103,8 @@ real devices, never post about the app where Co-Owners can read it, restart the 
   full colour) -> @supports-not fallbacks in motion.css; long-press selected text -> a,button user-select:none. Fixed and
   rechecked. Add to Home Screen on iPhone 15 (bs a2hs script): icon + name right, opens /v2/ standalone, signed in.
   Still Bryddz: Discord app links + notifications. Today's app has raw color-mix (no build fallback), so it degrades fine.
+- **Step 7 started (16 Dec):** HQ_V2_TEST=on in .env (with HQ_PUBLIC=staff) lets hqweb.TESTERS into /v2. Invite card
+  (tools/dm_testers.py, banner assets/hq-v2-testers.png) DMed to Shane, who forwards it to Kingpin, Wheelie racer, Bryddz.
 - **/v2 installable (15 Dec):** hq/web/public/{manifest.webmanifest (id/scope /v2/), sw.js (scope /v2/: network-first
   pages with the saved shell offline, built files kept, push + notification taps; old-app push URLs map to /v2/...)},
   served without login (hqweb.route lets /v2/sw.js and /v2/manifest.webmanifest through). Me has the real notification

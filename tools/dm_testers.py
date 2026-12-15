@@ -26,7 +26,7 @@ def card(uid: int) -> discord.Embed:
                ("Something off?", f"Send <@{SHANE}> a **screenshot** or **screen recording** 📸", False)]
     e = cards.house(cards.PINK, "🧪 TESTERS ONLY", "The new DPGS HQ",
                     "Rebuilt from the ground up: same look, quicker, more in it. You get it before everyone else does "
-                    "on **Wed 30 Dec at 7pm**.\nYou're already signed in if you've used HQ before.", fields=fields,
+                    "on **Wed 30 Dec at 7pm**.\n**[Open the new HQ](https://dpgs-hq.tailnet.ts.net/v2/)** · already signed in if you've used HQ before.", fields=fields,
                     footer="Keep it between us until launch 🤫")
     e.set_image(url="attachment://hq-v2.png")
     return e
@@ -46,8 +46,9 @@ async def main(preview: bool):
         try:
             if preview:
                 u = await c.fetch_user(SHANE)
+                await u.send("To forward, in this order: Kingpin, Wheelie racer, Rookie (staff, staff, iPhone version).")
                 for uid, n in NAMES.items():
-                    await u.send(f"-# Preview: what {n} gets", embed=card(uid), view=view(), file=discord.File(IMAGE, "hq-v2.png"),
+                    await u.send(embed=card(uid), view=view(), file=discord.File(IMAGE, "hq-v2.png"),
                                  allowed_mentions=discord.AllowedMentions.none())
                 print("preview sent to Shane")
             else:

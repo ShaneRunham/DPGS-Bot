@@ -36,9 +36,8 @@ export default function Crew() {
   return (
     <>
       <div className="phead rise">
-        <span className="pillx mono"><span className="dot" /><b>{d ? inCrew.length : '–'}</b>riders in the crew</span>
         <h1>The <em>crew.</em></h1>
-        <p>{d ? `${d.people.length} in the server. Pass a tryout to get your rank.` : ' '}</p>
+        <p>{d ? `${inCrew.length} riders in the crew · ${d.people.length} in the server` :' '}</p>
       </div>
       <main>
         {d && (
@@ -50,12 +49,14 @@ export default function Crew() {
               </a>))}
           </div>
         )}
-        <label className="search sx rise" style={{ '--n': 2 } as React.CSSProperties}><Icon name="search" size={18} />
+        <div className="crewtools rise" style={{ '--n': 2 } as React.CSSProperties}>
+        <label className="search sx" style={{ '--n': 2 } as React.CSSProperties}><Icon name="search" size={18} />
           <input type="search" placeholder="Search the crew" value={q} onChange={e => setQ(e.target.value)} autoComplete="off" enterKeyHint="search" aria-label="Search the crew" /></label>
-        <div className="seg2 rise" style={{ '--n': 2 } as React.CSSProperties}>
+        <div className="seg2">
           <span className="knob" style={{ transform: `translateX(${everyone ? 100 : 0}%)` }} />
           <button className={everyone ? '' : 'on'} onClick={() => pick(false)}>Crew</button>
           <button className={everyone ? 'on' : ''} onClick={() => pick(true)}>Everyone</button>
+        </div>
         </div>
         {d && !shown.length && (
           <div className="card empty"><div className="iconbox"><Icon name="search" /></div><div><div className="nm">Nobody called “{q}”</div>

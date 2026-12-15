@@ -179,8 +179,9 @@ nav a.on .pill { box-shadow:0 0 18px -4px rgba(255,45,111,.6); }
 
 /* podium blocks carry their place, like a real podium */
 .step .block { display:flex; justify-content:center; padding-top:6px; overflow:hidden; }
-.step .bn { font-family:"Instrument Serif", serif; font-style:italic; font-size:44px; line-height:1; color:var(--rc); opacity:.55; }
-.step.s1 .bn { font-size:58px; opacity:.8; text-shadow:0 0 24px rgba(245,197,66,.5); }
+.step .bn { font-family:"Instrument Serif", serif; font-style:italic; line-height:.8; color:var(--rc); opacity:.6; padding-top:4px; }
+.step.s1 .bn { font-size:56px; opacity:.85; text-shadow:0 0 24px rgba(245,197,66,.5); }
+.step.s2 .bn { font-size:42px; } .step.s3 .bn { font-size:32px; }
 .step .youtag { margin:2px 0 0; }
 .step.me .av { box-shadow:0 0 0 2px #131317, 0 0 0 4px var(--rc), 0 0 0 6px rgba(255,45,111,.6); }
 /* how close each rider is to #4: the row's divider line fills up in pink (inset like the dividers, never past the card) */
@@ -223,3 +224,6 @@ nav a.on .pill { box-shadow:0 0 18px -4px rgba(255,45,111,.6); }
 .morebtn { display:flex; align-items:center; justify-content:center; gap:4px; height:44px; border-radius:99px; border:1px solid var(--line);
   background:var(--s1); color:var(--t1); font:600 14px Inter, sans-serif; cursor:pointer; margin-top:-12px; }
 .morebtn .i { color:var(--acc); transform:rotate(90deg); }
+
+/* Crew: search and switch sit together, closer */
+.crewtools { display:flex; flex-direction:column; gap:10px; }

@@ -7,7 +7,7 @@ const KINDS = [['', 'All'], ['staff', 'Staff'], ['del', 'Deleted'], ['edit', 'Ed
 
 export default function ModLog() {
   const d = useApi<{ rows: Row[] }>('modlog', 60)
-  const [q, setQ] = useState('')
+  const [q, setQ] = useState(() => new URLSearchParams(location.search).get('q') ?? '')
   const [k, setK] = useState('')
   const [n, setN] = useState(40)
   const rows = useMemo(() => {

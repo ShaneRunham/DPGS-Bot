@@ -94,11 +94,18 @@ async def api(hq, request):
         data = await home(hq, me)
     elif what == "rider":
         data = rider(hq, me, request.query.get("id", "me"))
+        if data.get("staff"):   # staff looking at someone else: that member's entries in the Mod log (step 6 idea g)
+            rows = [r for r in await hq.cached("modlog2", 60, lambda: modlog(hq)) if data["id"] in r["ids"]]
+            counts = {}
+            for r in rows:
+                counts[r["kind"]] = counts.get(r["kind"], 0) + 1
+            data["history"] = {"rows": [{k: v for k, v in r.items() if k != "ids"} for r in rows[:8]], "total": len(rows), "counts": counts}
     elif what in ("staff", "modlog"):
         import hqweb
         if not hqweb.app_staff(me):
             raise web.HTTPForbidden()
-        data = staff(hq, me) if what == "staff" else {"rows": await hq.cached("modlog2", 60, lambda: modlog(hq))}
+        data = staff(hq, me) if what == "staff" else {"rows": [{k: v for k, v in r.items() if k != "ids"}
+                                                                for r in await hq.cached("modlog2", 60, lambda: modlog(hq))]}
     elif what == "clips":
         data = await clips_list(hq)
     elif what == "crew":
@@ -339,6 +346,7 @@ async def modlog(hq) -> list[dict]:
             for e in msg.embeds:
                 text += "\n" + "\n".join(x for x in (e.title, e.description) if x)
                 text += "".join(f"\n{f.name}: {f.value}" for f in e.fields)
+            ids = sorted(set(re.findall(r"\b\d{17,20}\b", text)))   # who the entry is about (mentions + plain ids), for profiles
             text = plain_time(hqweb.discord_plain(text.strip(), g))
             text = re.sub(r"\s*·\s*\d{17,20}\b|\b\d{17,20}\s*·\s*|\(?\b\d{17,20}\b\)?", "", text)
             text = re.sub(r"(^|:\s)\s*>{1,3}\s?", r"\1", text, flags=re.M).strip()
@@ -354,7 +362,7 @@ async def modlog(hq) -> list[dict]:
                     else ("out" if any(w in low for w in ("left", "leave")) else "users") if kind == "join" else "shield")
             out.append({"day": "Today" if when.date() == dt.datetime.now(levels.UK).date() else f"{when:%A %-d %b}",
                         "time": f"{when:%H:%M}", "kind": kind, "icon": icon, "title": title, "body": rest,
-                        "who": None if msg.author.bot else hqweb.clean_name(msg.author)})
+                        "who": None if msg.author.bot else hqweb.clean_name(msg.author), "ids": ids})
     except discord.HTTPException as e:
         import logging
         logging.getLogger("inspect-bot.hqv2").warning("couldn't read the mod log: %s", e)

@@ -437,3 +437,6 @@ a.card.slim { color:var(--t1); } a.card.slim .i:first-child { color:var(--acc); 
   background:linear-gradient(120deg, color-mix(in srgb, #a855f7 22%, #131317), color-mix(in srgb, var(--acc) 18%, #131317));
   border:1px solid color-mix(in srgb, #a855f7 40%, transparent); }
 .anniv .conf { font-size:30px; line-height:1; }
+.hsum { flex-wrap:wrap; gap:6px; }
+.hchip { font-size:12.5px; font-weight:600; padding:5px 10px; border-radius:99px; background:var(--s3); color:var(--t2); }
+.clamp2 { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }

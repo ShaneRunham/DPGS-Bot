@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { act, useApi, useCountUp, type Person } from '../api'
 import { FeedRow, type Feed } from '../feed'
 import { Notifications } from '../push'
-import { Chip, Icon, Link, Pic } from '../ui'
+import { Chip, Icon, Link, Pic, type IconName } from '../ui'
 
 type RiderData = Person & {
   isMe: boolean; viewerStaff: boolean; badge: string | null; into: number; need: number
@@ -10,6 +10,7 @@ type RiderData = Person & {
   week: number; weekPos: number | null; all: number; allPos: number | null; tenure: string | null; anniv: string | null; inCrew: boolean
   card: string; plate: string | null; hasPlate: boolean; discord: string; feed: Feed[]
   push: { key: string; topics: { id: string; label: string }[] } | null
+  history?: { total: number; counts: Record<string, number>; rows: { day: string; time: string; kind: string; icon: IconName; title: string; body: string; who: string | null }[] }
   staff: { rank: string; since: string; sinceSet: boolean; today: string; temp: string | null } | null
 }
 
@@ -46,6 +47,29 @@ function StaffBox({ d, s }: { d: RiderData; s: NonNullable<RiderData['staff']> }
             <button className="ibtn" onClick={() => act('temp', { uid: d.id, days }, `Make ${d.name} Temp Staff for ${days} day(s)?`)}><Icon name="key" size={14} />Give</button></div></div>
         <div className="t3 sm">Every change is logged in #staff-log with your name.</div>
       </div>
+    </section>
+  )
+}
+
+const KIND_LABEL: Record<string, [string, string]> = { staff: ['staff action', 'staff actions'], del: ['deleted message', 'deleted messages'],
+  edit: ['edited message', 'edited messages'], join: ['join or leave', 'joins or leaves'], nick: ['name change', 'name changes'] }
+
+function History({ h, name }: { h: NonNullable<RiderData['history']>; name: string }) {
+  return (
+    <section><div className="sh"><h2>Mod log</h2><span className="t3 sm">Only staff see this</span></div>
+      {h.total ? <div className="card list ranklist modlog2">
+        <div className="row crow hsum">{Object.entries(h.counts).map(([k, n]) => (
+          <span key={k} className={`hchip k-${k}`}>{n} {KIND_LABEL[k]?.[n === 1 ? 0 : 1] ?? k}</span>))}</div>
+        {h.rows.slice(0, 5).map((r, i) => (
+          <div key={i} className="row crow" style={{ alignItems: 'flex-start' }}>
+            <span className={`mli k-${r.kind}`}><Icon name={r.icon} size={15} /></span>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div className="row" style={{ gap: 8 }}><div className="nm" style={{ fontSize: 14, flex: 1, minWidth: 0 }}>{r.title}</div>
+                <div className="t3 sm" style={{ whiteSpace: 'nowrap' }}>{r.day === 'Today' ? r.time : r.day.split(' ').slice(1).join(' ')}</div></div>
+              {r.body && <div className="txt t2 clamp2" style={{ marginTop: 2 }}>{r.body.split('\n').filter(l => !l.startsWith('Author:')).join(' · ')}</div>}
+            </div></div>))}
+        {h.total > 5 && <Link to={`/v2/staff/log?q=${encodeURIComponent(name)}`} className="row crow t2 sm">All {h.total} in the Mod log<Icon name="chev" size={14} /></Link>}
+      </div> : <div className="card slim"><Icon name="shield" size={18} /><span>Nothing about them in the last 200 Mod log entries.</span></div>}
     </section>
   )
 }
@@ -105,6 +129,7 @@ export default function Rider({ id }: { id: string }) {
         )}
 
         {d.staff && <StaffBox d={d} s={d.staff} />}
+        {d.history && <History h={d.history} name={d.name} />}
         {d.isMe && <>
           {d.push && <Notifications pushKey={d.push.key} topics={d.push.topics} />}
           <Link to="/v2/rules" className="card empty rules-link"><div className="iconbox"><Icon name="shield" /></div>

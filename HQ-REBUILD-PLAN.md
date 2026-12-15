@@ -66,8 +66,12 @@ real devices, never post about the app where Co-Owners can read it, restart the 
   and #staff-log lines). Shane's calls: Crew = face grids (4 per row), Ranks top 10 + Show all, Clips 8 + Show more,
   no photo hero (colour only), activity feed on Home (3 weeks backfilled by tools/feed_backfill.py), voice face grid at 5+.
   hqweb's tlocal()/discord_plain() return <time> tags: use hqv2.plain_time() on them.
-  **Still on today's app:** plate maker (/plate), notification switches (need the installable /v2 step: service worker +
+  **Still on today's app (plate maker moved 15 Dec, see below):** notification switches (need the installable /v2 step: service worker +
   manifest with /v2 scope), install card. Next: that step, then step 5 polish, step 6 ideas, testers, launch 30 Dec.
+- **Plate maker in /v2 (15 Dec):** /v2/plate (Pages/Plate.tsx). Data from /api/v2/plate (hqv2.plate: closed/unearned/
+  impounded/ok + options as data via hqv2.plate_groups, same groups as hqweb.plate_opts). Preview and save use today's
+  /api/m/plate-preview and plate-save (the preview reply now also carries `groups`). Preview sticks to the top on phones;
+  Save shows only once something changed. Plate and card image URLs carry ?v=<hash of the plate record> so a save shows at once.
 - **/v2 installable (15 Dec):** hq/web/public/{manifest.webmanifest (id/scope /v2/), sw.js (scope /v2/: network-first
   pages with the saved shell offline, built files kept, push + notification taps; old-app push URLs map to /v2/...)},
   served without login (hqweb.route lets /v2/sw.js and /v2/manifest.webmanifest through). Me has the real notification

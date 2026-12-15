@@ -67,6 +67,8 @@ async def api(hq, request):
         data = {**person(hq, me, 64), "staff": hqweb.app_staff(me)}
     elif what == "home":
         data = await home(hq, me)
+    elif what == "rider":
+        data = rider(hq, me, request.query.get("id", "me"))
     elif what == "crew":
         data = crew_list(hq)
     elif what == "ranks":
@@ -118,12 +120,14 @@ async def home(hq, me) -> dict:
     }
 
 
-def activity(hq, g, n: int = 5) -> list[dict]:
+def activity(hq, g, n: int = 5, uid: str | None = None) -> list[dict]:
     """Newest crew activity (feed.py) for Home: several level-ups by one rider within 12 hours show once, at the highest."""
     import feed
     import hqweb
     out, last_level = [], {}
     for e in reversed(feed.load()):
+        if uid and e["uid"] != uid:
+            continue
         m = g.get_member(int(e["uid"]))
         if not m or m.bot:
             continue
@@ -185,3 +189,26 @@ def crew_list(hq) -> dict:
     out = [{**person(hq, m, 128), "rank": hqweb.RANK_LOOK[r][0] if (r := crew.rank_of(m)) in hqweb.RANK_LOOK else None,
             "xp": hq.lv().xp(m.id), "username": m.name} for m in hq.humans()]
     return {"people": out, "ranks": [{"name": n, "color": c} for n, c in hqweb.RANK_LOOK.values()]}
+
+
+def rider(hq, me, uid: str) -> dict:
+    """Me and profile pages: the rider card, progress, stats, plate and their own recent activity."""
+    import hqweb
+    g = hq.guild()
+    m = me if uid == "me" else (g.get_member(int(uid)) if uid.isdigit() else None)
+    if not m or m.bot:
+        raise web.HTTPNotFound()
+    lv, into, need = levels.level_of(hq.lv().xp(m.id))
+    nxt = next(((l, n) for l, n in levels.badges() if l > lv), None)
+    pos = lambda which: next((k for k, (x, _) in enumerate(hq.table(which), 1) if x.id == m.id), None)
+    b = hq.badge(m)
+    tenure = next((r.name.replace("📅", "").strip() for r in m.roles if r.name.startswith("📅")), None)
+    plate = hq.bot.plates.cached(m.id)
+    return {**person(hq, m), "isMe": m.id == me.id, "viewerStaff": hqweb.app_staff(me),
+            "badge": levels.bare(b) if b else None, "into": into, "need": need,
+            "next": {"level": nxt[0], "badge": levels.bare(nxt[1]), "emoji": nxt[1].split(" ")[0]} if nxt else None,
+            "week": hq.lv().st["week"].get(str(m.id), 0), "weekPos": pos("week"),
+            "all": hq.lv().xp(m.id), "allPos": pos("xp"), "tenure": tenure, "inCrew": crew.rank_of(m) is not None,
+            "card": f"/card/{m.id}.png", "plate": f"/plate/{m.id}.png" if plate else None,
+            "hasPlate": bool(hq.bot.plates.rec(m.id)), "discord": f"https://discord.com/users/{m.id}",
+            "feed": activity(hq, g, 4, str(m.id))}

@@ -1,13 +1,12 @@
 import { useApi, useCountUp, type Person } from '../api'
 import { Av, Chip, Icon, Link, Podium } from '../ui'
+import { FeedRow, type Feed } from '../feed'
 
 type Clip = { kind: 'video' | 'image' | 'link'; src: string; thumb: string | null; site: string | null; jump: string
   cap: string; fires: number; ago: string; by: Person }
 type Voicer = Person & { muted: boolean; deaf: boolean; live: boolean }
 type You = Person & { into: number; need: number; week: number; weekPos: number | null; allPos: number | null
   next: { level: number; badge: string } | null }
-type Feed = { kind: 'level' | 'rank' | 'plate'; who: Person; ago: string; level?: number; badge?: string | null
-  joined?: boolean; rank?: string | null; plate?: string; text?: string | null }
 type HomeData = {
   greet: string; name: string; bls: number | null
   voice: { name: string; people: Voicer[] }[]; quiet: string[]; joinMain: string | null
@@ -79,22 +78,6 @@ function ClipTile({ c }: { c: Clip }) {
         <span className="r t3" style={{ whiteSpace: 'nowrap' }}>{c.fires ? `🔥 ${c.fires} · ` : ''}{c.ago}</span></div>
       <div className="cap">{c.cap || ' '}</div>
     </div>
-  )
-}
-
-function FeedRow({ e }: { e: Feed }) {
-  const what = e.kind === 'level' ? 'levelled up' : e.kind === 'rank' ? (e.joined ? 'joined the crew' : `made ${e.rank}`)
-    : e.text ? 'made a new plate' : 'updated their plate'
-  return (
-    <Link className="row frow" to={`/v2/u/${e.who.id}`}>
-      <span className="fav"><Av p={e.who} size={36} /><span className={`fk k-${e.kind}`}>
-        <Icon name={e.kind === 'level' ? 'trophy' : e.kind === 'rank' ? 'shield' : 'pen'} size={11} /></span></span>
-      <div className="ftxt"><div className="fl1"><b>{e.who.name}</b> {what}</div>
-        <div className="t3 mono">{e.ago} ago{e.badge && <> · <span className="acc">{e.badge}</span></>}</div></div>
-      {e.kind === 'level' && <span className="flv"><small className="mono">Lvl</small>{e.level}</span>}
-      {e.kind === 'rank' && e.who.chip[1] && <Chip p={e.who} />}
-      {e.kind === 'plate' && e.plate && <img className="plate" src={e.plate} alt="" loading="lazy" />}
-    </Link>
   )
 }
 

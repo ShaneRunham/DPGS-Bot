@@ -5,6 +5,7 @@ import { Icon, Link, type IconName } from './ui'
 import Home from './pages/Home'
 import Ranks from './pages/Ranks'
 import Crew from './pages/Crew'
+import Rider from './pages/Rider'
 
 const TABS: [string, IconName, string][] = [
   ['/v2/', 'home', 'Home'], ['/v2/clips', 'film', 'Clips'], ['/v2/ranks', 'trophy', 'Ranks'],
@@ -39,7 +40,7 @@ export default function App() {
   const path = usePath()
   const me = useApi<Me>('me')
   const tabs = me?.staff ? [...TABS, ['/v2/staff', 'shield', 'Staff'] as [string, IconName, string]] : TABS
-  const page = path === '/v2/' ? <Home /> : path === '/v2/ranks' ? <Ranks /> : path === '/v2/crew' ? <Crew /> : (() => {
+  const page = path === '/v2/' ? <Home /> : path === '/v2/ranks' ? <Ranks /> : path === '/v2/crew' ? <Crew /> : path === '/v2/me' ? <Rider key="me" id="me" /> : path.startsWith('/v2/u/') ? <Rider key={path} id={path.slice(6)} /> : (() => {
     const t = tabs.find(([h]) => h === path)
     return <NotYet title={t ? t[2] : 'Not found'} old={t ? path.replace('/v2', '') : '/'} />
   })()
@@ -55,7 +56,7 @@ export default function App() {
       <nav>
         <Link to="/v2/" className="side-brand"><img src="/static/icon.png" alt="" /><span>DPGS <b>HQ</b></span></Link>
         {tabs.map(([h, i, l]) => (
-          <Link key={h} to={h} className={h === path ? 'on' : ''}><span className="pill"><Icon name={i} size={22} /></span>{l}</Link>
+          <Link key={h} to={h} className={h === (path.startsWith('/v2/u/') ? '/v2/crew' : path) ? 'on' : ''}><span className="pill"><Icon name={i} size={22} /></span>{l}</Link>
         ))}
         {me && <div className="side-me"><img src={me.av} alt="" />
           <div style={{ minWidth: 0 }}><div className="nm">{me.name}</div><a href="/logout">Log out</a></div></div>}

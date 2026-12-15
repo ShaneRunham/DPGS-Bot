@@ -259,3 +259,16 @@ a.card.slim { color:var(--t1); } a.card.slim .i:first-child { color:var(--acc); 
   animation:shimmer 1.3s linear infinite; }
 .pic.bad { background:var(--s1); }
 @media (prefers-reduced-motion: reduce) { .pic.wait { animation:none; } }
+
+/* Clips */
+.seg4 { position:relative; display:grid; grid-template-columns:repeat(4, 1fr); padding:4px; border-radius:99px; background:var(--s1); border:1px solid var(--line); }
+.seg4 .knob { position:absolute; top:4px; bottom:4px; left:4px; width:calc(25% - 2px); border-radius:99px;
+  background:linear-gradient(180deg, #ff4f86, #e0134f); box-shadow:0 6px 20px -6px rgba(255,45,111,.7); transition:transform .35s cubic-bezier(.3,1.2,.5,1); }
+.seg4 button { position:relative; height:38px; border:0; background:none; font:600 13.5px Inter, sans-serif; color:var(--t2); cursor:pointer; transition:color .2s; }
+.seg4 button.on { color:#fff; }
+.tile.big .media { aspect-ratio:16/11; border-radius:20px; box-shadow:0 20px 50px -20px rgba(255,45,111,.55); }
+.tile.big .by .nm, .tile.big .by { font-size:14px; } .tile.big .cap { font-size:14px; }
+.tile .media { transition:transform .22s cubic-bezier(.3,.7,.4,1); } .tile .media:active { transform:scale(.97); }
+.lightbox video { max-width:100%; max-height:75vh; border-radius:14px; background:#000; }
+.lightbox .vjump { height:44px; padding:0 20px; font-size:14px; }
+@media (prefers-reduced-motion: reduce) { .seg4 .knob { transition:none; } }

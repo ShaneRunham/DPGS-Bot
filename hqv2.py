@@ -71,6 +71,8 @@ async def api(hq, request):
         data = await home(hq, me)
     elif what == "rider":
         data = rider(hq, me, request.query.get("id", "me"))
+    elif what == "clips":
+        data = await clips_list(hq)
     elif what == "crew":
         data = crew_list(hq)
     elif what == "ranks":
@@ -102,10 +104,7 @@ async def home(hq, me) -> dict:
         e = events[0]
         ride = {"name": e.name, "url": f"https://discord.com/events/{g.id}/{e.id}", "interested": e.user_count or 0,
                 "when": "Happening now" if e.status == discord.EventStatus.active else hqweb.tlocal(e.start_time)}
-    clips = []
-    for c in (await hq.clips())[:4]:
-        clips.append({"kind": c["kind"], "src": c["src"], "thumb": c["thumb"], "site": c.get("site"), "jump": c["jump"],
-                      "cap": c["cap"], "fires": c["fires"], "ago": hqweb.ago_text(c["t"]), "by": person(hq, c["by"], 64)})
+    clips = [clip(hq, c) for c in (await hq.clips())[:4]]
     h = dt.datetime.now(levels.UK).hour
     return {
         "greet": "Good morning" if 5 <= h < 12 else "Good afternoon" if 12 <= h < 18 else "Good evening",
@@ -217,3 +216,18 @@ def rider(hq, me, uid: str) -> dict:
             "card": f"/card/{m.id}.png", "plate": f"/plate/{m.id}.png" if plate else None,
             "hasPlate": bool(hq.bot.plates.rec(m.id)), "discord": f"https://discord.com/users/{m.id}",
             "feed": activity(hq, g, 4, str(m.id))}
+
+
+def clip(hq, c) -> dict:
+    import hqweb
+    return {"kind": c["kind"], "src": c["src"], "thumb": c["thumb"], "site": c.get("site"), "jump": c["jump"],
+            "cap": c["cap"], "fires": c["fires"], "ago": hqweb.ago_text(c["t"]), "t": int(c["t"].timestamp()),
+            "by": person(hq, c["by"], 64)}
+
+
+async def clips_list(hq) -> dict:
+    """Clips page: the newest #media posts (hqweb.clips, cached 3 min) and a link to post in #media."""
+    g = hq.guild()
+    ch = next((c for c in g.text_channels if c.name.split("・")[-1] == "media"), None)
+    return {"clips": [clip(hq, c) for c in await hq.clips()],
+            "post": f"https://discord.com/channels/{g.id}/{ch.id}" if ch else None}

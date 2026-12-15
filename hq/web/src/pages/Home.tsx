@@ -1,9 +1,9 @@
 import { useApi, useCountUp, type Person } from '../api'
 import { Av, Chip, Icon, Link, Podium } from '../ui'
 import { FeedRow, type Feed } from '../feed'
+import { ClipTile, Viewer, type Clip } from '../clips'
+import { useState } from 'react'
 
-type Clip = { kind: 'video' | 'image' | 'link'; src: string; thumb: string | null; site: string | null; jump: string
-  cap: string; fires: number; ago: string; by: Person }
 type Voicer = Person & { muted: boolean; deaf: boolean; live: boolean }
 type You = Person & { into: number; need: number; week: number; weekPos: number | null; allPos: number | null
   next: { level: number; badge: string } | null }
@@ -58,29 +58,6 @@ function Voice({ d }: { d: HomeData }) {
   )
 }
 
-function ClipTile({ c }: { c: Clip }) {
-  const badge = (label: string) => <span className="badge"><Icon name="play" size={12} />{label}</span>
-  const media = c.kind === 'link' ? (
-    <a className="media" href={c.src} target="_blank" rel="noopener">
-      {c.thumb ? <><img src={c.thumb} alt="" loading="lazy" />{badge(c.site ?? 'Clip')}</> : <>
-        <img className="sitebg" src={c.by.av} alt="" loading="lazy" />
-        <span className="site"><span className="playc"><Icon name="play" size={22} /></span><b>{c.site}</b><span className="t3 sm">Tap to watch</span></span>
-      </>}
-    </a>
-  ) : c.kind === 'video' ? (
-    <a className="media" href={c.jump}><img src={c.thumb ?? ''} alt="" loading="lazy" />{badge('Video')}</a>
-  ) : (
-    <a className="media" href={c.src}><img src={c.thumb ?? ''} alt={c.cap} loading="lazy" /></a>
-  )
-  return (
-    <div className="tile">{media}
-      <div className="by"><Av p={c.by} size={20} /><span className="nm">{c.by.name}</span>
-        <span className="r t3" style={{ whiteSpace: 'nowrap' }}>{c.fires ? `🔥 ${c.fires} · ` : ''}{c.ago}</span></div>
-      <div className="cap">{c.cap || ' '}</div>
-    </div>
-  )
-}
-
 function YouCard({ y }: { y: You }) {
   const level = useCountUp(y.level, 700)
   const pct = y.need ? Math.round(100 * y.into / y.need) : 100
@@ -129,6 +106,7 @@ function Hero({ d, bls }: { d: HomeData; bls: number }) {
 
 export default function Home() {
   const d = useApi<HomeData>('home', 20)
+  const [open, setOpen] = useState<Clip | null>(null)
   const bls = useCountUp(d?.bls ?? 0)
   return (
     <>
@@ -152,7 +130,7 @@ export default function Home() {
           </section>
           {d.clips.length > 0 && (
             <section className="rise" style={{ '--n': 4 } as React.CSSProperties}><div className="sh"><h3>Latest clips</h3><Link to="/v2/clips">All clips<Icon name="chev" size={16} /></Link></div>
-              <div className="clips swipe">{d.clips.map(c => <ClipTile key={c.jump} c={c} />)}</div></section>
+              <div className="clips swipe">{d.clips.map(c => <ClipTile key={c.jump} c={c} onOpen={setOpen} />)}</div></section>
           )}
           <section className="rise" style={{ '--n': 5 } as React.CSSProperties}><div className="sh"><h3>Top this week</h3><Link to="/v2/ranks">Leaderboard<Icon name="chev" size={16} /></Link></div>
             {d.top.length ? (
@@ -161,6 +139,7 @@ export default function Home() {
           </section>
         </main>
       )}
+      {open && <Viewer c={open} onClose={() => setOpen(null)} />}
     </>
   )
 }

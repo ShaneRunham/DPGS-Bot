@@ -869,7 +869,7 @@ class HQ:
                         web.get("/login", self.login), web.get("/auth/discord", self.auth_start), web.get("/auth", self.auth_done), web.post("/login", self.login_code), web.get("/logout", self.logout),
                         web.get("/manifest.webmanifest", self.manifest), web.get("/sw.js", self.sw), web.get("/offline", self.offline), web.get("/next", self.next_toggle),
                         web.get("/card/{uid}.png", self.card_png), web.get("/plate/{uid}.png", self.plate_png),
-                        web.get("/static/{name}", self.static), web.post("/api/m/{action}", self.mapi), web.post("/api/{action}", self.api)])
+                        web.get("/static/{name}", self.static), web.get("/v2", self.v2_page), web.get("/v2/{tail:.*}", self.v2_page), web.get("/api/v2/{what}", self.v2_api), web.post("/api/m/{action}", self.mapi), web.post("/api/{action}", self.api)])
         self.runner = web.AppRunner(app)
         await self.runner.setup()
         await web.TCPSite(self.runner, "127.0.0.1", port()).start()
@@ -1758,6 +1758,15 @@ class HQ:
         if name not in files:
             raise web.HTTPNotFound()
         return web.FileResponse(files[name], headers={"Cache-Control": "public, max-age=2592000"})
+
+    # --- the React rebuild at /v2/ (hqv2.py, Shane only until launch) -------------------------------------------------
+    async def v2_page(self, request):
+        import hqv2
+        return await hqv2.page(self, request)
+
+    async def v2_api(self, request):
+        import hqv2
+        return await hqv2.api(self, request)
 
     # --- staff actions -------------------------------------------------------------------------------------------------
     async def api(self, request):

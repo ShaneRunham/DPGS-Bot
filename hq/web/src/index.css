@@ -1,0 +1,5 @@
+/* Today's look first (legacy.css, copied from hqweb.py), then Tailwind's theme + utilities for new parts.
+   No Tailwind preflight: it would reset the old styles. */
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+@import "./legacy.css";

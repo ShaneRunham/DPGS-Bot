@@ -20,3 +20,5 @@ hq_launch.done
 hq_golive.done
 feed.json
 hq_delay.done
+hq/web/node_modules/
+hq/web/dist/

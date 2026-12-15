@@ -1,0 +1,95 @@
+"""The React rebuild of DPGS HQ (HQ-REBUILD-PLAN.md): serves hq/web/dist at /v2/ and its JSON at /api/v2/*.
+Shane only until launch. The data comes from the same helpers as today's HTML pages in hqweb.py."""
+import datetime as dt
+from pathlib import Path
+
+import discord
+from aiohttp import web
+
+import crew
+import levels
+
+DIST = Path(__file__).resolve().parent / "hq" / "web" / "dist"
+
+
+def may_see(m) -> bool:
+    import hqweb
+    return m.id == hqweb.SHANE
+
+
+def person(hq, m, size: int = 128) -> dict:
+    import hqweb
+    r = crew.rank_of(m)
+    if r in hqweb.RANK_LOOK:
+        chip = list(hqweb.RANK_LOOK[r])
+    elif any(crew.base(x.name) == crew.base(crew.NEW) for x in m.roles):
+        chip = ["New Rider", "#a1a1aa"]
+    else:
+        chip = ["Member", None]
+    return {"id": str(m.id), "name": hqweb.clean_name(m), "av": m.display_avatar.replace(size=size, format="png").url,
+            "chip": chip, "level": levels.level_of(hq.lv().xp(m.id))[0]}
+
+
+async def page(hq, request):
+    """index.html for every /v2/ path (the app does its own routing); built files from dist/assets."""
+    if not may_see(request["m"]):
+        raise web.HTTPFound("/")
+    tail = request.match_info.get("tail", "")
+    if tail.startswith("assets/"):
+        f = (DIST / tail).resolve()
+        if DIST in f.parents and f.is_file():
+            return web.FileResponse(f, headers={"Cache-Control": "public, max-age=31536000, immutable"})
+        raise web.HTTPNotFound()
+    index = DIST / "index.html"
+    if not index.exists():
+        return web.Response(text="Not built yet: cd hq/web && npm run build", status=503)
+    return web.FileResponse(index, headers={"Cache-Control": "no-store"})
+
+
+async def api(hq, request):
+    me = request["m"]
+    if not may_see(me):
+        raise web.HTTPForbidden()
+    what = request.match_info["what"]
+    if what == "me":
+        import hqweb
+        data = {**person(hq, me, 64), "staff": hqweb.app_staff(me)}
+    elif what == "home":
+        data = await home(hq, me)
+    else:
+        raise web.HTTPNotFound()
+    return web.json_response(data, headers={"Cache-Control": "no-store"})
+
+
+async def home(hq, me) -> dict:
+    import hqweb
+    g = hq.guild()
+    verified = discord.utils.get(g.roles, name="Verified")
+    vcs = [v for v in g.voice_channels if not v.name.startswith("🏍️・BLS")
+           and (crew.is_staff(me) or (verified and v.permissions_for(verified).view_channel))]
+    short = lambda v: v.name.split("・")[-1]
+    busy = [(v, [m for m in v.members if not m.bot]) for v in vcs]
+    main_vc = next((v for v in vcs if short(v) == "Main VC"), vcs[0] if vcs else None)
+    events = sorted([e for e in g.scheduled_events if e.status in (discord.EventStatus.scheduled, discord.EventStatus.active)],
+                    key=lambda e: e.start_time)
+    ride = None
+    if events:
+        e = events[0]
+        ride = {"name": e.name, "url": f"https://discord.com/events/{g.id}/{e.id}", "interested": e.user_count or 0,
+                "when": "Happening now" if e.status == discord.EventStatus.active else hqweb.tlocal(e.start_time)}
+    clips = []
+    for c in (await hq.clips())[:4]:
+        clips.append({"kind": c["kind"], "src": c["src"], "thumb": c["thumb"], "site": c.get("site"), "jump": c["jump"],
+                      "cap": c["cap"], "fires": c["fires"], "ago": hqweb.ago_text(c["t"]), "by": person(hq, c["by"], 64)})
+    h = dt.datetime.now(levels.UK).hour
+    return {
+        "greet": "Good morning" if 5 <= h < 12 else "Good afternoon" if 12 <= h < 18 else "Good evening",
+        "name": hqweb.clean_name(me),
+        "bls": hq.bot.blscount.last,
+        "voice": [{"name": short(v), "people": [person(hq, m) for m in ppl]} for v, ppl in busy if ppl],
+        "quiet": [short(v) for v, ppl in busy if not ppl],
+        "joinMain": f"https://discord.com/channels/{g.id}/{main_vc.id}" if main_vc else None,
+        "ride": ride,
+        "clips": clips,
+        "top": [{**person(hq, m, 64), "xp": x} for m, x in hq.table("week")[:3]],
+    }

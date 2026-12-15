@@ -99,7 +99,10 @@ real devices, never post about the app where Co-Owners can read it, restart the 
 - **iPhone checks (16 Dec):** Linux WebKit pass (Playwright docker, iPhone 15 Pro, 11 pages): no overflow/errors. Real iPhone 15
   iOS 17 Safari via BrowserStack Automate (free plan, 100 min; key in ~/.config/browserstack.env, not in git; script
   tools/hq-checks/bs_iphone.py, needs selenium + Appium-Python-Client in a venv): Home/Crew/plate/Ranks/Me all right, callout none, no link menu on long-press
-  (0.8 min used). Still Bryddz: Discord app links + notifications.
+  (0.8 min used). iPhone SE 2022 iOS 15: rank tiles/chips/podium went solid (Lightning CSS's color-mix fallback is the
+  full colour) -> @supports-not fallbacks in motion.css; long-press selected text -> a,button user-select:none. Fixed and
+  rechecked. Add to Home Screen on iPhone 15 (bs a2hs script): icon + name right, opens /v2/ standalone, signed in.
+  Still Bryddz: Discord app links + notifications. Today's app has raw color-mix (no build fallback), so it degrades fine.
 - **/v2 installable (15 Dec):** hq/web/public/{manifest.webmanifest (id/scope /v2/), sw.js (scope /v2/: network-first
   pages with the saved shell offline, built files kept, push + notification taps; old-app push URLs map to /v2/...)},
   served without login (hqweb.route lets /v2/sw.js and /v2/manifest.webmanifest through). Me has the real notification

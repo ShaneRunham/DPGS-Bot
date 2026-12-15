@@ -9,6 +9,7 @@ import discord, cards
 
 SHANE, BRYDZ = 000000000000000000, 000000000000000000
 STAFF = {000000000000000000, 000000000000000000}   # Kingpin, Wheelie racer
+IPHONE = {BRYDZ, 000000000000000000}   # Rookie, jorgeskies (Shane 15 Dec: Jorge has an iPhone)
 NAMES = {000000000000000000: "Kingpin", 000000000000000000: "Wheelie racer", BRYDZ: "Rookie",
          000000000000000000: "n0tjxrge787"}
 URL, IMAGE = "https://dpgs-hq.tailnet.ts.net/v2/", HERE / "assets" / "hq-v2-testers.png"
@@ -19,7 +20,7 @@ def card(uid: int) -> discord.Embed:
                              "🪪 A new **plate maker** · 🟢 who's online on Crew\n📜 The rules and who to ask", False)]
     if uid in STAFF:
         fields.append(("🛡️ For staff", "The Staff tab: **Notify everyone** and the Mod log\n**History** on member profiles", False))
-    if uid == BRYDZ:
+    if uid in IPHONE:
         fields.append(("📱 On your iPhone", "Check **Join** and **Open in Discord** open the Discord app\nOnce it's on your home screen, "
                                             "turn on **Notifications** on Me", False))
     fields += [("Install it", "Tap **Install** on Home\niPhone: Safari › Share › Add to Home Screen", True),

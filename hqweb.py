@@ -78,7 +78,7 @@ TESTERS = {000000000000000000,   # Kingpin (Founder)
            000000000000000000,   # Wheelie racer (Owner)
            000000000000000000,   # Rookie (Elite, not staff): iPhone tester, Shane 2026-12-11
            000000000000000000,   # shanerunhamalt: Shane's alt, tests the normal-member view (Shane 2026-12-11)
-           000000000000000000}    # jorgeskies (n0tjxrge787, Elite, not staff): v2 tester, Shane 2026-12-15
+           000000000000000000}    # jorgeskies (n0tjxrge787, Elite, not staff, iPhone): v2 tester, Shane 2026-12-15
 
 
 def allowed(m) -> bool:

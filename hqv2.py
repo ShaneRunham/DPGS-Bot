@@ -107,6 +107,8 @@ async def api(hq, request):
         data = ranks(hq, me, request.query.get("all") == "1")
     elif what == "plate":
         data = plate(hq, me)
+    elif what == "news":
+        data = {"posts": await hq.cached("news2", 120, lambda: news(hq))}
     elif what == "rules":
         data = await hq.cached("rules2", 600, lambda: rules(hq))
     else:
@@ -150,6 +152,7 @@ async def home(hq, me) -> dict:
         "top": [{**person(hq, m, 64), "xp": x} for m, x in hq.table("week")[:3]],
         "you": you(hq, me),
         "feed": activity(hq, g),
+        "news": (await hq.cached("news2", 120, lambda: news(hq)))[:2],
     }
 
 
@@ -512,3 +515,113 @@ async def rules(hq) -> dict:
     staff = [{"role": lab, "people": [person(hq, m, 64) for m in sorted(groups[k], key=lambda m: name_of(m).lower())]}
              for k, lab in ROLE_ORDER if groups[k]]
     return {"sections": sections, "staff": staff}
+
+
+# --- #announcements in the app (step 6 idea a) ------------------------------------------------------------------------
+NEWS_CH = 000000000000000000
+
+
+def discord_html(text: str, g) -> str:
+    """Discord markdown as safe HTML: everything is escaped first, then only our own tags are added back.
+    Headings, -# small print, lists, bold/italic/underline/strike/code, links, custom emoji (as images), mentions as names."""
+    import html
+    import re
+    import hqweb
+
+    def emoji(m):
+        anim, name, eid = m.group(1), m.group(2), m.group(3)
+        return f'<img class="emo" src="https://cdn.discordapp.com/emojis/{eid}.{"gif" if anim else "webp"}?size=48" alt=":{name}:">'
+
+    def user(m):
+        mem = g.get_member(int(m.group(1))) if g else None
+        return f'<b class="men">@{html.escape(name_of(mem) if mem else "someone")}</b>'
+
+    def role(m):
+        r = g.get_role(int(m.group(1))) if g else None
+        return f'<b class="men">@{html.escape(crew.base(r.name) if r else "role")}</b>'
+
+    def chan(m):
+        c = g.get_channel(int(m.group(1))) if g else None
+        return f'<b class="men">#{html.escape(c.name.split("・")[-1] if c else "channel")}</b>'
+
+    def when(m):
+        t = dt.datetime.fromtimestamp(int(m.group(1)), levels.UK)
+        return f"{t:%a %-d %b, %H:%M}"
+
+    def inline(s: str) -> str:
+        s = re.sub(r"&lt;(a?):(\w+):(\d+)&gt;", emoji, s)
+        s = re.sub(r"&lt;@!?(\d+)&gt;", user, s)
+        s = re.sub(r"&lt;@&amp;(\d+)&gt;", role, s)
+        s = re.sub(r"&lt;#(\d+)&gt;", chan, s)
+        s = re.sub(r"&lt;t:(\d+)(?::\w)?&gt;", when, s)
+        s = re.sub(r"\[([^\]]+)\]\((https://[^)\s]+)\)", r'<a href="\2" target="_blank" rel="noopener">\1</a>', s)
+        s = re.sub(r"(?<![\"'>=])(https://[^\s<]+)", r'<a href="\1" target="_blank" rel="noopener">\1</a>', s)
+        s = re.sub(r"`([^`]+)`", r"<code>\1</code>", s)
+        s = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", s)
+        s = re.sub(r"__(.+?)__", r"<u>\1</u>", s)
+        s = re.sub(r"~~(.+?)~~", r"<s>\1</s>", s)
+        s = re.sub(r"(?<![\w*])\*(?!\s)(.+?)(?<!\s)\*(?![\w*])", r"<i>\1</i>", s)
+        return s
+
+    out, items = [], []
+    def flush():
+        if items:
+            out.append("<ul>" + "".join(f"<li>{x}</li>" for x in items) + "</ul>")
+            items.clear()
+    for raw in html.escape(text or "", quote=True).splitlines():
+        line = raw.strip()
+        m = re.match(r"^\s*[-*] (.+)", raw)
+        if m and not line.startswith("-# "):
+            items.append(inline(m.group(1)))
+            continue
+        flush()
+        if not line or line.strip("[]") in ("@everyone", "@here"):   # a ping on its own line means nothing in the app
+            continue
+        h = re.match(r"^(#{1,3}) (.+)", line)
+        if h:
+            out.append(f"<h{len(h.group(1)) + 2}>{inline(h.group(2))}</h{len(h.group(1)) + 2}>")
+        elif line.startswith("-# "):
+            out.append(f'<p class="small">{inline(line[3:])}</p>')
+        elif line.startswith("&gt; "):
+            out.append(f"<blockquote>{inline(line[5:])}</blockquote>")
+        else:
+            out.append(f"<p>{inline(line)}</p>")
+    flush()
+    return "".join(out)
+
+
+async def news(hq, n: int = 15) -> list[dict]:
+    """The newest #announcements posts as cards: text (as safe HTML), first picture, poll results, who and when."""
+    g = hq.guild()
+    ch = g.get_channel(NEWS_CH) if g else None
+    if not ch:
+        return []
+    out, now = [], dt.datetime.now(levels.UK)
+    async for m in ch.history(limit=n):
+        body = discord_html(m.content, g)
+        img = next((a.url for a in m.attachments if (a.content_type or "").startswith("image/")), None)
+        for e in m.embeds:
+            if e.title:
+                body += f"<h4>{discord_html(e.title, g)[3:-4]}</h4>"
+            if e.description:
+                body += discord_html(e.description, g)
+            img = img or (e.image.url if e.image else None) or (e.thumbnail.url if e.thumbnail else None)
+        poll = None
+        if m.poll:
+            total = m.poll.total_votes or 0
+            poll = {"q": m.poll.question if isinstance(m.poll.question, str) else str(m.poll.question),
+                    "answers": [{"text": a.text or "", "votes": a.vote_count, "pct": round(100 * a.vote_count / total) if total else 0}
+                                for a in m.poll.answers],
+                    "total": total, "done": m.poll.is_finalised()}
+        if not body and not img and not poll:
+            continue
+        t = m.created_at.astimezone(levels.UK)
+        days = (now.date() - t.date()).days
+        when = "Today" if days == 0 else "Yesterday" if days == 1 else f"{t:%a %-d %b}"
+        who = m.author if isinstance(m.author, discord.Member) else g.get_member(m.author.id)
+        if who and who.bot:   # the bot posts for Shane (announce.py): credit the people, not the bot
+            who = None
+        out.append({"id": str(m.id), "when": f"{when} · {t:%H:%M}", "t": m.created_at.timestamp(),
+                    "by": person(hq, who, 64) if who else None, "html": body, "img": img, "poll": poll,
+                    "jump": m.jump_url})
+    return out

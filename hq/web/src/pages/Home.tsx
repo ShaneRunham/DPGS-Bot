@@ -4,11 +4,13 @@ import { FeedRow, type Feed } from '../feed'
 import { ClipTile, Viewer, type Clip } from '../clips'
 import { useState } from 'react'
 import { InstallCard } from '../install'
+import { NewsCard, type Post } from '../news'
 
 type Voicer = Person & { muted: boolean; deaf: boolean; live: boolean }
 type You = Person & { into: number; need: number; week: number; weekPos: number | null; allPos: number | null
   next: { level: number; badge: string } | null }
 type HomeData = {
+  news?: Post[]
   greet: string; name: string; bls: number | null
   voice: { name: string; people: Voicer[] }[]; quiet: string[]; joinMain: string | null
   ride: { name: string; url: string; when: string; interested: number } | null
@@ -116,6 +118,8 @@ export default function Home() {
         <main style={{ marginTop: 14 }}>
           <InstallCard />
           {d.you && <YouCard y={d.you} />}
+          {d.news?.[0] && <section className="rise" style={{ '--n': 2 } as React.CSSProperties}><div className="sh"><h2>Announcements</h2><Link to="/v2/news">All news<Icon name="chev" size={16} /></Link></div>
+            <Link to="/v2/news" className="newslink"><NewsCard p={d.news[0]} compact /></Link></section>}
           <section className="rise" style={{ '--n': 2 } as React.CSSProperties}><div className="sh"><h2>In voice</h2><span className="live"><i />Live</span></div><Voice d={d} /></section>
           {d.feed?.length > 0 && (
             <section className="rise" style={{ '--n': 3 } as React.CSSProperties}><div className="sh"><h2>Crew activity</h2></div>

@@ -84,3 +84,34 @@ class NameTest(unittest.TestCase):
         self.assertEqual(hqv2.name_of(m), "73snow")
         m = types.SimpleNamespace(nick="Bear777 (@bear)", global_name="x", name="b", display_name="Bear777 (@bear)")
         self.assertEqual(hqv2.name_of(m), "Bear777")
+
+
+class NewsHtmlTest(unittest.TestCase):
+    """#announcements text in the app: Discord markdown becomes HTML, and nothing in a post can inject its own tags."""
+    class G:
+        def get_member(self, i): return None
+        def get_role(self, i): return None
+        def get_channel(self, i): return None
+
+    def html(self, text):
+        import hqv2
+        return hqv2.discord_html(text, self.G())
+
+    def test_escapes_tags(self):
+        out = self.html('hi <script>alert(1)</script> <img src=x onerror=alert(1)>')
+        self.assertNotIn("<script", out)
+        self.assertNotIn("<img src=x", out)
+
+    def test_markdown(self):
+        out = self.html("# Big\n- **one**\n- two\n-# small")
+        self.assertIn("<h3>Big</h3>", out)
+        self.assertIn("<ul><li><b>one</b></li><li>two</li></ul>", out)
+        self.assertIn('<p class="small">small</p>', out)
+
+    def test_only_https_links(self):
+        out = self.html("[x](javascript:alert(1)) [y](https://ok.example)")
+        self.assertNotIn('href="javascript', out)
+        self.assertIn('href="https://ok.example"', out)
+
+    def test_ping_line_dropped(self):
+        self.assertEqual(self.html("[@everyone]\nHello"), "<p>Hello</p>")

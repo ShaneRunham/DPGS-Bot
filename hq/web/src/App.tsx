@@ -11,6 +11,7 @@ import Staff from './pages/Staff'
 import ModLog from './pages/ModLog'
 import Plate from './pages/Plate'
 import Rules from './pages/Rules'
+import News from './pages/News'
 
 const TABS: [string, IconName, string][] = [
   ['/v2/', 'home', 'Home'], ['/v2/clips', 'film', 'Clips'], ['/v2/ranks', 'trophy', 'Ranks'],
@@ -45,7 +46,7 @@ export default function App() {
   const path = usePath()
   const me = useApi<Me>('me')
   const tabs = me?.staff ? [...TABS, ['/v2/staff', 'shield', 'Staff'] as [string, IconName, string]] : TABS
-  const page = path === '/v2/' ? <Home /> : path === '/v2/ranks' ? <Ranks /> : path === '/v2/crew' ? <Crew /> : path === '/v2/clips' ? <Clips /> : path === '/v2/staff' && me?.staff ? <Staff /> : path === '/v2/staff/log' && me?.staff ? <ModLog /> : path === '/v2/me' ? <Rider key="me" id="me" /> : path === '/v2/plate' ? <Plate /> : path === '/v2/rules' ? <Rules /> : path.startsWith('/v2/u/') ? <Rider key={path} id={path.slice(6)} /> : (() => {
+  const page = path === '/v2/' ? <Home /> : path === '/v2/ranks' ? <Ranks /> : path === '/v2/crew' ? <Crew /> : path === '/v2/clips' ? <Clips /> : path === '/v2/staff' && me?.staff ? <Staff /> : path === '/v2/staff/log' && me?.staff ? <ModLog /> : path === '/v2/me' ? <Rider key="me" id="me" /> : path === '/v2/plate' ? <Plate /> : path === '/v2/rules' ? <Rules /> : path === '/v2/news' ? <News /> : path.startsWith('/v2/u/') ? <Rider key={path} id={path.slice(6)} /> : (() => {
     const t = tabs.find(([h]) => h === path)
     return <NotYet title={t ? t[2] : 'Not found'} old={t ? path.replace('/v2', '') : '/'} />
   })()

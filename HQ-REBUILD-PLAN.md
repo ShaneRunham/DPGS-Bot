@@ -74,6 +74,13 @@ real devices, never post about the app where Co-Owners can read it, restart the 
   Save shows only once something changed. Redone same day after Shane's "could look better": plate + category tabs pinned,
   one category below as picture tiles. Thumbnails: tools/plate_swatches.py -> hq/swatch/ (gitignored, served at /v2/sw/);
   rerun it after adding a design, font or frame. Plate and card image URLs carry ?v=<hash of the plate record> so a save shows at once.
+- **Step 5 polish (16 Dec):** tools/hq-checks/v2_audit.py (every /v2 page, phone size, CPU 4x slower: timing, fps, tap targets,
+  names, impeccable detect over CDP; report in /tmp/hq-checks/v2/report.json). Before: 16 contrast fails, 78 tiny labels,
+  unnamed links, h1->h3 jumps, <44px targets. Fixed: --t3 #71717a->#8b8b94, pink buttons/switches #e62a66->#c70c45
+  (white text passes; --acc itself unchanged), labels min 11px, section titles h2, avatar/clip links named, targets 44px,
+  shimmer off with reduced motion, Home "Get pinged" pointed at /v2/me. All pages 60 fps idle + scroll, LCP 0.2-0.9 s.
+  Kept on purpose (Shane's BLS look): pink glows, pill above titles, Inter, springy switches, "Lvl" 9.5px badge caption.
+  Still to do: the same checks on Shane's real phone (needs Wireless debugging on).
 - **/v2 installable (15 Dec):** hq/web/public/{manifest.webmanifest (id/scope /v2/), sw.js (scope /v2/: network-first
   pages with the saved shell offline, built files kept, push + notification taps; old-app push URLs map to /v2/...)},
   served without login (hqweb.route lets /v2/sw.js and /v2/manifest.webmanifest through). Me has the real notification

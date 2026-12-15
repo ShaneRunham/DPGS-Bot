@@ -49,7 +49,7 @@ export function Notifications({ pushKey, topics }: { pushKey: string; topics: To
   const line = { wait: 'Checking…', none: "This browser can't do notifications.", blocked: 'Blocked for this site. Allow them in your browser settings.',
     ios: 'On iPhone, install the app first (Share › Add to Home Screen), then open it from there.', off: 'Off on this device', on: 'On for this device' }[state]
   return (
-    <section><div className="sh"><h3>Notifications</h3></div>
+    <section><div className="sh"><h2>Notifications</h2></div>
       <div className="card pad">
         <div className="row"><div className="iconbox"><Icon name="bell" /></div>
           <div style={{ flex: 1, minWidth: 0 }}><div className="nm">On this device</div><div className="t2 sm">{line}</div></div>

@@ -64,7 +64,7 @@ export default function Crew() {
         )}
         {d && !everyone && groups.filter(g => g.people.length || !q).map((g, i) => (
           <section key={g.name} id={`r-${g.name}`} className="rise" style={{ '--n': 3 + i, scrollMarginTop: 16 } as React.CSSProperties}>
-            <div className="sh"><h3 style={{ '--dot': g.color } as React.CSSProperties} className="rk">{g.name} riders · {g.people.length}</h3></div>
+            <div className="sh"><h2 style={{ '--dot': g.color } as React.CSSProperties} className="rk">{g.name} riders · {g.people.length}</h2></div>
             <div className="card cgrid">{g.people.length ? g.people.map(r => <Face key={r.id} r={r} color={g.color} />)
               : <div className="t3" style={{ gridColumn: '1 / -1', padding: '4px 4px' }}>Nobody yet</div>}</div>
           </section>

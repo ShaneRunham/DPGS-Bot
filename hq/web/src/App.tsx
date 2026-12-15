@@ -54,7 +54,7 @@ export default function App() {
       <div className="top">
         <img className="logo" src="/static/icon.png" alt="" />
         <div className="brand">DPGS <b>HQ</b></div>
-        <Link to="/v2/me" className="r">{me && <img className="me" src={me.av} alt="" />}</Link>
+        <Link to="/v2/me" className="r" label="Me">{me && <img className="me" src={me.av} alt="" />}</Link>
       </div>
       <div className="page">{page}</div>
       <nav>

@@ -116,25 +116,25 @@ export default function Home() {
         <main style={{ marginTop: 14 }}>
           <InstallCard />
           {d.you && <YouCard y={d.you} />}
-          <section className="rise" style={{ '--n': 2 } as React.CSSProperties}><div className="sh"><h3>In voice</h3><span className="live"><i />Live</span></div><Voice d={d} /></section>
+          <section className="rise" style={{ '--n': 2 } as React.CSSProperties}><div className="sh"><h2>In voice</h2><span className="live"><i />Live</span></div><Voice d={d} /></section>
           {d.feed?.length > 0 && (
-            <section className="rise" style={{ '--n': 3 } as React.CSSProperties}><div className="sh"><h3>Crew activity</h3></div>
+            <section className="rise" style={{ '--n': 3 } as React.CSSProperties}><div className="sh"><h2>Crew activity</h2></div>
               <div className="card list feed">{d.feed.map((e, i) => <FeedRow key={`${e.kind}${e.who.id}${e.ago}${i}`} e={e} />)}</div></section>
           )}
-          <section className="rise" style={{ '--n': 3 } as React.CSSProperties}><div className="sh"><h3>Next rideout</h3></div>
+          <section className="rise" style={{ '--n': 3 } as React.CSSProperties}><div className="sh"><h2>Next rideout</h2></div>
             {d.ride ? (
               <a className="card empty" href={d.ride.url}><div className="iconbox"><Icon name="cal" /></div>
                 <div style={{ flex: 1 }}><div className="nm">{d.ride.name}</div><div className="t2 sm">{d.ride.when} · {d.ride.interested} interested</div></div>
                 <span className="ibtn">Interested</span></a>
             ) : (
-              <div className="card slim"><Icon name="cal" size={18} /><span>No rides planned yet</span><a href="/me" className="r">Get pinged<Icon name="chev" size={14} /></a></div>
+              <div className="card slim"><Icon name="cal" size={18} /><span>No rides planned yet</span><Link to="/v2/me" className="r">Get pinged<Icon name="chev" size={14} /></Link></div>
             )}
           </section>
           {d.clips.length > 0 && (
-            <section className="rise" style={{ '--n': 4 } as React.CSSProperties}><div className="sh"><h3>Latest clips</h3><Link to="/v2/clips">All clips<Icon name="chev" size={16} /></Link></div>
+            <section className="rise" style={{ '--n': 4 } as React.CSSProperties}><div className="sh"><h2>Latest clips</h2><Link to="/v2/clips">All clips<Icon name="chev" size={16} /></Link></div>
               <div className="clips swipe">{d.clips.map(c => <ClipTile key={c.jump} c={c} onOpen={setOpen} />)}</div></section>
           )}
-          <section className="rise" style={{ '--n': 5 } as React.CSSProperties}><div className="sh"><h3>Top this week</h3><Link to="/v2/ranks">Leaderboard<Icon name="chev" size={16} /></Link></div>
+          <section className="rise" style={{ '--n': 5 } as React.CSSProperties}><div className="sh"><h2>Top this week</h2><Link to="/v2/ranks">Leaderboard<Icon name="chev" size={16} /></Link></div>
             {d.top.length ? (
               <Podium top={d.top} me={d.you?.id} />
             ) : <div className="card pad t2">No XP yet this week</div>}

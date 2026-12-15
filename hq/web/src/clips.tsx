@@ -10,16 +10,16 @@ export function ClipTile({ c, onOpen, big }: { c: Clip; onOpen?: (c: Clip) => vo
   const badge = (label: string) => <span className="badge"><Icon name="play" size={12} />{label}</span>
   const open = (e: React.MouseEvent) => { if (onOpen && c.kind !== 'link') { e.preventDefault(); onOpen(c) } }
   const media = c.kind === 'link' ? (
-    <a className="media" href={c.src} target="_blank" rel="noopener">
+    <a className="media" href={c.src} target="_blank" rel="noopener" aria-label={`Watch ${c.by.name}'s clip on ${c.site ?? 'the web'}`}>
       {c.thumb ? <><img src={c.thumb} alt="" loading="lazy" />{badge(c.site ?? 'Clip')}</> : <>
         <img className="sitebg" src={c.by.av} alt="" loading="lazy" />
         <span className="site"><span className="playc"><Icon name="play" size={22} /></span><b>{c.site}</b><span className="t3 sm">Tap to watch</span></span>
       </>}
     </a>
   ) : c.kind === 'video' ? (
-    <a className="media" href={c.jump} onClick={open}><img src={c.thumb ?? ''} alt="" loading="lazy" />{badge('Video')}</a>
+    <a className="media" href={c.jump} onClick={open} aria-label={`Play ${c.by.name}'s video`}><img src={c.thumb ?? ''} alt="" loading="lazy" />{badge('Video')}</a>
   ) : (
-    <a className="media" href={c.src} onClick={open}><img src={c.thumb ?? ''} alt={c.cap} loading="lazy" /></a>
+    <a className="media" href={c.src} onClick={open} aria-label={`Open ${c.by.name}'s photo`}><img src={c.thumb ?? ''} alt={c.cap} loading="lazy" /></a>
   )
   return (
     <div className={`tile${big ? ' big' : ''}`}>{media}

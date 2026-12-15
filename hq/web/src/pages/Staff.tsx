@@ -30,13 +30,13 @@ export default function Staff() {
           <div className="t3 sm">{Math.max(0, d.max - d.count)} spots left · goes up by itself when someone passes a tryout</div>
         </div>
 
-        <section className="rise" style={{ '--n': 2 } as React.CSSProperties}><div className="sh"><h3>Tryouts to do</h3></div>
+        <section className="rise" style={{ '--n': 2 } as React.CSSProperties}><div className="sh"><h2>Tryouts to do</h2></div>
           {d.tryouts.length ? <div className="card list ranklist">{d.tryouts.map(p => (
             <Link key={p.id} className="row crow" to={`/v2/u/${p.id}`}><Av p={p} size={36} /><div className="nm ell" style={{ flex: 1 }}>{p.name}</div><span className="ibtn">Set rank</span></Link>))}</div>
             : <div className="card slim"><Icon name="users" size={18} /><span>Nobody waiting. New members show up here when they verify.</span></div>}
         </section>
 
-        <section className="rise" style={{ '--n': 3 } as React.CSSProperties}><div className="sh"><h3>Night watch</h3>
+        <section className="rise" style={{ '--n': 3 } as React.CSSProperties}><div className="sh"><h2>Night watch</h2>
           <span className="live" style={{ color: d.watch.color }}><i style={{ background: d.watch.color }} />{d.watch.label}</span></div>
           <div className="card list ranklist inbox2">
             <div className="row crow"><div className="iconbox"><Icon name="moon" /></div><div className="t2 sm" style={{ flex: 1 }}>{d.watch.text} Alerts go to Shane's DMs and show here.</div></div>
@@ -57,7 +57,7 @@ export default function Staff() {
         <Link to="/v2/staff/log" className="card empty rise" ><div className="iconbox"><Icon name="shield" /></div>
           <div style={{ flex: 1, minWidth: 0 }}><div className="nm">Mod log</div><div className="t2 sm" style={{ marginTop: 2 }}>Staff actions, deleted messages, leaves · searchable</div></div><Icon name="chev" /></Link>
 
-        <section className="rise" style={{ '--n': 4 } as React.CSSProperties}><div className="sh"><h3>Quiet · {d.quiet.length}</h3></div>
+        <section className="rise" style={{ '--n': 4 } as React.CSSProperties}><div className="sh"><h2>Quiet · {d.quiet.length}</h2></div>
           <div className="t2 sm" style={{ padding: '0 4px' }}>{d.never && d.since ? `${d.never} not seen since tracking began on ${d.since}. ` : ''}Nudge sends a friendly DM (once a week each).</div>
           <div className="card list ranklist">{d.quiet.length ? d.quiet.slice(0, allQuiet ? undefined : 5).map(m => (
             <div key={m.id} className="row crow">

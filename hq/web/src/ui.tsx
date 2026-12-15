@@ -33,9 +33,9 @@ export function go(to: string) {
   else swap()
 }
 
-export function Link({ to, className, children }: { to: string; className?: string; children: React.ReactNode }) {
+export function Link({ to, className, children, label }: { to: string; className?: string; children: React.ReactNode; label?: string }) {
   return (
-    <a href={to} className={className} onClick={e => {
+    <a href={to} className={className} aria-label={label} onClick={e => {
       if (e.metaKey || e.ctrlKey || e.shiftKey || !to.startsWith('/v2')) return
       e.preventDefault()
       if (to !== location.pathname) go(to)

@@ -35,7 +35,7 @@ export default function Clips() {
           {KINDS.map(([k, l]) => <button key={k} className={k === f ? 'on' : ''} onClick={() => pick(k)}>{l}</button>)}
         </div>
         {featured && (
-          <section className="rise" style={{ '--n': 2 } as React.CSSProperties}><div className="sh"><h3>Top clip</h3></div>
+          <section className="rise" style={{ '--n': 2 } as React.CSSProperties}><div className="sh"><h2>Top clip</h2></div>
             <ClipTile c={featured} onOpen={setOpen} big /></section>
         )}
         {d && (rest.length ? (

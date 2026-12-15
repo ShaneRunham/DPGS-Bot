@@ -30,7 +30,7 @@ function StaffBox({ d, s }: { d: RiderData; s: NonNullable<RiderData['staff']> }
   const [day, setDay] = useState(s.since)
   const [days, setDays] = useState(3)
   return (
-    <section><div className="sh"><h3>Staff controls</h3><span className="t3 sm">Only staff see this</span></div>
+    <section><div className="sh"><h2>Staff controls</h2><span className="t3 sm">Only staff see this</span></div>
       <div className="card pad staffbox">
         <div><div className="mono lblm">Crew rank</div>
           <div className="opt">{RANKS.map(([v, l, c]) => (
@@ -75,7 +75,7 @@ export default function Rider({ id }: { id: string }) {
           </> : <a className="obtn" href={d.discord}><Icon name="send" size={18} />Open in Discord</a>}
         </div>
 
-        <section className="rise" style={{ '--n': 3 } as React.CSSProperties}><div className="sh"><h3>Progress</h3></div>
+        <section className="rise" style={{ '--n': 3 } as React.CSSProperties}><div className="sh"><h2>Progress</h2></div>
           <div className="card pad prog">
             <div className="row"><div className="lvl"><small className="mono">Lvl</small>{level}</div>
               <div className="r t2 sm">{n(d.need - d.into)} XP to level {d.level + 1}</div></div>
@@ -92,13 +92,13 @@ export default function Rider({ id }: { id: string }) {
         </div>
 
         {d.plate && (
-          <section className="rise" style={{ '--n': 5 } as React.CSSProperties}><div className="sh"><h3>Plate</h3></div>
+          <section className="rise" style={{ '--n': 5 } as React.CSSProperties}><div className="sh"><h2>Plate</h2></div>
             <button className="card pad platebox" onClick={() => setZoom(`${d.plate}&w=1400`)} aria-label="Open plate"><Pic src={d.plate} alt="Plate" ratio="1200/729" className="platepic" /></button>
           </section>
         )}
 
         {d.feed.length > 0 && (
-          <section className="rise" style={{ '--n': 6 } as React.CSSProperties}><div className="sh"><h3>Recent</h3></div>
+          <section className="rise" style={{ '--n': 6 } as React.CSSProperties}><div className="sh"><h2>Recent</h2></div>
             <div className="card list feed">{d.feed.map((e, i) => <FeedRow key={i} e={e} own />)}</div></section>
         )}
 

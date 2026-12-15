@@ -107,6 +107,8 @@ async def api(hq, request):
         data = ranks(hq, me, request.query.get("all") == "1")
     elif what == "plate":
         data = plate(hq, me)
+    elif what == "rules":
+        data = await hq.cached("rules2", 600, lambda: rules(hq))
     else:
         raise web.HTTPNotFound()
     return web.json_response(data, headers={"Cache-Control": "no-store"})
@@ -470,3 +472,43 @@ async def post(hq, request):
                                      f"{people} people): **{title}** · {body} · opens {PAGES[url]}")
         return web.json_response({"text": f"Sent to {sent} device{'s' if sent != 1 else ''}"})
     raise web.HTTPNotFound()
+
+
+# --- rules + who to ask (step 6 idea f: the #rules card as it is, Shane 11 Dec) ---------------------------------------
+RULES_CH, RULES_MSG = 000000000000000000, 000000000000000000
+ROLE_ORDER = [("founder", "Founder"), ("owner", "Owner"), ("coowner", "Co-Owner"), ("higherups", "Higher Ups"), ("staff", "Staff")]
+
+
+async def rules(hq) -> dict:
+    """The #rules card (two embeds: server rules, rideout rules) as sections of numbered rules + the punishment ladder,
+    and the staff to ask, highest role first."""
+    import re
+    import hqweb
+    import plates
+    g = hq.guild()
+    sections = []
+    try:
+        msg = await g.get_channel(RULES_CH).fetch_message(RULES_MSG)
+    except (discord.HTTPException, AttributeError):
+        msg = None
+    for e in (msg.embeds if msg else []):
+        items = []
+        for line in (e.description or "").splitlines():
+            m = re.match(r"\s*(?:<a?:\w+:\d+>\s*)?\*\*(.+?)\*\*\s*(.*)", line)
+            if m:
+                items.append({"title": m.group(1).strip().rstrip("."), "text": hqweb.discord_plain(m.group(2), g).strip()})
+        ladder, note = [], ""
+        for f in e.fields:
+            lines = f.value.splitlines()
+            ladder = [x.strip() for x in lines[0].split("›")] if lines else []
+            note = " ".join(hqweb.discord_plain(x.removeprefix("-#").strip(), g) for x in lines[1:])
+        sections.append({"title": e.title or "", "rules": items, "ladder": ladder, "note": note,
+                         "foot": (e.footer.text or "").split("·")[-1].strip() if e.footer else ""})
+    groups = {k: [] for k, _ in ROLE_ORDER}
+    for m in hq.humans():
+        k = plates.role_key(m)
+        if k and m.id != ALT:
+            groups[k].append(m)
+    staff = [{"role": lab, "people": [person(hq, m, 64) for m in sorted(groups[k], key=lambda m: name_of(m).lower())]}
+             for k, lab in ROLE_ORDER if groups[k]]
+    return {"sections": sections, "staff": staff}

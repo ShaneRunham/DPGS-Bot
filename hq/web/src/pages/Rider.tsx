@@ -105,6 +105,8 @@ export default function Rider({ id }: { id: string }) {
         {d.staff && <StaffBox d={d} s={d.staff} />}
         {d.isMe && <>
           {d.push && <Notifications pushKey={d.push.key} topics={d.push.topics} />}
+          <Link to="/v2/rules" className="card empty rules-link"><div className="iconbox"><Icon name="shield" /></div>
+          <div style={{ flex: 1, minWidth: 0 }}><div className="nm">Rules & who to ask</div><div className="t2 sm" style={{ marginTop: 2 }}>The server and rideout rules, and the staff to talk to</div></div><Icon name="chev" /></Link>
           <a href="/logout" className="logout mono">Log out</a>
         </>}
       </main>

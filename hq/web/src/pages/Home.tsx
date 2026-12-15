@@ -139,6 +139,7 @@ export default function Home() {
               <Podium top={d.top} me={d.you?.id} />
             ) : <div className="card pad t2">No XP yet this week</div>}
           </section>
+          <Link to="/v2/rules" className="card slim rules-link rise" ><Icon name="shield" size={18} /><span style={{ flex: 1 }}>Rules & who to ask</span><Icon name="chev" size={16} /></Link>
         </main>
       )}
       {open && <Viewer c={open} onClose={() => setOpen(null)} />}

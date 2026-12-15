@@ -2,6 +2,7 @@
 Shane only until launch. The data comes from the same helpers as today's HTML pages in hqweb.py."""
 import asyncio
 import datetime as dt
+import os
 import time
 from pathlib import Path
 
@@ -27,8 +28,10 @@ PUBLIC = ("sw.js", "manifest.webmanifest", "sc-plate.png", "sc-ranks.png", "sc-c
 
 
 def may_see(m) -> bool:
+    """Shane; plus hqweb.TESTERS during the tester round (step 7: HQ_V2_TEST=on in .env, needs HQ_PUBLIC=staff)."""
     import hqweb
-    return m.id == hqweb.SHANE
+    return m.id == hqweb.SHANE or (os.getenv("HQ_V2_TEST", "off").strip().lower() == "on"
+                                   and hqweb.access() == "staff" and m.id in hqweb.TESTERS)
 
 
 def name_of(m) -> str:

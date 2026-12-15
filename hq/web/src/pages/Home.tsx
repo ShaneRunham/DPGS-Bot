@@ -83,16 +83,16 @@ function ClipTile({ c }: { c: Clip }) {
 }
 
 function FeedRow({ e }: { e: Feed }) {
-  const name = <b>{e.who.name}</b>
-  const what = e.kind === 'level' ? <>{name} reached level {e.level}{e.badge && <> and unlocked <b className="acc">{e.badge}</b></>}</>
-    : e.kind === 'rank' ? (e.joined ? <>{name} passed their tryout and joined the crew</> : <>{name} was promoted to <b className="acc">{e.rank}</b></>)
-    : <>{name} {e.text ? <>made a new plate</> : 'updated their plate'}</>
+  const what = e.kind === 'level' ? 'levelled up' : e.kind === 'rank' ? (e.joined ? 'joined the crew' : `made ${e.rank}`)
+    : e.text ? 'made a new plate' : 'updated their plate'
   return (
     <Link className="row frow" to={`/v2/u/${e.who.id}`}>
       <span className="fav"><Av p={e.who} size={36} /><span className={`fk k-${e.kind}`}>
         <Icon name={e.kind === 'level' ? 'trophy' : e.kind === 'rank' ? 'shield' : 'pen'} size={11} /></span></span>
-      <div className="ftxt">{what}<div className="t3 sm mono">{e.ago} ago</div></div>
-      {e.kind === 'level' && <span className="flv">{e.level}</span>}
+      <div className="ftxt"><div className="fl1"><b>{e.who.name}</b> {what}</div>
+        <div className="t3 mono">{e.ago} ago{e.badge && <> · <span className="acc">{e.badge}</span></>}</div></div>
+      {e.kind === 'level' && <span className="flv"><small className="mono">Lvl</small>{e.level}</span>}
+      {e.kind === 'rank' && e.who.chip[1] && <Chip p={e.who} />}
       {e.kind === 'plate' && e.plate && <img className="plate" src={e.plate} alt="" loading="lazy" />}
     </Link>
   )
@@ -164,8 +164,7 @@ export default function Home() {
                 <div style={{ flex: 1 }}><div className="nm">{d.ride.name}</div><div className="t2 sm">{d.ride.when} · {d.ride.interested} interested</div></div>
                 <span className="ibtn">Interested</span></a>
             ) : (
-              <div className="card empty"><div className="iconbox"><Icon name="cal" /></div><div><div className="nm">No rides planned yet</div>
-                <div className="t2 sm" style={{ marginTop: 2 }}>Planned rides appear here with a reminder. Turn on Rideouts pings so you never miss one.</div></div></div>
+              <div className="card slim"><Icon name="cal" size={18} /><span>No rides planned yet</span><a href="/me" className="r">Get pinged<Icon name="chev" size={14} /></a></div>
             )}
           </section>
           {d.clips.length > 0 && (
@@ -173,12 +172,19 @@ export default function Home() {
               <div className="clips swipe">{d.clips.map(c => <ClipTile key={c.jump} c={c} />)}</div></section>
           )}
           <section className="rise" style={{ '--n': 5 } as React.CSSProperties}><div className="sh"><h3>Top this week</h3><Link to="/v2/ranks">Leaderboard<Icon name="chev" size={16} /></Link></div>
-            <div className="card list">
-              {d.top.length ? d.top.map((p, n) => (
-                <Link key={p.id} className="row" to={`/v2/u/${p.id}`}><span className={`pos p${n + 1}`}>{n + 1}</span><Av p={p} size={32} />
-                  <div className="nm">{p.name}</div><div className="r xp">{p.xp.toLocaleString('en-GB')}<span>XP</span></div></Link>
-              )) : <div className="row t2">No XP yet this week</div>}
-            </div></section>
+            {d.top.length ? (
+              <div className="podium">{[1, 0, 2].filter(i => d.top[i]).map(i => {
+                const p = d.top[i]
+                return (
+                  <Link key={p.id} to={`/v2/u/${p.id}`} className={`step s${i + 1}`}>
+                    <span className="pa"><Av p={p} size={i ? 48 : 64} /><span className="pn mono">{i + 1}</span></span>
+                    <span className="pname">{p.name}</span>
+                    <span className="pxp mono">{p.xp.toLocaleString('en-GB')} XP</span>
+                    <span className="block" />
+                  </Link>)
+              })}</div>
+            ) : <div className="card pad t2">No XP yet this week</div>}
+          </section>
         </main>
       )}
     </>

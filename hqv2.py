@@ -103,7 +103,7 @@ async def home(hq, me) -> dict:
     }
 
 
-def activity(hq, g, n: int = 8) -> list[dict]:
+def activity(hq, g, n: int = 5) -> list[dict]:
     """Newest crew activity (feed.py) for Home: several level-ups by one rider within 12 hours show once, at the highest."""
     import feed
     import hqweb

@@ -9,7 +9,7 @@ type Group = {
 }
 type PlateData = {
   state: 'closed' | 'unearned' | 'impounded' | 'ok'; until?: string
-  have?: boolean; text?: string; img?: string | null; nextText?: string | null; groups?: Group[]
+  have?: boolean; maxLen?: number; text?: string; img?: string | null; nextText?: string | null; groups?: Group[]
 }
 
 const picksOf = (gs: Group[]) => Object.fromEntries(gs.map(g => [g.key, g.cur]))
@@ -165,11 +165,11 @@ export default function Plate() {
           <div className="pmpanel rise" ref={panel} key={tab} style={{ '--n': 3 } as React.CSSProperties}>
             {tab === 'text' ? (
               <div className="field">
-                <input type="text" value={text} maxLength={12} placeholder="YOUR NAME" required enterKeyHint="done" aria-label="Plate text"
+                <input type="text" value={text} maxLength={d.maxLen ?? 8} placeholder="YOUR NAME" required enterKeyHint="done" aria-label="Plate text"
                   onChange={e => { setText(e.target.value); later(e.target.value, picks, 700) }} />
                 <div className="note">{d.nextText
                   ? `You can change the text once a week (next: ${d.nextText}). Everything else, any time.`
-                  : 'Up to 12 letters. Nobody else can have the same text, and you can change it once a week.'}</div>
+                  : `Up to ${d.maxLen ?? 8} letters, numbers or spaces. Nobody else can have the same text, and you can change it once a week.`}</div>
               </div>
             ) : g && (
               <>

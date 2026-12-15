@@ -390,7 +390,8 @@ def plate(hq, me) -> dict:
     r = hq.plate_rec(me)
     have = bool(pl.rec(me.id))
     nxt = r.get("changed", 0) + 7 * 86400
-    return {"state": "ok", "have": have, "text": r["text"],
+    import plates
+    return {"state": "ok", "have": have, "text": r["text"], "maxLen": plates.MAX_LEN,
             "img": f"/plate/{me.id}.png?w=920&v={plate_v(hq, me.id)}" if have and pl.cached(me.id) else None,
             "nextText": dt.datetime.fromtimestamp(nxt, levels.UK).strftime("%a %-d %b") if have and time.time() < nxt else None,
             "groups": plate_groups(hq, me, r)}

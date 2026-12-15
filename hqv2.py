@@ -106,12 +106,30 @@ async def page(hq, request):
     return web.FileResponse(index, headers={"Cache-Control": "no-store"})
 
 
+SEEN_FILE = Path(__file__).resolve().parent / "hq_v2_seen.json"   # who has opened /v2: first/last time, opens (gitignored)
+
+
+def seen(m):
+    """Note that this member opened the app (Shane 15 Dec: "check who's opened /v2"). One write per member per 10 min."""
+    import json
+    try:
+        d = json.loads(SEEN_FILE.read_text())
+    except (OSError, ValueError):
+        d = {}
+    now, r = int(time.time()), d.get(str(m.id))
+    if r and now - r["last"] < 600:
+        return
+    d[str(m.id)] = {"name": name_of(m), "first": r["first"] if r else now, "last": now, "opens": (r["opens"] if r else 0) + 1}
+    SEEN_FILE.write_text(json.dumps(d))
+
+
 async def api(hq, request):
     me = request["m"]
     if not may_see(me):
         raise web.HTTPForbidden()
     what = request.match_info["what"]
     if what == "me":
+        seen(me)
         import hqweb
         data = {**person(hq, me, 64), "staff": hqweb.app_staff(me)}
     elif what == "home":

@@ -55,3 +55,8 @@ real devices, never post about the app where Co-Owners can read it, restart the 
   `hq/web/dist` (gitignored, so rebuild after a fresh clone). `hqv2.py` serves `/v2/*` + `/api/v2/{me,home}`, Shane
   only (`may_see`). Home is ported and matches today's (checked side by side, 15 Dec). Still to do in step 2: the
   install card, service worker + manifest for /v2, the wide-screen sidebar check; then step 3/4 for the other pages.
+- **Later 15 Dec, the straight copy "doesn't look or feel any better".** Shane wants all four: smoother/alive, richer in
+  the same style, more features, faster; reference = the Bike Life Society site. /v2/ Home now has a photo hero (newest
+  #media picture, pink glow fallback; the old Discord banners in assets/ are no longer used), live "riding BLS" pill,
+  name in pink Instrument Serif italic, glow Play button, JetBrains Mono pill section labels, your-level card, count-ups,
+  rise/pop motion, sliding tabs, last data cached on the device for an instant first paint.

@@ -62,7 +62,7 @@ we fell into so you don't repeat them. The README has the feature-by-feature log
 5. **Shimmer that never stopped** (Me page, 60 repaints/s): images already cached finish before JS runs; `stopShimmer()` handles it. Measure idle main-thread work (`headless_idle_work.py`) after any animation change.
 6. **`pkill -f <pattern>` inside the same bash command** matches the shell itself and kills it (exit 144). Kill the browser by process group in Python instead (`os.killpg`), as the scripts do.
 7. **Renaming a member:** set only the plain name ("OTF WES"); the bot stores it in `names.json` and adds " (@roblox)". A full "X (@roblox)" gets reverted.
-8. **bikelifesociety.com:** its robots.txt blocks AI collection. Never fetch it; the BLS bike list (`bike-list/bls_bikes.json`, 134) came from Shane's own screenshots. "My bikes" was built and dropped (anyone could add bikes they don't own).
+8. **bikelifesociety.com:** its robots.txt blocks AI collection. Never scrape or collect data from it (Shane OK'd looking at the public homepage once for design reference, 15 Dec: HQ /v2/ borrows its style: photo hero, mono pill labels, glow button); the BLS bike list (`bike-list/bls_bikes.json`, 134) came from Shane's own screenshots. "My bikes" was built and dropped (anyone could add bikes they don't own).
 9. Restart the bot at most about once a minute (rapid restarts stall the member chunk ~2 min). Wait for `/ranks` to answer 200/302 before testing.
 
 10. **iPhone notifications need a real VAPID contact:** Apple refused every push with 403 `BadJwtToken` while `hqpush.CONTACT` was `mailto:…@invalid.example` (Google accepted it). Now the site URL; push refusals are logged with the reason. Tested 11 Dec on Bryddz's iPhone (201) and Shane's Android (201).

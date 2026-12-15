@@ -6,5 +6,8 @@
   "icons": [{"src": "/static/icon-192.png", "sizes": "192x192", "type": "image/png"},
             {"src": "/static/icon-512.png", "sizes": "512x512", "type": "image/png"},
             {"src": "/static/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}],
-  "shortcuts": [{"name": "Leaderboard", "url": "/v2/ranks"}, {"name": "The crew", "url": "/v2/crew"}, {"name": "My profile", "url": "/v2/me"}]
+  "shortcuts": [
+    {"name": "My plate", "short_name": "My plate", "url": "/v2/plate", "icons": [{"src": "/v2/sc-plate.png", "sizes": "96x96", "type": "image/png"}]},
+    {"name": "Leaderboard", "short_name": "Ranks", "url": "/v2/ranks", "icons": [{"src": "/v2/sc-ranks.png", "sizes": "96x96", "type": "image/png"}]},
+    {"name": "Clips", "short_name": "Clips", "url": "/v2/clips", "icons": [{"src": "/v2/sc-clips.png", "sizes": "96x96", "type": "image/png"}]}]
 }

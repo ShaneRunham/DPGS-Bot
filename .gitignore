@@ -23,3 +23,4 @@ hq_delay.done
 hq/web/node_modules/
 hq/web/dist/
 hq/swatch/
+hq_notify.json

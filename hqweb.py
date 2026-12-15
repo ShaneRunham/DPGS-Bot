@@ -870,7 +870,7 @@ class HQ:
                         web.get("/login", self.login), web.get("/auth/discord", self.auth_start), web.get("/auth", self.auth_done), web.post("/login", self.login_code), web.get("/logout", self.logout),
                         web.get("/manifest.webmanifest", self.manifest), web.get("/sw.js", self.sw), web.get("/offline", self.offline), web.get("/next", self.next_toggle),
                         web.get("/card/{uid}.png", self.card_png), web.get("/plate/{uid}.png", self.plate_png),
-                        web.get("/static/{name}", self.static), web.get("/v2", self.v2_page), web.get("/v2/{tail:.*}", self.v2_page), web.get("/api/v2/{what}", self.v2_api), web.post("/api/m/{action}", self.mapi), web.post("/api/{action}", self.api)])
+                        web.get("/static/{name}", self.static), web.get("/v2", self.v2_page), web.get("/v2/{tail:.*}", self.v2_page), web.get("/api/v2/{what}", self.v2_api), web.post("/api/v2/{what}", self.v2_post), web.post("/api/m/{action}", self.mapi), web.post("/api/{action}", self.api)])
         self.runner = web.AppRunner(app)
         await self.runner.setup()
         await web.TCPSite(self.runner, "127.0.0.1", port()).start()
@@ -918,7 +918,7 @@ class HQ:
         return resp
 
     async def route(self, request, handler):
-        if request.path.startswith(("/static/", "/manifest.webmanifest", "/sw.js", "/offline")) or request.path in ("/v2/sw.js", "/v2/manifest.webmanifest"):
+        if request.path.startswith(("/static/", "/manifest.webmanifest", "/sw.js", "/offline")) or request.path.startswith("/v2/") and request.path[4:] in __import__("hqv2").PUBLIC:
             return await handler(request)
         if not self.guild():   # the bot is still connecting to Discord: say so, and check again in a few seconds
             return self.message_page("DPGS HQ is starting up", "Give it a few seconds…", status=503, refresh=5)
@@ -1770,6 +1770,10 @@ class HQ:
         return await hqv2.api(self, request)
 
     # --- staff actions -------------------------------------------------------------------------------------------------
+    async def v2_post(self, request):
+        import hqv2
+        return await hqv2.post(self, request)
+
     async def api(self, request):
         me = request["m"]
         if request.headers.get("X-HQ") != "1" or not app_staff(me):

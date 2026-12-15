@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { act, useApi, useCountUp, type Person } from '../api'
 import { Av, Chip, Icon, Link } from '../ui'
+import { NotifyBox, type NotifyInfo } from '../notify'
 
 type Quiet = Person & { days: number | null; nudged: boolean }
 type Inbox = { who: Person | null; uid: string; when: string; text: string; done: string | null }
 type StaffData = { count: number; max: number; tryouts: Person[]; quiet: Quiet[]; never: number; since: string | null
-  watch: { label: string; color: string; text: string; canAct: boolean }; inbox: Inbox[] }
+  watch: { label: string; color: string; text: string; canAct: boolean }; inbox: Inbox[]; notify: NotifyInfo | null }
 
 export default function Staff() {
   const d = useApi<StaffData>('staff', 30)
@@ -43,7 +44,7 @@ export default function Staff() {
             {d.inbox.map((it, i) => (
               <div key={i} className="row crow" style={{ alignItems: 'flex-start' }}>
                 {it.who ? <Av p={it.who} size={32} /> : <div className="iconbox" style={{ width: 32, height: 32 }}><Icon name="moon" size={16} /></div>}
-                <div style={{ flex: 1, minWidth: 0 }}><div className="t3 mono" style={{ fontSize: 10.5 }}>{it.when}</div>
+                <div style={{ flex: 1, minWidth: 0 }}><div className="t3 mono" style={{ fontSize: 11 }}>{it.when}</div>
                   <div className="txt">{it.text}</div>
                   {it.done ? <div className="acts"><span className="chip" style={{ '--c': '#34d399' } as React.CSSProperties}><i />{it.done}</span></div>
                     : it.uid && d.watch.canAct && <div className="acts">{([['ban', 'Ban'], ['kick', 'Kick'], ['mute', 'Time out 1 day'], ['off', 'Let off']] as const).map(([k, l]) => (
@@ -56,6 +57,8 @@ export default function Staff() {
 
         <Link to="/v2/staff/log" className="card empty rise" ><div className="iconbox"><Icon name="shield" /></div>
           <div style={{ flex: 1, minWidth: 0 }}><div className="nm">Mod log</div><div className="t2 sm" style={{ marginTop: 2 }}>Staff actions, deleted messages, leaves · searchable</div></div><Icon name="chev" /></Link>
+
+        {d.notify && <div className="rise" style={{ '--n': 4 } as React.CSSProperties}><NotifyBox n={d.notify} /></div>}
 
         <section className="rise" style={{ '--n': 4 } as React.CSSProperties}><div className="sh"><h2>Quiet · {d.quiet.length}</h2></div>
           <div className="t2 sm" style={{ padding: '0 4px' }}>{d.never && d.since ? `${d.never} not seen since tracking began on ${d.since}. ` : ''}Nudge sends a friendly DM (once a week each).</div>

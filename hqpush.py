@@ -98,17 +98,20 @@ class Push:
         return code == 201
 
     async def send(self, topic: str, title: str, body: str, url: str = "/", only=None, per_user=None):
-        """To every device with this topic on. only: a set of member ids allowed (None = all signed-in devices).
-        per_user: uid -> body override (e.g. "You finished #3")."""
-        gone = []
+        """To every device with this topic on (topic None = every device, whatever it picked: Shane's "notify everyone").
+        only: a set of member ids allowed (None = all signed-in devices). per_user: uid -> body override (e.g. "You finished #3").
+        Returns how many devices took it."""
+        gone, sent = [], 0
         for ep, s in list(self.st["subs"].items()):
-            if topic not in s["topics"] or (only is not None and s["uid"] not in only):
+            if (topic is not None and topic not in s["topics"]) or (only is not None and s["uid"] not in only):
                 continue
-            payload = json.dumps({"title": title, "body": (per_user or {}).get(s["uid"], body), "url": url, "tag": topic})
+            payload = json.dumps({"title": title, "body": (per_user or {}).get(s["uid"], body), "url": url, "tag": topic or "news"})
             code = await asyncio.to_thread(self._send_one, s["sub"], payload)
             if code in (404, 410):
                 gone.append(ep)
+            sent += code == 201
         for ep in gone:
             self.st["subs"].pop(ep, None)
         if gone:
             self.save()
+        return sent

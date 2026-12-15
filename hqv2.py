@@ -23,6 +23,9 @@ def plate_v(hq, uid) -> str:
     return hashlib.md5(json.dumps(hq.bot.plates.rec(uid) or {}, sort_keys=True, default=str).encode()).hexdigest()[:8]
 
 
+PUBLIC = ("sw.js", "manifest.webmanifest", "sc-plate.png", "sc-ranks.png", "sc-clips.png")   # no login (hqweb.route lets these through)
+
+
 def may_see(m) -> bool:
     import hqweb
     return m.id == hqweb.SHANE
@@ -54,15 +57,15 @@ def person(hq, m, size: int = 128) -> dict:
 
 async def page(hq, request):
     """index.html for every /v2/ path (the app does its own routing); built files from dist/assets."""
-    if request.match_info.get("tail", "") not in ("sw.js", "manifest.webmanifest") and not may_see(request["m"]):
+    if request.match_info.get("tail", "") not in PUBLIC and not may_see(request["m"]):
         raise web.HTTPFound("/")
     tail = request.match_info.get("tail", "")
-    if tail in ("sw.js", "manifest.webmanifest"):   # public (hqweb.route lets these through without a login)
+    if tail in PUBLIC:   # public (hqweb.route lets these through without a login)
         f = DIST / tail
         if not f.exists():
             raise web.HTTPNotFound()
-        return web.FileResponse(f, headers={"Cache-Control": "no-cache", "Content-Type":
-                                            "application/javascript" if tail == "sw.js" else "application/manifest+json"})
+        kind = {"sw.js": "application/javascript", "manifest.webmanifest": "application/manifest+json"}.get(tail, "image/png")
+        return web.FileResponse(f, headers={"Cache-Control": "no-cache", "Content-Type": kind})
     if tail.startswith("sw/"):   # plate maker thumbnails (tools/plate_swatches.py)
         f = (SWATCH / tail[3:]).resolve()
         if SWATCH in f.parents and f.is_file():
@@ -307,7 +310,8 @@ def staff(hq, me) -> dict:
             "watch": {"label": label, "color": color, "text": text, "canAct": me.id == hqweb.SHANE}, "inbox": inbox,
             "quiet": [{**person(hq, m, 64), "days": int((now - seen[m.id].timestamp()) // 86400) if seen.get(m.id) else None,
                        "nudged": now - hq.nudged.get(m.id, 0) < hqweb.NUDGE_DAYS * 86400} for m in dated + never],
-            "never": len(never), "since": f"{since:%-d %b}" if since else None}
+            "never": len(never), "since": f"{since:%-d %b}" if since else None,
+            "notify": notify_info(hq) if me.id == hqweb.SHANE else None}
 
 
 async def modlog(hq) -> list[dict]:
@@ -395,3 +399,74 @@ def plate(hq, me) -> dict:
             "img": f"/plate/{me.id}.png?w=920&v={plate_v(hq, me.id)}" if have and pl.cached(me.id) else None,
             "nextText": dt.datetime.fromtimestamp(nxt, levels.UK).strftime("%a %-d %b") if have and time.time() < nxt else None,
             "groups": plate_groups(hq, me, r)}
+
+
+# --- notify everyone (Shane only, step 6 idea h, agreed 11 Dec) -----------------------------------------------------
+NOTIFY_FILE = Path(__file__).resolve().parent / "hq_notify.json"   # send times, for the daily cap (gitignored)
+NOTIFY_MAX = 3                                                     # sends per 24 hours
+PAGES = {"/v2/": "Home", "/v2/ranks": "Ranks", "/v2/crew": "Crew", "/v2/clips": "Clips", "/v2/me": "Their own profile", "/v2/plate": "Plate maker"}
+
+
+def push_reach(hq) -> tuple[set | None, int, int]:
+    """Who a send can reach (same rule as hqweb.notify: before launch only people allowed in), devices, people."""
+    import hqweb
+    g = hq.guild()
+    only = None if hqweb.access() == "on" else {m.id for m in (g.members if g else []) if hqweb.allowed(m)} | {hqweb.SHANE}
+    subs = [s for s in hq.push.st["subs"].values() if only is None or s["uid"] in only]
+    return only, len(subs), len({s["uid"] for s in subs})
+
+
+def sends_today() -> list[float]:
+    import json
+    try:
+        ts = json.loads(NOTIFY_FILE.read_text())
+    except (OSError, ValueError):
+        ts = []
+    return [t for t in ts if time.time() - t < 86400]
+
+
+def notify_info(hq) -> dict:
+    _, devices, people = push_reach(hq)
+    import hqweb
+    mine = sum(1 for s in hq.push.st["subs"].values() if s["uid"] == hqweb.SHANE)
+    return {"devices": devices, "people": people, "mine": mine, "left": max(0, NOTIFY_MAX - len(sends_today())),
+            "pages": [{"url": k, "label": v} for k, v in PAGES.items()]}
+
+
+async def post(hq, request):
+    """POST /api/v2/<what>: actions only the new app has."""
+    import json
+    import hqweb
+    me = request["m"]
+    if request.headers.get("X-HQ") != "1" or not may_see(me):
+        raise web.HTTPForbidden()
+    what = request.match_info["what"]
+    try:
+        data = await request.json()
+    except ValueError:
+        data = {}
+    if what in ("notify-test", "notify-all"):
+        if me.id != hqweb.SHANE:
+            raise web.HTTPForbidden()
+        title, body, url = str(data.get("title", "")).strip()[:60], str(data.get("body", "")).strip()[:180], str(data.get("url", "/v2/"))
+        if not title or not body:
+            return web.json_response({"text": "Add a title and a message"}, status=400)
+        if url not in PAGES:
+            url = "/v2/"
+        if what == "notify-test":
+            eps = [ep for ep, s in hq.push.st["subs"].items() if s["uid"] == me.id]
+            if not eps:
+                return web.json_response({"text": "Turn notifications on (Me tab) on this device first"}, status=400)
+            ok = sum([await hq.push.test(ep, title, body, url) for ep in eps])
+            return web.json_response({"text": f"Test sent to your {ok} device{'s' if ok != 1 else ''}" if ok else "Couldn't reach your devices"},
+                                     status=200 if ok else 502)
+        done = sends_today()
+        if len(done) >= NOTIFY_MAX:
+            return web.json_response({"text": f"That's {NOTIFY_MAX} today already. Try again tomorrow."}, status=429)
+        only, devices, people = push_reach(hq)
+        NOTIFY_FILE.write_text(json.dumps(done + [time.time()]))
+        sent = await hq.push.send(None, title, body, url, only=only)
+        await hq.logline(hq.guild(), f"📣 {me.mention} sent a notification to everyone with the app ({sent} of {devices} devices, "
+                                     f"{people} people): **{title}** · {body} · opens {PAGES[url]}")
+        return web.json_response({"text": f"Sent to {sent} device{'s' if sent != 1 else ''}"})
+    raise web.HTTPNotFound()

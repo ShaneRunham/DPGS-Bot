@@ -52,7 +52,7 @@ function Options({ g, cur, pick }: { g: Group; cur: string; pick: (k: string, la
       {g.sections.map((s, i) => (
         <div key={i} className="pmsec">
           {s.name && <div className="mono lblm">{s.name}</div>}
-          <div className={`pmgrid ${g.kind}`}>
+          <div className={`pmgrid k-${g.kind}`}>
             {s.items.map(it => {
               const on = cur === it.k
               const body = g.kind === 'thumb'

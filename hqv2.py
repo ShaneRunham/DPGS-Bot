@@ -67,6 +67,8 @@ async def api(hq, request):
         data = {**person(hq, me, 64), "staff": hqweb.app_staff(me)}
     elif what == "home":
         data = await home(hq, me)
+    elif what == "crew":
+        data = crew_list(hq)
     elif what == "ranks":
         data = ranks(hq, me, request.query.get("all") == "1")
     else:
@@ -175,3 +177,17 @@ def ranks(hq, me, all_time: bool, n: int = 25) -> dict:
     return {"all": all_time, "rows": [row(m, x) for m, x in rows[:n]], "total": len(rows),
             "you": {**row(me, rows[pos - 1][1]), "pos": pos} if pos else None,
             "resetAt": None if all_time else next_reset()}
+
+
+def crew_list(hq) -> dict:
+    """Everyone in the server (humans), with crew rank, how long they've been in (📅 role) and plate; the app groups,
+    sorts and searches."""
+    import hqweb
+    out = []
+    for m in hq.humans():
+        r = crew.rank_of(m)
+        t = next((x.name.replace("📅", "").strip() for x in m.roles if x.name.startswith("📅")), None)
+        out.append({**person(hq, m, 128), "rank": hqweb.RANK_LOOK[r][0] if r in hqweb.RANK_LOOK else None,
+                    "xp": hq.lv().xp(m.id), "tenure": t, "username": m.name,
+                    "plate": f"/plate/{m.id}.png?w=160" if hq.bot.plates.cached(m.id) else None})
+    return {"people": out, "ranks": [{"name": n, "color": c} for n, c in hqweb.RANK_LOOK.values()]}

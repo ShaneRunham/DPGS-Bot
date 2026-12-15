@@ -194,3 +194,20 @@ nav a.on .pill { box-shadow:0 0 18px -4px rgba(255,45,111,.6); }
 .rrow:last-child .gap { bottom:6px; }
 .rrow.you .gap { background:linear-gradient(90deg, rgba(255,45,111,.35), var(--acc)); }
 @media (prefers-reduced-motion: reduce) { .rrow .gap { animation:none; } }
+
+/* Crew */
+.rankstrip { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; }
+.rtile { position:relative; overflow:hidden; display:flex; flex-direction:column; gap:2px; padding:12px 14px 14px; border-radius:16px;
+  background:color-mix(in srgb, var(--c) 9%, var(--s1)); border:1px solid color-mix(in srgb, var(--c) 28%, transparent); }
+.rtile b { font-size:28px; font-weight:800; letter-spacing:-.03em; line-height:1; font-variant-numeric:tabular-nums; }
+.rtile span { font-size:10.5px; letter-spacing:.16em; color:var(--c); }
+.rtile i { position:absolute; left:0; bottom:0; height:3px; background:var(--c); box-shadow:0 0 10px var(--c); transform-origin:left; animation:fill 1s cubic-bezier(.2,.8,.2,1) both .2s; }
+.rtile:active { transform:scale(.97); }
+.search.sx { border-radius:99px; height:46px; padding:0 16px; }
+.sh h3.rk::before { background:var(--dot); box-shadow:0 0 8px var(--dot); }
+.crow .plate { height:30px; border-radius:3px; }
+.noplate { font-size:9.5px; letter-spacing:.14em; color:var(--t3); padding:6px 8px; border-radius:6px; border:1px dashed var(--line); flex:none; }
+.ranklist > .crow::after { content:""; position:absolute; left:66px; right:16px; bottom:0; height:1px; background:var(--line); }
+.ranklist > .crow:last-child::after { display:none; }
+.crow { position:relative; }
+@media (prefers-reduced-motion: reduce) { .rtile i { animation:none; } }

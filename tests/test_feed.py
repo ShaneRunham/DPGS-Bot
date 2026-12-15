@@ -63,3 +63,13 @@ class ActivityTest(unittest.TestCase):
         self.assertEqual([(o["kind"], o["who"]["id"]) for o in out], [("rank", "2"), ("level", "1")])
         self.assertEqual(out[1]["level"], 6)
         self.assertTrue(out[0]["joined"])
+
+
+class ResetTest(unittest.TestCase):
+    def test_next_reset_is_sunday_7pm(self):
+        import datetime as dt, hqv2, levels
+        sat = dt.datetime(2026, 12, 19, 12, 0, tzinfo=levels.UK)
+        at = dt.datetime.fromtimestamp(hqv2.next_reset(sat), levels.UK)
+        self.assertEqual((at.weekday(), at.hour, at.day), (6, 19, 20))
+        after = dt.datetime(2026, 12, 20, 19, 30, tzinfo=levels.UK)   # just after the reset: next week's
+        self.assertEqual(dt.datetime.fromtimestamp(hqv2.next_reset(after), levels.UK).day, 27)

@@ -1,5 +1,5 @@
 import { useApi, useCountUp, type Person } from '../api'
-import { Av, Chip, Icon, Link } from '../ui'
+import { Av, Chip, Icon, Link, Podium } from '../ui'
 
 type Clip = { kind: 'video' | 'image' | 'link'; src: string; thumb: string | null; site: string | null; jump: string
   cap: string; fires: number; ago: string; by: Person }
@@ -173,16 +173,7 @@ export default function Home() {
           )}
           <section className="rise" style={{ '--n': 5 } as React.CSSProperties}><div className="sh"><h3>Top this week</h3><Link to="/v2/ranks">Leaderboard<Icon name="chev" size={16} /></Link></div>
             {d.top.length ? (
-              <div className="podium">{[1, 0, 2].filter(i => d.top[i]).map(i => {
-                const p = d.top[i]
-                return (
-                  <Link key={p.id} to={`/v2/u/${p.id}`} className={`step s${i + 1}`}>
-                    <span className="pa"><Av p={p} size={i ? 48 : 64} /><span className="pn mono">{i + 1}</span></span>
-                    <span className="pname">{p.name}</span>
-                    <span className="pxp mono">{p.xp.toLocaleString('en-GB')} XP</span>
-                    <span className="block" />
-                  </Link>)
-              })}</div>
+              <Podium top={d.top} />
             ) : <div className="card pad t2">No XP yet this week</div>}
           </section>
         </main>

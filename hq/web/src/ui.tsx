@@ -41,3 +41,19 @@ export function Link({ to, className, children }: { to: string; className?: stri
     }}>{children}</a>
   )
 }
+
+/** Top 3 as a podium: 1st raised in the middle (gold), 2nd left, 3rd right. */
+export function Podium({ top }: { top: (Person & { xp: number })[] }) {
+  return (
+    <div className="podium">{[1, 0, 2].filter(i => top[i]).map(i => {
+      const p = top[i]
+      return (
+        <Link key={p.id} to={`/v2/u/${p.id}`} className={`step s${i + 1}`}>
+          <span className="pa"><Av p={p} size={i ? 48 : 64} /><span className="pn mono">{i + 1}</span></span>
+          <span className="pname">{p.name}</span>
+          <span className="pxp mono">{p.xp.toLocaleString('en-GB')} XP</span>
+          <span className="block" />
+        </Link>)
+    })}</div>
+  )
+}

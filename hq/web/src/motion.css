@@ -148,3 +148,31 @@ nav a.on .pill { box-shadow:0 0 18px -4px rgba(255,45,111,.6); }
 .step.s1 { --rc:#f5c542; } .step.s2 { --rc:#c9cbd3; } .step.s3 { --rc:#d0905a; }
 .step.s1 .block { height:84px; box-shadow:0 -10px 40px -16px rgba(245,197,66,.55); } .step.s2 .block { height:58px; } .step.s3 .block { height:42px; }
 .step:active { transform:scale(.97); }
+
+/* page heads (Ranks and later pages): the Home hero's type, without the big card */
+.phead { padding:6px 20px 4px; }
+.phead h1 { margin-top:14px; font-size:40px; line-height:1; font-weight:800; letter-spacing:-.045em; }
+.phead h1 em { font-family:"Instrument Serif", serif; font-style:italic; font-weight:400; letter-spacing:-.01em; color:var(--acc);
+  font-size:1.12em; text-shadow:0 0 30px rgba(255,45,111,.45); }
+.phead p { margin-top:10px; color:var(--t2); font-size:14.5px; }
+.phead .pillx { background:rgba(255,45,111,.08); border-color:rgba(255,45,111,.25); }
+.phead .pillx .dot, .phead .pillx .dot::after { background:var(--acc); }
+
+/* sliding two-way switch */
+.seg2 { position:relative; display:grid; grid-template-columns:1fr 1fr; padding:4px; border-radius:99px; background:var(--s1); border:1px solid var(--line); }
+.seg2 .knob { position:absolute; top:4px; bottom:4px; left:4px; width:calc(50% - 4px); border-radius:99px;
+  background:linear-gradient(180deg, #ff4f86, #e0134f); box-shadow:0 6px 20px -6px rgba(255,45,111,.7);
+  transition:transform .35s cubic-bezier(.3,1.2,.5,1); }
+.seg2 button { position:relative; height:40px; border:0; background:none; font:600 14.5px Inter, sans-serif; color:var(--t2); cursor:pointer; transition:color .2s; }
+.seg2 button.on { color:#fff; }
+
+/* leaderboard rows */
+.rrow .rpos { width:26px; text-align:center; color:var(--t3); font-size:13px; letter-spacing:0; flex:none; }
+.ell { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.rrow.you { background:linear-gradient(90deg, rgba(255,45,111,.16), rgba(255,45,111,.04)); }
+.youtag { margin-left:8px; font-size:9.5px; letter-spacing:.16em; color:var(--acc); padding:2px 7px; border-radius:99px; border:1px solid rgba(255,45,111,.4); vertical-align:2px; }
+.mebar { position:sticky; bottom:calc(84px + env(safe-area-inset-bottom)); z-index:4; border-radius:16px; overflow:hidden;
+  background:rgba(24,10,16,.92); border:1px solid rgba(255,45,111,.35); box-shadow:0 12px 40px rgba(0,0,0,.6);
+  -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); }
+.mebar .row { padding:10px 16px; }
+@media (prefers-reduced-motion: reduce) { .seg2 .knob { transition:none; } }

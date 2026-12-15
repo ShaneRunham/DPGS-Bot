@@ -56,6 +56,8 @@ async def api(hq, request):
         data = {**person(hq, me, 64), "staff": hqweb.app_staff(me)}
     elif what == "home":
         data = await home(hq, me)
+    elif what == "ranks":
+        data = ranks(hq, me, request.query.get("all") == "1")
     else:
         raise web.HTTPNotFound()
     return web.json_response(data, headers={"Cache-Control": "no-store"})
@@ -141,3 +143,24 @@ def you(hq, me) -> dict:
     return {**person(hq, me), "into": into, "need": need, "week": hq.lv().st["week"].get(str(me.id), 0),
             "weekPos": pos("week"), "allPos": pos("xp"),
             "next": {"level": nxt[0], "badge": levels.bare(nxt[1])} if nxt else None}
+
+
+def next_reset(now: dt.datetime | None = None) -> int:
+    """Unix time of the next weekly leaderboard reset (levels.WEEKLY_AT, UK time)."""
+    now = now or dt.datetime.now(levels.UK)
+    day, hour = levels.WEEKLY_AT
+    at = (now + dt.timedelta(days=(day - now.weekday()) % 7)).replace(hour=hour, minute=0, second=0, microsecond=0)
+    if at <= now:
+        at += dt.timedelta(days=7)
+    return int(at.timestamp())
+
+
+def ranks(hq, me, all_time: bool, n: int = 25) -> dict:
+    rows = hq.table("xp" if all_time else "week")
+    def row(m, x):
+        b = hq.badge(m)
+        return {**person(hq, m, 128), "xp": x, "badge": levels.bare(b) if b else None}
+    pos = next((k for k, (m, _) in enumerate(rows, 1) if m.id == me.id), None)
+    return {"all": all_time, "rows": [row(m, x) for m, x in rows[:n]], "total": len(rows),
+            "you": {**row(me, rows[pos - 1][1]), "pos": pos} if pos else None,
+            "resetAt": None if all_time else next_reset()}

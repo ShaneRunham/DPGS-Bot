@@ -12,6 +12,7 @@ import crew
 import levels
 
 DIST = Path(__file__).resolve().parent / "hq" / "web" / "dist"
+ALT = 000000000000000000   # shanerunhamalt, Shane's test account: never in the Staff quiet list (Shane 2026-12-15)
 
 
 def may_see(m) -> bool:
@@ -266,7 +267,7 @@ def staff(hq, me) -> dict:
     seen = getattr(hq.bot, "seen", {})
     since = getattr(hq.bot, "since", None)
     newr = [m for m in people if any(crew.base(r.name) == crew.base(crew.NEW) for r in m.roles) and not crew.rank_of(m)]
-    quiet = [m for m in people if not seen.get(m.id) or now - seen[m.id].timestamp() > 14 * 86400]
+    quiet = [m for m in people if m.id != ALT and (not seen.get(m.id) or now - seen[m.id].timestamp() > 14 * 86400)]
     dated = sorted([m for m in quiet if seen.get(m.id)], key=lambda m: seen[m.id])
     never = [m for m in quiet if not seen.get(m.id)]
     nw = nightwatch.mode()

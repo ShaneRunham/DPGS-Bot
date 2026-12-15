@@ -36,7 +36,7 @@ async def main(mode):
                 m = await u.send(embed=card(g), file=f)
             elif mode == "post" and not DONE.exists():
                 ch = next(x for x in g.text_channels if x.name.split("・")[-1] == "announcements")
-                m = await ch.send(embed=card(g), file=f, allowed_mentions=discord.AllowedMentions.none())
+                m = await ch.send("@everyone", embed=card(g), file=f, allowed_mentions=discord.AllowedMentions(everyone=True))   # Shane 16 Dec: "@everyone and post it now"
                 DONE.write_text(str(m.id))
             else:
                 return print("nothing to do")

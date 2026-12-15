@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useApi, useCountUp, type Person } from '../api'
+import { act, useApi, useCountUp, type Person } from '../api'
 import { FeedRow, type Feed } from '../feed'
 import { Chip, Icon, Link, Pic } from '../ui'
 
@@ -8,6 +8,7 @@ type RiderData = Person & {
   next: { level: number; badge: string; emoji: string } | null
   week: number; weekPos: number | null; all: number; allPos: number | null; tenure: string | null; inCrew: boolean
   card: string; plate: string | null; hasPlate: boolean; discord: string; feed: Feed[]
+  staff: { rank: string; since: string; sinceSet: boolean; today: string; temp: string | null } | null
 }
 
 const n = (x: number) => x.toLocaleString('en-GB')
@@ -19,6 +20,32 @@ async function shareCard(url: string, name: string) {
     if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: 'My DPGS rider card' }); return }
   } catch { /* cancelled or not supported: fall through */ }
   open(url, '_blank')
+}
+
+const RANKS = [['none', 'Not in crew', '#a1a1aa'], ['prospect', 'Prospect', '#beff0c'], ['certi', 'Certi', '#3da9ff'], ['elite', 'Elite', '#ff999e']] as const
+
+function StaffBox({ d, s }: { d: RiderData; s: NonNullable<RiderData['staff']> }) {
+  const [day, setDay] = useState(s.since)
+  const [days, setDays] = useState(3)
+  return (
+    <section><div className="sh"><h3>Staff controls</h3><span className="t3 sm">Only staff see this</span></div>
+      <div className="card pad staffbox">
+        <div><div className="mono lblm">Crew rank</div>
+          <div className="opt">{RANKS.map(([v, l, c]) => (
+            <button key={v} className={s.rank === v ? 'on' : ''} style={{ '--c': c } as React.CSSProperties}
+              onClick={() => s.rank !== v && act('rank', { uid: d.id, rank: v }, `Make ${d.name} ${l}?`)}>{l}</button>))}</div></div>
+        <div className="row ctl"><div style={{ flex: 1 }}><div className="mono lblm">Time in the crew</div>
+          <div className="nm">{d.tenure ?? (d.inCrew ? 'Under a month' : 'Not in the crew')}</div>
+          <div className="t3 sm">{s.sinceSet ? `Since ${s.since}` : 'From their Discord join date'}</div></div>
+          <div className="r row" style={{ gap: 6 }}><input type="date" value={day} max={s.today} onChange={e => setDay(e.target.value)} aria-label="Joined the crew on" />
+            <button className="ibtn" onClick={() => act('since', { uid: d.id, date: day })}>Set</button></div></div>
+        <div className="row ctl"><div style={{ flex: 1 }}><div className="mono lblm">Temp Staff</div><div className="nm">{s.temp ? `Until ${s.temp}` : 'Not temp staff'}</div></div>
+          <div className="r row" style={{ gap: 6 }}><input type="number" min={1} max={30} value={days} onChange={e => setDays(+e.target.value)} aria-label="Days" /><span className="t3 sm">days</span>
+            <button className="ibtn" onClick={() => act('temp', { uid: d.id, days }, `Make ${d.name} Temp Staff for ${days} day(s)?`)}><Icon name="key" size={14} />Give</button></div></div>
+        <div className="t3 sm">Every change is logged in #staff-log with your name.</div>
+      </div>
+    </section>
+  )
 }
 
 export default function Rider({ id }: { id: string }) {
@@ -73,9 +100,7 @@ export default function Rider({ id }: { id: string }) {
             <div className="card list feed">{d.feed.map((e, i) => <FeedRow key={i} e={e} own />)}</div></section>
         )}
 
-        {!d.isMe && d.viewerStaff && (
-          <a className="card slim" href={`/u/${d.id}`}><Icon name="shield" size={18} /><span>Staff controls</span><span className="r t3 sm">Open in today's app</span></a>
-        )}
+        {d.staff && <StaffBox d={d} s={d.staff} />}
         {d.isMe && <>
           <a className="card slim" href="/me"><Icon name="bell" size={18} /><span>Notifications</span><span className="r t3 sm">Set up in today's app</span></a>
           <a href="/logout" className="logout mono">Log out</a>

@@ -71,6 +71,11 @@ async def api(hq, request):
         data = await home(hq, me)
     elif what == "rider":
         data = rider(hq, me, request.query.get("id", "me"))
+    elif what in ("staff", "modlog"):
+        import hqweb
+        if not hqweb.app_staff(me):
+            raise web.HTTPForbidden()
+        data = staff(hq, me) if what == "staff" else {"rows": await hq.cached("modlog2", 60, lambda: modlog(hq))}
     elif what == "clips":
         data = await clips_list(hq)
     elif what == "crew":
@@ -103,7 +108,7 @@ async def home(hq, me) -> dict:
     if events:
         e = events[0]
         ride = {"name": e.name, "url": f"https://discord.com/events/{g.id}/{e.id}", "interested": e.user_count or 0,
-                "when": "Happening now" if e.status == discord.EventStatus.active else hqweb.tlocal(e.start_time)}
+                "when": "Happening now" if e.status == discord.EventStatus.active else plain_time(hqweb.tlocal(e.start_time))}
     clips = [clip(hq, c) for c in (await hq.clips())[:4]]
     h = dt.datetime.now(levels.UK).hour
     return {
@@ -215,7 +220,20 @@ def rider(hq, me, uid: str) -> dict:
             "all": hq.lv().xp(m.id), "allPos": pos("xp"), "tenure": tenure, "inCrew": crew.rank_of(m) is not None,
             "card": f"/card/{m.id}.png", "plate": f"/plate/{m.id}.png" if plate else None,
             "hasPlate": bool(hq.bot.plates.rec(m.id)), "discord": f"https://discord.com/users/{m.id}",
-            "feed": activity(hq, g, 4, str(m.id))}
+            "feed": activity(hq, g, 4, str(m.id)),
+            "staff": staff_controls(hq, m) if hqweb.app_staff(me) and m.id != me.id else None}
+
+
+def staff_controls(hq, m) -> dict:
+    """What the profile's staff controls show (actions go to today's /api/rank, /api/since, /api/temp)."""
+    import hqweb
+    cur = crew.rank_of(m)
+    since = hq.bot.crew.st["since"].get(str(m.id))
+    temp = hq.bot.tempstaff.st.get(str(m.id))
+    day = dt.datetime.fromtimestamp(since, levels.UK).date() if since else (m.joined_at.astimezone(levels.UK).date() if m.joined_at else None)
+    return {"rank": {None: "none", crew.PROSPECT: "prospect", crew.CERTI: "certi", crew.ELITE: "elite"}.get(cur, "none"),
+            "since": str(day) if day else "", "sinceSet": bool(since), "today": str(dt.datetime.now(levels.UK).date()),
+            "temp": plain_time(hqweb.tlocal(temp)) if temp else None}
 
 
 def clip(hq, c) -> dict:
@@ -231,3 +249,76 @@ async def clips_list(hq) -> dict:
     ch = next((c for c in g.text_channels if c.name.split("・")[-1] == "media"), None)
     return {"clips": [clip(hq, c) for c in await hq.clips()],
             "post": f"https://discord.com/channels/{g.id}/{ch.id}" if ch else None}
+
+
+def plain_time(html_text: str) -> str:
+    """hqweb.tlocal / discord_plain give <time> tags for the old pages' JS; the app wants the plain text inside."""
+    import re
+    return re.sub(r"<time[^>]*>([^<]*)</time>", r"\1", html_text)
+
+
+def staff(hq, me) -> dict:
+    """Staff tab: in-game crew count, tryouts waiting, night watch + its inbox, quiet members (same data as hqweb.staff)."""
+    import hqweb
+    import nightwatch
+    g, people, now = hq.guild(), hq.humans(), time.time()
+    seen = getattr(hq.bot, "seen", {})
+    since = getattr(hq.bot, "since", None)
+    newr = [m for m in people if any(crew.base(r.name) == crew.base(crew.NEW) for r in m.roles) and not crew.rank_of(m)]
+    quiet = [m for m in people if not seen.get(m.id) or now - seen[m.id].timestamp() > 14 * 86400]
+    dated = sorted([m for m in quiet if seen.get(m.id)], key=lambda m: seen[m.id])
+    never = [m for m in quiet if not seen.get(m.id)]
+    nw = nightwatch.mode()
+    label, color, text = {"on": ("Live", "#34d399", "Watching while no staff are around."),
+                          "shane": ("Dry run", "#ff2d6f", "Watching, changing nothing yet.")}.get(nw, ("Off", "#71717a", "Not running."))
+    inbox = []
+    for it in list(reversed(hq.bot.nightwatch.st.get("inbox", [])))[:15]:
+        who = g.get_member(it["uid"]) if it.get("uid") else None
+        when = dt.datetime.fromtimestamp(it["t"], levels.UK)
+        inbox.append({"who": person(hq, who, 64) if who else None, "uid": str(it.get("uid") or ""),
+                      "when": ("Today" if when.date() == dt.datetime.now(levels.UK).date() else f"{when:%a %-d %b}") + f" · {when:%H:%M}",
+                      "text": plain_time(hqweb.discord_plain(it["text"], g)), "done": it["done"].replace("**", "") if it.get("done") else None})
+    return {"count": hq.bot.crew.st.get("count") or 0, "max": 50,
+            "tryouts": [person(hq, m, 64) for m in newr],
+            "watch": {"label": label, "color": color, "text": text, "canAct": me.id == hqweb.SHANE}, "inbox": inbox,
+            "quiet": [{**person(hq, m, 64), "days": int((now - seen[m.id].timestamp()) // 86400) if seen.get(m.id) else None,
+                       "nudged": now - hq.nudged.get(m.id, 0) < hqweb.NUDGE_DAYS * 86400} for m in dated + never],
+            "never": len(never), "since": f"{since:%-d %b}" if since else None}
+
+
+async def modlog(hq) -> list[dict]:
+    """The last 200 #staff-log › Mod log entries as data (same reading and clean-up as hqweb._modlog_rows)."""
+    import re
+    import hqweb
+    import stafflog
+    g = hq.guild()
+    th = await stafflog.target(hq.bot, g, "mod")
+    out = []
+    if not th:
+        return out
+    try:
+        async for msg in th.history(limit=200):
+            text = msg.content or ""
+            for e in msg.embeds:
+                text += "\n" + "\n".join(x for x in (e.title, e.description) if x)
+                text += "".join(f"\n{f.name}: {f.value}" for f in e.fields)
+            text = plain_time(hqweb.discord_plain(text.strip(), g))
+            text = re.sub(r"\s*·\s*\d{17,20}\b|\b\d{17,20}\s*·\s*|\(?\b\d{17,20}\b\)?", "", text)
+            text = re.sub(r"(^|:\s)\s*>{1,3}\s?", r"\1", text, flags=re.M).strip()
+            if not text:
+                continue
+            head, _, rest = text.partition("\n")
+            when = msg.created_at.astimezone(levels.UK)
+            low = head.lower()
+            kind = ("del" if "deleted" in low else "edit" if "edited" in low else "nick" if "nickname" in low
+                    else "join" if any(w in low for w in ("left", "joined", "join", "leave")) else "staff")
+            title = (re.match(r"^[^\w\s@#(]+\s*(.*)$", head) or re.match(r"^(.*)$", head)).group(1)
+            icon = ("trash" if kind == "del" else "pen" if kind == "edit" else "user" if kind == "nick"
+                    else ("out" if any(w in low for w in ("left", "leave")) else "users") if kind == "join" else "shield")
+            out.append({"day": "Today" if when.date() == dt.datetime.now(levels.UK).date() else f"{when:%A %-d %b}",
+                        "time": f"{when:%H:%M}", "kind": kind, "icon": icon, "title": title, "body": rest,
+                        "who": None if msg.author.bot else hqweb.clean_name(msg.author)})
+    except discord.HTTPException as e:
+        import logging
+        logging.getLogger("inspect-bot.hqv2").warning("couldn't read the mod log: %s", e)
+    return out

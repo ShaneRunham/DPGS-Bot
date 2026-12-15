@@ -27,7 +27,8 @@ export function useApi<T>(what: string, every = 0): T | null {
     load()
     const t = every ? setInterval(load, every * 1000) : 0
     document.addEventListener('visibilitychange', load)
-    return () => { alive = false; clearInterval(t); document.removeEventListener('visibilitychange', load) }
+    addEventListener('hq:reload', load)
+    return () => { alive = false; clearInterval(t); document.removeEventListener('visibilitychange', load); removeEventListener('hq:reload', load) }
   }, [what, every])
   return data
 }
@@ -52,4 +53,28 @@ export function useCountUp(value: number, ms = 900): number {
     return () => cancelAnimationFrame(raf)
   }, [value, ms])
   return shown
+}
+
+/** A staff action: POST /api/<action> (today's endpoints, same checks and #staff-log lines). Confirms first if asked,
+ *  shows the answer as a toast, then reloads the page's data. */
+export async function act(action: string, body: object, confirmText?: string): Promise<boolean> {
+  if (confirmText && !confirm(confirmText)) return false
+  let ok = false, text = 'Something went wrong'
+  try {
+    const r = await fetch(`/api/${action}`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-HQ': '1' }, body: JSON.stringify(body) })
+    ok = r.ok
+    text = (await r.json().catch(() => ({}))).text ?? text
+  } catch { text = 'No connection' }
+  toast(text, ok)
+  dispatchEvent(new Event('hq:reload'))
+  return ok
+}
+
+export function toast(text: string, ok = true) {
+  const t = document.createElement('div')
+  t.className = `toast2${ok ? '' : ' bad'}`
+  t.textContent = text
+  document.body.append(t)
+  setTimeout(() => t.classList.add('out'), 2600)
+  setTimeout(() => t.remove(), 3000)
 }

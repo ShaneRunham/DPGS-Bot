@@ -60,3 +60,11 @@ real devices, never post about the app where Co-Owners can read it, restart the 
   #media picture, pink glow fallback; the old Discord banners in assets/ are no longer used), live "riding BLS" pill,
   name in pink Instrument Serif italic, glow Play button, JetBrains Mono pill section labels, your-level card, count-ups,
   rise/pop motion, sliding tabs, last data cached on the device for an instant first paint.
+- **15 Dec evening: every page is now in /v2/** (React, hq/web/src/pages: Home, Ranks, Crew, Rider = Me + /u/<id>,
+  Clips, Staff, ModLog), each restyled BLS-site style and checked on Shane's phone (his screenshots). Data: hqv2.py
+  `/api/v2/{me,home,ranks,crew,rider,clips,staff,modlog}`; staff buttons POST to today's `/api/<action>` (same checks
+  and #staff-log lines). Shane's calls: Crew = face grids (4 per row), Ranks top 10 + Show all, Clips 8 + Show more,
+  no photo hero (colour only), activity feed on Home (3 weeks backfilled by tools/feed_backfill.py), voice face grid at 5+.
+  hqweb's tlocal()/discord_plain() return <time> tags: use hqv2.plain_time() on them.
+  **Still on today's app:** plate maker (/plate), notification switches (need the installable /v2 step: service worker +
+  manifest with /v2 scope), install card. Next: that step, then step 5 polish, step 6 ideas, testers, launch 30 Dec.

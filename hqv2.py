@@ -151,7 +151,10 @@ async def home(hq, me) -> dict:
         "greet": "Good morning" if 5 <= h < 12 else "Good afternoon" if 12 <= h < 18 else "Good evening",
         "name": name_of(me),
         "bls": hq.bot.blscount.last,
-        "voice": [{"name": short(v), "people": [{**person(hq, m), **voice_state(m)} for m in ppl]} for v, ppl in busy if ppl],
+        "voice": [{"name": short(v), "people": [{**person(hq, m), **voice_state(m)} for m in ppl],
+                   # Join link (step 6 idea k): opens the channel in the Discord app; not when you're already in it or can't connect
+                   "join": f"https://discord.com/channels/{g.id}/{v.id}" if v.permissions_for(me).connect and me not in ppl else None}
+                  for v, ppl in busy if ppl],
         "quiet": [short(v) for v, ppl in busy if not ppl],
         "joinMain": f"https://discord.com/channels/{g.id}/{main_vc.id}" if main_vc else None,
         "ride": ride,
@@ -160,6 +163,7 @@ async def home(hq, me) -> dict:
         "you": you(hq, me),
         "feed": activity(hq, g),
         "news": (await hq.cached("news2", 120, lambda: news(hq)))[:2],
+        "chat": await hq.cached("chat2", 20, lambda: chat_peek(hq)),
     }
 
 
@@ -637,3 +641,37 @@ async def news(hq, n: int = 15) -> list[dict]:
                     "by": person(hq, who, 64) if who else None, "html": body, "img": img, "poll": poll,
                     "jump": m.jump_url})
     return out
+
+
+# --- #main-chat peek on Home (step 6 idea j): read-only, only if Verified can see the channel ---------------------------
+CHAT_CH = 000000000000000000
+
+
+async def chat_peek(hq, n: int = 4) -> dict | None:
+    g = hq.guild()
+    ch = g.get_channel(CHAT_CH) if g else None
+    verified = discord.utils.get(g.roles, name="Verified") if g else None
+    if not ch or not verified or not ch.permissions_for(verified).view_channel:
+        return None
+    rows = []
+    async for m in ch.history(limit=30):
+        if m.author.bot or m.type not in (discord.MessageType.default, discord.MessageType.reply):
+            continue
+        who = m.author if isinstance(m.author, discord.Member) else g.get_member(m.author.id)
+        if not who:
+            continue
+        body = discord_html(m.content, g)
+        pic = next((a.url for a in m.attachments if (a.content_type or "").startswith("image/")), None)
+        gif = next((e for e in m.embeds if e.type in ("gifv", "image") and e.thumbnail and e.thumbnail.url), None)
+        if gif and m.content.strip() == (gif.url or "").strip():   # just a GIF link (Tenor, Klipy...): show the GIF's picture
+            body, pic = "", pic or gif.thumbnail.proxy_url or gif.thumbnail.url
+        if not body and not pic:
+            body = '<p class="small">sent a file</p>'  if m.attachments else ('<p class="small">sent a sticker</p>' if m.stickers else "")
+        if not body and not pic:
+            continue
+        t = m.created_at.astimezone(levels.UK)
+        rows.append({"id": str(m.id), "by": person(hq, who, 64), "html": body, "img": pic,
+                     "when": f"{t:%H:%M}" if t.date() == dt.datetime.now(levels.UK).date() else f"{t:%a %H:%M}"})
+        if len(rows) >= n:
+            break
+    return {"rows": list(reversed(rows)), "url": f"https://discord.com/channels/{g.id}/{ch.id}"}

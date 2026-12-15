@@ -9,10 +9,11 @@ import { NewsCard, type Post } from '../news'
 type Voicer = Person & { muted: boolean; deaf: boolean; live: boolean }
 type You = Person & { into: number; need: number; week: number; weekPos: number | null; allPos: number | null
   next: { level: number; badge: string } | null }
+type Chat = { rows: { id: string; by: Person; html: string; img: string | null; when: string }[]; url: string }
 type HomeData = {
-  news?: Post[]
+  news?: Post[]; chat?: Chat | null
   greet: string; name: string; bls: number | null
-  voice: { name: string; people: Voicer[] }[]; quiet: string[]; joinMain: string | null
+  voice: { name: string; people: Voicer[]; join: string | null }[]; quiet: string[]; joinMain: string | null
   ride: { name: string; url: string; when: string; interested: number } | null
   clips: Clip[]; top: (Person & { xp: number })[]; you: You; feed: Feed[]
 }
@@ -37,7 +38,8 @@ function Voice({ d }: { d: HomeData }) {
   return (
     <div className="card list">
       {d.voice.map(v => [
-        <div key={v.name} className="vch"><Icon name="mic" size={16} />{v.name}<span className="r">{v.people.length} in</span></div>,
+        <div key={v.name} className="vch"><Icon name="mic" size={16} />{v.name}<span className="r">{v.people.length} in</span>
+          {v.join && <a className="vjoin" href={v.join} aria-label={`Join ${v.name} in Discord`}>Join</a>}</div>,
         ...(v.people.length >= COMPACT ? [
           <div key={v.name + '-grid'} className="vgrid">{v.people.map(p => (
             <Link key={p.id} to={`/v2/u/${p.id}`} className="vface enter">
@@ -121,6 +123,14 @@ export default function Home() {
           {d.news?.[0] && <section className="rise" style={{ '--n': 2 } as React.CSSProperties}><div className="sh"><h2>Announcements</h2><Link to="/v2/news">All news<Icon name="chev" size={16} /></Link></div>
             <Link to="/v2/news" className="newslink"><NewsCard p={d.news[0]} compact /></Link></section>}
           <section className="rise" style={{ '--n': 2 } as React.CSSProperties}><div className="sh"><h2>In voice</h2><span className="live"><i />Live</span></div><Voice d={d} /></section>
+          {d.chat && d.chat.rows.length > 0 && <section className="rise" style={{ '--n': 3 } as React.CSSProperties}>
+            <div className="sh"><h2>#main-chat</h2><a href={d.chat.url}>Open in Discord<Icon name="chev" size={16} /></a></div>
+            <a className="card list chatpeek" href={d.chat.url} aria-label="Open #main-chat in Discord">{d.chat.rows.map(r => (
+              <div key={r.id} className="crow2"><Av p={r.by} size={30} />
+                <div className="cbody"><div className="chd"><b>{r.by.name}</b><span className="t3 sm">{r.when}</span></div>
+                  {r.html && <div className="md clamp2" dangerouslySetInnerHTML={{ __html: r.html }} />}
+                  {r.img && <img className="cimg" src={r.img} alt="" loading="lazy" />}</div></div>))}</a>
+          </section>}
           {d.feed?.length > 0 && (
             <section className="rise" style={{ '--n': 3 } as React.CSSProperties}><div className="sh"><h2>Crew activity</h2></div>
               <div className="card list feed">{d.feed.map((e, i) => <FeedRow key={`${e.kind}${e.who.id}${e.ago}${i}`} e={e} />)}</div></section>
@@ -128,7 +138,7 @@ export default function Home() {
           <section className="rise" style={{ '--n': 3 } as React.CSSProperties}><div className="sh"><h2>Next rideout</h2></div>
             {d.ride ? (
               <a className="card empty" href={d.ride.url}><div className="iconbox"><Icon name="cal" /></div>
-                <div style={{ flex: 1 }}><div className="nm">{d.ride.name}</div><div className="t2 sm">{d.ride.when} · {d.ride.interested} interested</div></div>
+                <div style={{ flex: 1 }}><div className="nm">{d.ride.name}</div><div className="t2 sm">{d.ride.when} · {d.ride.interested} interested · opens in Discord</div></div>
                 <span className="ibtn">Interested</span></a>
             ) : (
               <div className="card slim"><Icon name="cal" size={18} /><span>No rides planned yet</span><Link to="/v2/me" className="r">Get pinged<Icon name="chev" size={14} /></Link></div>

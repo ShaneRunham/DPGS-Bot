@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { Person } from './api'
-import { Av } from './ui'
+import { Av, Icon } from './ui'
 
 export type Post = {
   id: string; when: string; t: number; by: Person | null; html: string; img: string | null; jump: string
@@ -34,6 +34,7 @@ export function NewsCard({ p, compact }: { p: Post; compact?: boolean }) {
       {p.img && compact && <span className="nimg"><img src={p.img} alt="" loading="lazy" /></span>}
       {p.img && !compact && <button className="nimg" onClick={() => setZoom(!zoom)} aria-label="Show the picture bigger">
         <img src={p.img} alt="" loading="lazy" className={zoom ? 'big' : ''} /></button>}
+      {!compact && <a className="njump" href={p.jump}>Open in Discord<Icon name="chev" size={14} /></a>}
     </article>
   )
 }

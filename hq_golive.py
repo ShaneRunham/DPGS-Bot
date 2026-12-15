@@ -1,5 +1,6 @@
-"""One-off (Shane 2026-12-10: "keep it scheduled"): DPGS HQ launch, Sun 13 Dec 18:00 (hq-golive.timer).
+"""One-off: DPGS HQ launch, Sat 19 Dec 19:00 (hq-golive.timer; Shane 2026-12-16 "go for Saturday 7pm", was 30 Dec).
 1. HQ_PUBLIC=on in .env (crew only: Prospect/Certi/Elite + staff; Shane 2026-12-11), Funnel on, bot restarted.
+   That also makes the rebuilt app THE app (hqv2.live): /v2 opens for everyone allowed, old pages redirect into /v2.
 2. Waits until the site answers with the bot connected, then posts the launch card (hq_launch.py post: @everyone).
 3. DMs Shane what happened. Done once: hq_golive.done. To hold the launch: systemctl --user disable --now hq-golive.timer."""
 import os, re, subprocess, sys, time, urllib.request

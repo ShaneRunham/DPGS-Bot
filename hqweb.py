@@ -932,6 +932,9 @@ class HQ:
         if member is None:
             return self.login_page(nxt=request.path_qs)
         request["m"] = member
+        hv2 = __import__("hqv2")
+        if request.method == "GET" and hv2.live() and (to := hv2.old_to_v2(request.path)):
+            raise web.HTTPFound(to + (f"?{request.query_string}" if request.query_string else ""))
         hit = self.cards.get(member.id)
         if (not hit or time.time() - hit[0] > 600) and member.id not in self.warming:
             asyncio.create_task(self.warm_card(member))   # their rider card is ready by the time they open Me
@@ -1610,7 +1613,7 @@ class HQ:
                         f("src", 120).rsplit("/", 1)[-1], f("line", 8), f("col", 8), f("stack", 400))
             return web.json_response({"ok": True})
         if action == "push-sub":
-            ok = self.push.add(me.id, data.get("sub") or {}, list(data.get("topics") or []))
+            ok = self.push.add(me.id, data.get("sub") or {}, list(data.get("topics") or []), "v2" if data.get("app") == "v2" else None)
             return web.json_response({"ok": ok}, status=200 if ok else 400)
         if action == "push-test":
             ep = str(data.get("endpoint", ""))

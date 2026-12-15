@@ -108,6 +108,10 @@ real devices, never post about the app where Co-Owners can read it, restart the 
   jorgeskies (n0tjxrge787) added too. **Shane 16 Dec: testers until Sat 19 Dec, then launch early** (was Wed 30 Dec).
 - **Plate wall in the app (16 Dec, Shane: before launch):** /v2/plates (hqv2.plate_wall: staff by role, riders newest first,
   /plate/<id>.png?w=400), linked from Crew. Plate maker backdrop lit (was near-black).
+- **Launch ARMED (16 Dec, Shane: card good, go Sat 19 Dec 19:00):** hq-golive.timer -> hq_golive.py sets HQ_PUBLIC=on, which
+  makes hqv2.live(): /v2 opens to everyone allowed and old pages 302 into /v2 (hqv2.old_to_v2; old installs follow). Address
+  stays /v2/. Then hq_launch.py post: card v6 + buttons (Open HQ, plate wall), @everyone. Push dedupe: a /v2 subscription
+  (app=v2) drops the member's old-app subs on the same push service (tests/test_v2launch.py). Hold: systemctl --user disable --now hq-golive.timer
 - **/v2 installable (15 Dec):** hq/web/public/{manifest.webmanifest (id/scope /v2/), sw.js (scope /v2/: network-first
   pages with the saved shell offline, built files kept, push + notification taps; old-app push URLs map to /v2/...)},
   served without login (hqweb.route lets /v2/sw.js and /v2/manifest.webmanifest through). Me has the real notification

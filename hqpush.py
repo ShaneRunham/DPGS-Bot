@@ -12,6 +12,7 @@ from __future__ import annotations
 import asyncio
 import base64
 import json
+from urllib.parse import urlsplit
 import logging
 import time
 from pathlib import Path
@@ -52,11 +53,17 @@ class Push:
     def public(self) -> str:
         return self.st["public"]
 
-    def add(self, uid: int, sub: dict, topics: list[str]) -> bool:
+    def add(self, uid: int, sub: dict, topics: list[str], app: str | None = None) -> bool:
         ep = str(sub.get("endpoint", ""))
         if not ep.startswith("https://") or not isinstance(sub.get("keys"), dict):
             return False
-        self.st["subs"][ep] = {"uid": uid, "sub": sub, "topics": [t for t in topics if t in TOPICS], "t": time.time()}
+        self.st["subs"][ep] = {"uid": uid, "sub": sub, "topics": [t for t in topics if t in TOPICS], "t": time.time(),
+                               **({"app": app} if app else {})}
+        if app == "v2":   # same member, same push service (same phone/PC in practice), old app: drop it, or each ping comes twice
+            host = urlsplit(ep).netloc
+            for old in [e for e, s in self.st["subs"].items()
+                        if e != ep and s["uid"] == uid and s.get("app") != "v2" and urlsplit(e).netloc == host]:
+                del self.st["subs"][old]
         self.save()
         return True
 

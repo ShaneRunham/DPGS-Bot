@@ -27,9 +27,29 @@ def plate_v(hq, uid) -> str:
 PUBLIC = ("sw.js", "manifest.webmanifest", "sc-plate.png", "sc-ranks.png", "sc-clips.png")   # no login (hqweb.route lets these through)
 
 
+def live() -> bool:
+    """The rebuilt app is THE app: HQ_PUBLIC=on (set by hq_golive.py at launch, Sat 19 Dec 19:00)."""
+    import hqweb
+    return hqweb.access() == "on"
+
+
+OLD_PAGES = ("/", "/me", "/ranks", "/crew", "/clips", "/staff", "/staff/log", "/plate")
+
+
+def old_to_v2(path: str) -> str | None:
+    """Where an old-app page lives in /v2 (None = not an old page). Old installs and old links land in the new app."""
+    if path in OLD_PAGES:
+        return "/v2" + path
+    if path.startswith("/u/") and path[3:].isdigit():
+        return "/v2" + path
+    return None
+
+
 def may_see(m) -> bool:
     """Shane; plus hqweb.TESTERS during the tester round (step 7: HQ_V2_TEST=on in .env, needs HQ_PUBLIC=staff)."""
     import hqweb
+    if live():   # launched: everyone who may sign in at all (crew + staff, hqweb.allowed) uses this app
+        return True
     return m.id == hqweb.SHANE or (os.getenv("HQ_V2_TEST", "off").strip().lower() == "on"
                                    and hqweb.access() == "staff" and m.id in hqweb.TESTERS)
 

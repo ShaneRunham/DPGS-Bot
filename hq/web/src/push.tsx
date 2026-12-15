@@ -28,7 +28,7 @@ export function Notifications({ pushKey, topics }: { pushKey: string; topics: To
     if (await Notification.requestPermission() !== 'granted') return check()
     const reg = await navigator.serviceWorker.ready
     const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(pushKey) })
-    await post('/api/m/push-sub', { sub: sub.toJSON(), topics: topics.map(t => t.id) })
+    await post('/api/m/push-sub', { app: 'v2', sub: sub.toJSON(), topics: topics.map(t => t.id) })
     check()
   }
   const flip = async (id: string) => {
@@ -37,7 +37,7 @@ export function Notifications({ pushKey, topics }: { pushKey: string; topics: To
     setOn(next)
     const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription()
     if (!sub) return check()
-    await post('/api/m/push-sub', { sub: sub.toJSON(), topics: next })
+    await post('/api/m/push-sub', { app: 'v2', sub: sub.toJSON(), topics: next })
   }
   const test = async () => {
     const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription()

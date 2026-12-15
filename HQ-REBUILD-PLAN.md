@@ -91,7 +91,11 @@ real devices, never post about the app where Co-Owners can read it, restart the 
   (k) Join pill on voice channels the viewer can join; (l) Open in Discord on full news cards + rideout line.
   (b) Music card on Home -> flavibot.xyz/music-player; Flavibot DJ Mode (16 Dec, Shane's go): @everyone = Connect Bot,
   Add Songs, View Queue (Skip turned off); 🎧 DJ role = all (free plan: 2 entries max). (i) online dots: presences intent on (16 Dec); person() adds `on` (online/idle/dnd);
-  Crew faces get a dot + "N online now", profiles show the status. Step 6 done in code; device checks still open.
+  Crew faces get a dot + "N online now", profiles show the status. Step 6 done in code.
+- **Android checks on Shane's Pixel (16 Dec):** installed /v2 app: LCP 0.17-0.32 s, 60 fps scrolling (Home, Crew, Ranks, Clips).
+  Join VC opens Discord's Main VC sheet (no auto-join); main-chat link opens the channel; once, the first tap only opened
+  Discord's last screen. Music link opens the Flavibot player. The installed app still had the OLD shortcuts (Leaderboard,
+  The crew, My profile): Chrome updates WebAPKs itself within ~a day, or remove + re-add. Still open: iPhone (Bryddz), add-song as alt.
 - **/v2 installable (15 Dec):** hq/web/public/{manifest.webmanifest (id/scope /v2/), sw.js (scope /v2/: network-first
   pages with the saved shell offline, built files kept, push + notification taps; old-app push URLs map to /v2/...)},
   served without login (hqweb.route lets /v2/sw.js and /v2/manifest.webmanifest through). Me has the real notification

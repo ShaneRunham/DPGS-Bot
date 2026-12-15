@@ -13,6 +13,7 @@ import hqpush
 import levels
 
 DIST = Path(__file__).resolve().parent / "hq" / "web" / "dist"
+SWATCH = Path(__file__).resolve().parent / "hq" / "swatch"
 ALT = 000000000000000000   # shanerunhamalt, Shane's test account: never in the Staff quiet list (Shane 2026-12-15)
 
 
@@ -62,6 +63,11 @@ async def page(hq, request):
             raise web.HTTPNotFound()
         return web.FileResponse(f, headers={"Cache-Control": "no-cache", "Content-Type":
                                             "application/javascript" if tail == "sw.js" else "application/manifest+json"})
+    if tail.startswith("sw/"):   # plate maker thumbnails (tools/plate_swatches.py)
+        f = (SWATCH / tail[3:]).resolve()
+        if SWATCH in f.parents and f.is_file():
+            return web.FileResponse(f, headers={"Cache-Control": "public, max-age=86400"})
+        raise web.HTTPNotFound()
     if tail.startswith("assets/"):
         f = (DIST / tail).resolve()
         if DIST in f.parents and f.is_file():
@@ -349,7 +355,8 @@ def plate_groups(hq, m, r: dict) -> list:
     item = lambda k, lab, d="": {"k": k, "label": lab, "desc": d or ""}
     def grp(key, title, sections, cur, note=""):
         lab = next((i["label"] for s in sections for i in s["items"] if i["k"] == cur), "")
-        return {"key": key, "title": title, "cur": cur, "curLabel": tidy(lab), "note": note, "sections": sections}
+        kind = "thumb" if key in ("style", "font", "frame", "condition") else "swatch" if key == "letter" else "chip"
+        return {"key": key, "title": title, "cur": cur, "curLabel": tidy(lab), "note": note, "sections": sections, "kind": kind}
     out = [grp("style", "Design", [{"name": f"{emo} {name}", "items": [item(*i) for i in items]} for _, emo, name, items in o["styles"]], r["style"]),
            grp("font", "Font", [{"name": "", "items": [item(*i) for i in o["fonts"]]}], r.get("font", "classic")),
            grp("letter", "Letters", [{"name": n if len(o["letters"]) > 1 else "", "items": [item(*i) for i in items]}

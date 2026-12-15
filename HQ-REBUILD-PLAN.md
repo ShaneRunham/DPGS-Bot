@@ -71,7 +71,9 @@ real devices, never post about the app where Co-Owners can read it, restart the 
 - **Plate maker in /v2 (15 Dec):** /v2/plate (Pages/Plate.tsx). Data from /api/v2/plate (hqv2.plate: closed/unearned/
   impounded/ok + options as data via hqv2.plate_groups, same groups as hqweb.plate_opts). Preview and save use today's
   /api/m/plate-preview and plate-save (the preview reply now also carries `groups`). Preview sticks to the top on phones;
-  Save shows only once something changed. Plate and card image URLs carry ?v=<hash of the plate record> so a save shows at once.
+  Save shows only once something changed. Redone same day after Shane's "could look better": plate + category tabs pinned,
+  one category below as picture tiles. Thumbnails: tools/plate_swatches.py -> hq/swatch/ (gitignored, served at /v2/sw/);
+  rerun it after adding a design, font or frame. Plate and card image URLs carry ?v=<hash of the plate record> so a save shows at once.
 - **/v2 installable (15 Dec):** hq/web/public/{manifest.webmanifest (id/scope /v2/), sw.js (scope /v2/: network-first
   pages with the saved shell offline, built files kept, push + notification taps; old-app push URLs map to /v2/...)},
   served without login (hqweb.route lets /v2/sw.js and /v2/manifest.webmanifest through). Me has the real notification

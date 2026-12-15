@@ -36,11 +36,12 @@ The launch timer `hq-golive.timer` is disabled until the new date is set.
 
 Steps 6's last four slip to after launch if time is short (same rule as before).
 
-## Open questions for Shane
+## Decided 15 Dec
 
-- New launch date (needed for the delay notice). Suggestion: a Wed or Sun 19:00, 1-2 weeks out.
-- Activity feed (idea d) starts empty: should the bot start **recording** level-ups, crew joins and new plates
-  now (a small back-end change, nothing visible), so the feed isn't empty at launch?
+- **New launch: Wed 30 Dec 19:00.** Delay notice: `hq_delay.py preview` DMed to Shane 15 Dec; `post` only on his go.
+- **Activity feed recording started 15 Dec** (`feed.py` → `feed.json`, gitignored): level-ups (`levels.level_up`),
+  crew joins + promotions (`crew.set_rank`), new plates / new plate text (`plates.set_text`, covers Discord + app).
+  Tests write to a temp file (`tests/test_feed.py`). Nothing reads it yet: the new Home will.
 
 ## Rules carried over
 

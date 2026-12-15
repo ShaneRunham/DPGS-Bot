@@ -12,7 +12,7 @@ we fell into so you don't repeat them. The README has the feature-by-feature log
 | **Wed 16 Dec 19:00** (moved from Sun 13 Dec 18:00, Shane 11 Dec: build #announcements section + Flavibot Music button on Tue 15 after usage reset 17:59, then launch) | Launch: every verified member, @everyone launch card in #announcements (Shane approved v3: Open DPGS HQ link + Log in with Discord), DM to Shane | `hq-golive.timer` → `hq_golive.py` → `hq_launch.py post` |
 | Sun 19:00 | First weekly leaderboard notification lands | levels weekly reset |
 
-- **Launch ON HOLD since 15 Dec** (timer disabled) for the React rebuild: see `HQ-REBUILD-PLAN.md`. Re-arm: set OnCalendar in `~/.config/systemd/user/hq-golive.timer`, `daemon-reload`, `systemctl --user enable --now hq-golive.timer`.
+- **Launch moved to Wed 30 Dec 19:00** (timer disabled until then; re-arm it for that date) for the React rebuild: see `HQ-REBUILD-PLAN.md`. Re-arm: set OnCalendar in `~/.config/systemd/user/hq-golive.timer`, `daemon-reload`, `systemctl --user enable --now hq-golive.timer`.
 - After they've run: delete `hq-stafftest.*` and `hq-golive.*` in `~/.config/systemd/user/` (+ `daemon-reload`).
 - Usage was tight when this was written: fixes only, no polishing.
 

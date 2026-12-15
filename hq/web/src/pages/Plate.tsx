@@ -88,6 +88,11 @@ export default function Plate() {
   const ctl = useRef<AbortController | null>(null)
   const top = useRef<HTMLDivElement>(null)
   const panel = useRef<HTMLDivElement>(null)
+  useEffect(() => {   // .stuck once the preview is pinned to the top: solid background only then
+    const on = () => { const el = top.current; if (el) el.classList.toggle('stuck', el.getBoundingClientRect().top <= 1 && scrollY > 0) }
+    on(); addEventListener('scroll', on, { passive: true })
+    return () => removeEventListener('scroll', on)
+  }, [])
 
   // fill the form from the server (the saved copy first, then the fresh one), unless they've started changing it
   useEffect(() => {

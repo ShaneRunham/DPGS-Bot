@@ -173,7 +173,7 @@ export default function Home() {
           )}
           <section className="rise" style={{ '--n': 5 } as React.CSSProperties}><div className="sh"><h3>Top this week</h3><Link to="/v2/ranks">Leaderboard<Icon name="chev" size={16} /></Link></div>
             {d.top.length ? (
-              <Podium top={d.top} />
+              <Podium top={d.top} me={d.you?.id} />
             ) : <div className="card pad t2">No XP yet this week</div>}
           </section>
         </main>

@@ -73,3 +73,14 @@ class ResetTest(unittest.TestCase):
         self.assertEqual((at.weekday(), at.hour, at.day), (6, 19, 20))
         after = dt.datetime(2026, 12, 20, 19, 30, tzinfo=levels.UK)   # just after the reset: next week's
         self.assertEqual(dt.datetime.fromtimestamp(hqv2.next_reset(after), levels.UK).day, 27)
+
+
+class NameTest(unittest.TestCase):
+    def test_emoji_only_nick_falls_back(self):
+        import types, hqv2
+        m = types.SimpleNamespace(nick="❄️", global_name="SNOW", name="73snow", display_name="❄️")
+        self.assertEqual(hqv2.name_of(m), "SNOW")
+        m = types.SimpleNamespace(nick="❄️", global_name=None, name="73snow", display_name="❄️")
+        self.assertEqual(hqv2.name_of(m), "73snow")
+        m = types.SimpleNamespace(nick="Bear777 (@bear)", global_name="x", name="b", display_name="Bear777 (@bear)")
+        self.assertEqual(hqv2.name_of(m), "Bear777")

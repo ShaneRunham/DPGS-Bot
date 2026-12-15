@@ -17,6 +17,17 @@ def may_see(m) -> bool:
     return m.id == hqweb.SHANE
 
 
+def name_of(m) -> str:
+    """Like hqweb.clean_name, but a nickname with no letters (e.g. just "❄️") falls back to their Discord display name,
+    then username, instead of "❄️ (73snow)" (emoji-only names draw as blank boxes on some phones)."""
+    import hqweb
+    for n in (m.nick, m.global_name):
+        n = levels.bare(levels.plain(n)) if n else ""
+        if any(ch.isalnum() for ch in n):
+            return n
+    return m.name if hqweb.clean_name(m).endswith(f"({m.name})") else hqweb.clean_name(m)
+
+
 def person(hq, m, size: int = 128) -> dict:
     import hqweb
     r = crew.rank_of(m)
@@ -26,7 +37,7 @@ def person(hq, m, size: int = 128) -> dict:
         chip = ["New Rider", "#a1a1aa"]
     else:
         chip = ["Member", None]
-    return {"id": str(m.id), "name": hqweb.clean_name(m), "av": m.display_avatar.replace(size=size, format="png").url,
+    return {"id": str(m.id), "name": name_of(m), "av": m.display_avatar.replace(size=size, format="png").url,
             "chip": chip, "level": levels.level_of(hq.lv().xp(m.id))[0]}
 
 
@@ -92,7 +103,7 @@ async def home(hq, me) -> dict:
     h = dt.datetime.now(levels.UK).hour
     return {
         "greet": "Good morning" if 5 <= h < 12 else "Good afternoon" if 12 <= h < 18 else "Good evening",
-        "name": hqweb.clean_name(me),
+        "name": name_of(me),
         "bls": hq.bot.blscount.last,
         "voice": [{"name": short(v), "people": [{**person(hq, m), **voice_state(m)} for m in ppl]} for v, ppl in busy if ppl],
         "quiet": [short(v) for v, ppl in busy if not ppl],

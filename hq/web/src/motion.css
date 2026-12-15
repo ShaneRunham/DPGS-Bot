@@ -146,7 +146,7 @@ nav a.on .pill { box-shadow:0 0 18px -4px rgba(255,45,111,.6); }
 .step .block { width:100%; margin-top:8px; border-radius:14px 14px 4px 4px; border:1px solid var(--line); border-bottom:0;
   background:linear-gradient(180deg, color-mix(in srgb, var(--rc) 22%, transparent), rgba(255,255,255,.02)); }
 .step.s1 { --rc:#f5c542; } .step.s2 { --rc:#c9cbd3; } .step.s3 { --rc:#d0905a; }
-.step.s1 .block { height:84px; box-shadow:0 -10px 40px -16px rgba(245,197,66,.55); } .step.s2 .block { height:58px; } .step.s3 .block { height:42px; }
+.step.s1 .block { height:70px; box-shadow:0 -10px 40px -16px rgba(245,197,66,.55); } .step.s2 .block { height:50px; } .step.s3 .block { height:38px; }
 .step:active { transform:scale(.97); }
 
 /* page heads (Ranks and later pages): the Home hero's type, without the big card */
@@ -176,3 +176,16 @@ nav a.on .pill { box-shadow:0 0 18px -4px rgba(255,45,111,.6); }
   -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); }
 .mebar .row { padding:10px 16px; }
 @media (prefers-reduced-motion: reduce) { .seg2 .knob { transition:none; } }
+
+/* podium blocks carry their place, like a real podium */
+.step .block { display:flex; justify-content:center; padding-top:6px; overflow:hidden; }
+.step .bn { font-family:"Instrument Serif", serif; font-style:italic; font-size:44px; line-height:1; color:var(--rc); opacity:.55; }
+.step.s1 .bn { font-size:58px; opacity:.8; text-shadow:0 0 24px rgba(245,197,66,.5); }
+.step .youtag { margin:2px 0 0; }
+.step.me .av { box-shadow:0 0 0 2px #131317, 0 0 0 4px var(--rc), 0 0 0 6px rgba(255,45,111,.6); }
+/* how far behind the leader each rider is: a thin bar along the bottom of the row */
+.rrow { position:relative; overflow:hidden; }
+.rrow .gap { position:absolute; left:0; bottom:0; height:2px; border-radius:0 2px 2px 0; transform-origin:left;
+  background:linear-gradient(90deg, rgba(255,45,111,.15), rgba(255,45,111,.6)); animation:fill 1s cubic-bezier(.2,.8,.2,1) both .2s; }
+.rrow.you .gap { background:linear-gradient(90deg, rgba(255,45,111,.3), var(--acc)); height:3px; }
+@media (prefers-reduced-motion: reduce) { .rrow .gap { animation:none; } }

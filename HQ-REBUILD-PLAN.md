@@ -47,3 +47,11 @@ Steps 6's last four slip to after launch if time is short (same rule as before).
 
 Everything in `HQ-HANDOFF.md` still applies: previews in Shane's DMs before anything member-visible, test on the
 real devices, never post about the app where Co-Owners can read it, restart the bot at most once a minute.
+- **Look: keep today's design (Shane 15 Dec).** Three new looks were mocked (race livery, ride-out flyer, Discord-style)
+  and a refined Discord-style one; Shane: "looks cheap compared to what it used to look like". So the rebuild copies
+  today's look exactly: `hq/web/src/legacy.css` is `hqweb.CSS` (with the `.next` polish rules applied to all).
+  New features are built in that style. Don't propose a new visual direction again unless he asks.
+- **Step 2 started 15 Dec:** `hq/web` (Vite 8, React 19, TS, Tailwind v4 without preflight), `npm run build` →
+  `hq/web/dist` (gitignored, so rebuild after a fresh clone). `hqv2.py` serves `/v2/*` + `/api/v2/{me,home}`, Shane
+  only (`may_see`). Home is ported and matches today's (checked side by side, 15 Dec). Still to do in step 2: the
+  install card, service worker + manifest for /v2, the wide-screen sidebar check; then step 3/4 for the other pages.

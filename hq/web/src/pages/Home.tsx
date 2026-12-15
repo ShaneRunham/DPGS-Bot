@@ -122,7 +122,10 @@ export default function Home() {
           {d.you && <YouCard y={d.you} />}
           {d.news?.[0] && <section className="rise" style={{ '--n': 2 } as React.CSSProperties}><div className="sh"><h2>Announcements</h2><Link to="/v2/news">All news<Icon name="chev" size={16} /></Link></div>
             <Link to="/v2/news" className="newslink"><NewsCard p={d.news[0]} compact /></Link></section>}
-          <section className="rise" style={{ '--n': 2 } as React.CSSProperties}><div className="sh"><h2>In voice</h2><span className="live"><i />Live</span></div><Voice d={d} /></section>
+          <section className="rise" style={{ '--n': 2 } as React.CSSProperties}><div className="sh"><h2>In voice</h2><span className="live"><i />Live</span></div><Voice d={d} />
+            <a className="card empty music" href="https://flavibot.xyz/music-player" target="_blank" rel="noopener"><div className="iconbox"><Icon name="music" /></div>
+              <div style={{ flex: 1 }}><div className="nm">Music</div><div className="t2 sm">Add songs · DJs control playback</div></div>
+              <span className="ibtn">Open</span></a></section>
           {d.chat && d.chat.rows.length > 0 && <section className="rise" style={{ '--n': 3 } as React.CSSProperties}>
             <div className="sh"><h2>#main-chat</h2><a href={d.chat.url}>Open in Discord<Icon name="chev" size={16} /></a></div>
             <a className="card list chatpeek" href={d.chat.url} aria-label="Open #main-chat in Discord">{d.chat.rows.map(r => (

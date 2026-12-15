@@ -86,6 +86,10 @@ real devices, never post about the app where Co-Owners can read it, restart the 
   card live, hqv2.RULES_MSG; staff grid by plates.role_key); (a) #announcements: Home + /v2/news (hqv2.discord_html escapes
   then adds tags, tested); (e) crew anniversaries: crew.tenure() -> feed "anniv" + 3-day profile banner; the push to the
   rider is OFF until Shane's go: HQ_ANNIV=on in .env.
+  (g) staff profile History (hqv2.modlog rows keep `ids`; rider() matches the member id; links to /v2/staff/log?q=);
+  (j) #main-chat peek on Home (hqv2.chat_peek, cached 20 s, skips bots/replies, GIF links show the embed picture);
+  (k) Join pill on voice channels the viewer can join; (l) Open in Discord on full news cards + rideout line.
+  Left: (b) Flavibot (Shane's phone via adb, his go before saving), (i) online dots (needs Presence Intent).
 - **/v2 installable (15 Dec):** hq/web/public/{manifest.webmanifest (id/scope /v2/), sw.js (scope /v2/: network-first
   pages with the saved shell offline, built files kept, push + notification taps; old-app push URLs map to /v2/...)},
   served without login (hqweb.route lets /v2/sw.js and /v2/manifest.webmanifest through). Me has the real notification

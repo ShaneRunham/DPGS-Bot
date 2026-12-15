@@ -9,6 +9,7 @@ import discord
 from aiohttp import web
 
 import crew
+import hqpush
 import levels
 
 DIST = Path(__file__).resolve().parent / "hq" / "web" / "dist"
@@ -46,9 +47,15 @@ def person(hq, m, size: int = 128) -> dict:
 
 async def page(hq, request):
     """index.html for every /v2/ path (the app does its own routing); built files from dist/assets."""
-    if not may_see(request["m"]):
+    if request.match_info.get("tail", "") not in ("sw.js", "manifest.webmanifest") and not may_see(request["m"]):
         raise web.HTTPFound("/")
     tail = request.match_info.get("tail", "")
+    if tail in ("sw.js", "manifest.webmanifest"):   # public (hqweb.route lets these through without a login)
+        f = DIST / tail
+        if not f.exists():
+            raise web.HTTPNotFound()
+        return web.FileResponse(f, headers={"Cache-Control": "no-cache", "Content-Type":
+                                            "application/javascript" if tail == "sw.js" else "application/manifest+json"})
     if tail.startswith("assets/"):
         f = (DIST / tail).resolve()
         if DIST in f.parents and f.is_file():
@@ -222,7 +229,8 @@ def rider(hq, me, uid: str) -> dict:
             "card": f"/card/{m.id}.png", "plate": f"/plate/{m.id}.png" if plate else None,
             "hasPlate": bool(hq.bot.plates.rec(m.id)), "discord": f"https://discord.com/users/{m.id}",
             "feed": activity(hq, g, 4, str(m.id)),
-            "staff": staff_controls(hq, m) if hqweb.app_staff(me) and m.id != me.id else None}
+            "staff": staff_controls(hq, m) if hqweb.app_staff(me) and m.id != me.id else None,
+            "push": {"key": hq.push.public, "topics": [{"id": k, "label": v} for k, v in hqpush.TOPICS.items()]} if m.id == me.id else None}
 
 
 def staff_controls(hq, m) -> dict:

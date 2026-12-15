@@ -3,6 +3,7 @@ import { Av, Chip, Icon, Link, Podium } from '../ui'
 import { FeedRow, type Feed } from '../feed'
 import { ClipTile, Viewer, type Clip } from '../clips'
 import { useState } from 'react'
+import { InstallCard } from '../install'
 
 type Voicer = Person & { muted: boolean; deaf: boolean; live: boolean }
 type You = Person & { into: number; need: number; week: number; weekPos: number | null; allPos: number | null
@@ -113,6 +114,7 @@ export default function Home() {
       {d && <Hero d={d} bls={bls} />}
       {d && (
         <main style={{ marginTop: 14 }}>
+          <InstallCard />
           {d.you && <YouCard y={d.you} />}
           <section className="rise" style={{ '--n': 2 } as React.CSSProperties}><div className="sh"><h3>In voice</h3><span className="live"><i />Live</span></div><Voice d={d} /></section>
           {d.feed?.length > 0 && (

@@ -68,3 +68,9 @@ real devices, never post about the app where Co-Owners can read it, restart the 
   hqweb's tlocal()/discord_plain() return <time> tags: use hqv2.plain_time() on them.
   **Still on today's app:** plate maker (/plate), notification switches (need the installable /v2 step: service worker +
   manifest with /v2 scope), install card. Next: that step, then step 5 polish, step 6 ideas, testers, launch 30 Dec.
+- **/v2 installable (15 Dec):** hq/web/public/{manifest.webmanifest (id/scope /v2/), sw.js (scope /v2/: network-first
+  pages with the saved shell offline, built files kept, push + notification taps; old-app push URLs map to /v2/...)},
+  served without login (hqweb.route lets /v2/sw.js and /v2/manifest.webmanifest through). Me has the real notification
+  switches (today's /api/m/push-*), Home has the install card. Headless Brave: SW controls /v2/, no installability errors.
+  **At launch:** /v2 becomes / : change manifest id/start_url/scope and SW scope to /, and one device subscribed in both
+  apps gets each push twice until the old subscription is dropped (unsubscribe old-SW subs or dedupe by uid).

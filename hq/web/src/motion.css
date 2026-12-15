@@ -293,3 +293,10 @@ a.card.slim { color:var(--t1); } a.card.slim .i:first-child { color:var(--acc); 
 .staffbox { display:flex; flex-direction:column; gap:16px; }
 .staffbox .lblm { font-size:10.5px; letter-spacing:.16em; color:var(--t3); margin-bottom:8px; }
 .staffbox .opt button { font-family:Inter, sans-serif; }
+
+/* install card */
+.installc { display:flex; align-items:center; gap:14px; padding:14px 16px; border-color:rgba(255,45,111,.25);
+  background:linear-gradient(120deg, rgba(255,45,111,.14), var(--s1) 60%); }
+.installc img { width:46px; height:46px; border-radius:13px; flex:none; }
+.installc .col { display:flex; flex-direction:column; align-items:flex-end; gap:4px; }
+.installc .later { background:none; border:0; color:var(--t3); font:600 12.5px Inter, sans-serif; cursor:pointer; padding:4px 2px; }

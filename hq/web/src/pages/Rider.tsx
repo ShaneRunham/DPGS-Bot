@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { act, useApi, useCountUp, type Person } from '../api'
 import { FeedRow, type Feed } from '../feed'
+import { Notifications } from '../push'
 import { Chip, Icon, Link, Pic } from '../ui'
 
 type RiderData = Person & {
@@ -8,6 +9,7 @@ type RiderData = Person & {
   next: { level: number; badge: string; emoji: string } | null
   week: number; weekPos: number | null; all: number; allPos: number | null; tenure: string | null; inCrew: boolean
   card: string; plate: string | null; hasPlate: boolean; discord: string; feed: Feed[]
+  push: { key: string; topics: { id: string; label: string }[] } | null
   staff: { rank: string; since: string; sinceSet: boolean; today: string; temp: string | null } | null
 }
 
@@ -102,7 +104,7 @@ export default function Rider({ id }: { id: string }) {
 
         {d.staff && <StaffBox d={d} s={d.staff} />}
         {d.isMe && <>
-          <a className="card slim" href="/me"><Icon name="bell" size={18} /><span>Notifications</span><span className="r t3 sm">Set up in today's app</span></a>
+          {d.push && <Notifications pushKey={d.push.key} topics={d.push.topics} />}
           <a href="/logout" className="logout mono">Log out</a>
         </>}
       </main>

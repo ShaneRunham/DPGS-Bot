@@ -1,0 +1,10 @@
+{
+  "id": "/v2/", "name": "DPGS HQ", "short_name": "DPGS HQ",
+  "description": "The DPGS crew hub: rider cards, leaderboard, crew and who's in voice.",
+  "start_url": "/v2/", "scope": "/v2/", "display": "standalone", "orientation": "any",
+  "background_color": "#0a0a0d", "theme_color": "#0a0a0d", "categories": ["social", "games"],
+  "icons": [{"src": "/static/icon-192.png", "sizes": "192x192", "type": "image/png"},
+            {"src": "/static/icon-512.png", "sizes": "512x512", "type": "image/png"},
+            {"src": "/static/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}],
+  "shortcuts": [{"name": "Leaderboard", "url": "/v2/ranks"}, {"name": "The crew", "url": "/v2/crew"}, {"name": "My profile", "url": "/v2/me"}]
+}

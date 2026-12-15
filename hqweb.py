@@ -917,7 +917,7 @@ class HQ:
         return resp
 
     async def route(self, request, handler):
-        if request.path.startswith(("/static/", "/manifest.webmanifest", "/sw.js", "/offline")):
+        if request.path.startswith(("/static/", "/manifest.webmanifest", "/sw.js", "/offline")) or request.path in ("/v2/sw.js", "/v2/manifest.webmanifest"):
             return await handler(request)
         if not self.guild():   # the bot is still connecting to Discord: say so, and check again in a few seconds
             return self.message_page("DPGS HQ is starting up", "Give it a few seconds…", status=503, refresh=5)

@@ -1,0 +1,81 @@
+/* Motion for /v2/ (Shane 15 Dec: "smoother and alive"). Transforms and opacity only, so cheap phones stay smooth. */
+@keyframes rise { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:none; } }
+@keyframes pop { from { opacity:0; transform:scale(.92); } to { opacity:1; transform:none; } }
+@keyframes ping { 0% { transform:scale(1); opacity:.55; } 80%, 100% { transform:scale(2.6); opacity:0; } }
+@keyframes fill { from { transform:scaleX(0); } }
+@keyframes glow { from { opacity:.55; } to { opacity:1; } }
+
+.rise { animation:rise .5s cubic-bezier(.2,.8,.2,1) both; animation-delay:calc(var(--n, 0) * 60ms); }
+.enter { animation:pop .4s cubic-bezier(.3,1.3,.5,1) both; }
+.live i { position:relative; }
+.live i::after { content:""; position:absolute; inset:0; border-radius:50%; background:var(--ok); animation:ping 1.8s ease-out infinite; }
+.bar.grow i { transform-origin:left; animation:fill 1.1s cubic-bezier(.2,.8,.2,1) both .15s; }
+
+/* tap feedback on everything you can press */
+.btn, .ibtn, a.card, a.row, nav a .pill, .youcard { transition:transform .22s cubic-bezier(.3,.7,.4,1), background-color .15s; }
+.btn:active, .ibtn:active, a.card:active, .youcard:active { transform:scale(.97); transition-duration:.07s; }
+
+/* your card: today's card style turned up a notch */
+.youcard { position:relative; overflow:hidden; display:block; padding:16px;
+  background:linear-gradient(150deg, rgba(255,45,111,.22), rgba(255,45,111,.04) 45%, var(--s1) 70%);
+  border-color:rgba(255,45,111,.28); box-shadow:0 10px 40px -12px rgba(255,45,111,.35); }
+.youcard::before { content:""; position:absolute; right:-40px; top:-60px; width:180px; height:180px; border-radius:50%;
+  background:radial-gradient(circle, rgba(255,45,111,.35), transparent 70%); animation:glow 3s ease-in-out infinite alternate; pointer-events:none; }
+.youcard .ring { width:56px; height:56px; border-radius:50%; padding:2px; background:conic-gradient(var(--acc) var(--p), rgba(255,255,255,.1) 0); flex:none; }
+.youcard .ring img { width:100%; height:100%; border-radius:50%; border:2px solid #16121a; display:block; object-fit:cover; }
+.youcard .lvl { font-size:30px; font-weight:800; letter-spacing:-.03em; line-height:1; font-variant-numeric:tabular-nums; }
+.youcard .lvl small { font-size:13px; font-weight:650; color:var(--t2); letter-spacing:0; margin-right:5px; }
+.youcard .bar { background:rgba(255,255,255,.08); margin:14px 0 8px; height:8px; }
+.youcard .bar i { background:linear-gradient(90deg, #ff2d6f, #ff6a9a); box-shadow:0 0 12px rgba(255,45,111,.6); }
+.youcard .facts { display:flex; gap:16px; font-size:13px; color:var(--t2); font-variant-numeric:tabular-nums; }
+.youcard .facts b { color:var(--t1); font-weight:700; }
+
+/* voice: who's muted, deafened or streaming */
+.vs { display:inline-flex; gap:4px; color:var(--t3); margin-left:auto; }
+.vs .on { color:#ff6b6b; } .vs .lv { color:var(--acc); }
+
+/* tab changes slide (View Transitions; browsers without it just switch) */
+::view-transition-old(page) { animation:.18s ease-in both vt-out; }
+::view-transition-new(page) { animation:.28s cubic-bezier(.2,.8,.2,1) both vt-in; }
+@keyframes vt-out { to { opacity:0; transform:translateX(calc(var(--dir, 1) * -24px)); } }
+@keyframes vt-in { from { opacity:0; transform:translateX(calc(var(--dir, 1) * 24px)); } }
+.page { view-transition-name:page; }
+
+@media (prefers-reduced-motion: reduce) {
+  .rise, .enter, .live i::after, .bar.grow i, .youcard::before { animation:none; }
+  ::view-transition-old(page), ::view-transition-new(page) { animation:none; }
+}
+
+/* --- Bike Life Society style, in DPGS pink (Shane 15 Dec: "closer to the BLS webapp") ------------------------------ */
+.mono { font-family:"JetBrains Mono", ui-monospace, monospace; font-weight:500; text-transform:uppercase; letter-spacing:.16em; }
+.hero { position:relative; margin:4px 12px 0; border-radius:28px; overflow:hidden; border:1px solid rgba(255,255,255,.08);
+  padding:150px 20px 20px; isolation:isolate; background:#14070d; }
+.hero .bg { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:-2; transform:scale(1.04);
+  animation:heroin 1.4s cubic-bezier(.2,.8,.2,1) both; }
+.hero::after { content:""; position:absolute; inset:0; z-index:-1;
+  background:linear-gradient(180deg, rgba(10,10,13,.15) 0%, rgba(10,10,13,.55) 40%, rgba(70,6,30,.92) 78%, #3a0418 100%); }
+.hero.nophoto { padding-top:40px; background:radial-gradient(120% 80% at 80% 0%, rgba(255,45,111,.45), transparent 60%), #160810; }
+@keyframes heroin { from { transform:scale(1.15); opacity:0; } }
+.pillx { display:inline-flex; align-items:center; gap:10px; padding:8px 14px; border-radius:99px; font-size:12px;
+  background:rgba(10,10,13,.55); border:1px solid rgba(255,255,255,.1); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); }
+.pillx b { font-family:Inter, sans-serif; font-weight:800; font-size:15px; letter-spacing:0; color:#fff; }
+.pillx .dot { width:8px; height:8px; border-radius:50%; background:var(--ok); position:relative; }
+.pillx .dot::after { content:""; position:absolute; inset:0; border-radius:50%; background:var(--ok); animation:ping 1.8s ease-out infinite; }
+.pillx.pink .dot, .pillx.pink .dot::after { background:var(--acc); }
+.hero h1 { margin-top:18px; font-size:44px; line-height:.98; font-weight:800; letter-spacing:-.045em; text-wrap:balance; overflow-wrap:anywhere; }
+.hero h1 em { font-family:"Instrument Serif", serif; font-style:italic; font-weight:400; letter-spacing:-.01em; color:var(--acc);
+  font-size:1.12em; text-shadow:0 0 30px rgba(255,45,111,.45); }
+.hero h1.long { font-size:36px; }
+.hero p { margin-top:14px; color:rgba(255,255,255,.72); font-size:16px; line-height:1.5; }
+.hero .acts { display:flex; flex-direction:column; gap:10px; margin-top:20px; }
+.gbtn { display:flex; align-items:center; justify-content:center; gap:10px; height:54px; border-radius:99px; font-weight:700; font-size:16px; color:#fff;
+  background:linear-gradient(180deg, #ff4f86, #e0134f); box-shadow:0 10px 30px -6px rgba(255,45,111,.7), inset 0 1px 0 rgba(255,255,255,.35); }
+.obtn { display:flex; align-items:center; justify-content:center; gap:10px; height:54px; border-radius:99px; font-weight:600; font-size:16px; color:#fff;
+  border:1px solid rgba(255,255,255,.22); background:rgba(255,255,255,.04); }
+.gbtn, .obtn { transition:transform .22s cubic-bezier(.3,.7,.4,1); } .gbtn:active, .obtn:active { transform:scale(.97); transition-duration:.07s; }
+/* section labels: small mono caps in a pill with a pink dot, like BLS's "● THE MAP" */
+.sh h3 { font-family:"JetBrains Mono", ui-monospace, monospace; font-weight:500; font-size:11.5px; letter-spacing:.18em; color:var(--t1);
+  padding:6px 12px; border-radius:99px; border:1px solid var(--line); background:rgba(255,255,255,.03); }
+.sh h3::before { content:""; width:6px; height:6px; border-radius:50%; background:var(--acc); box-shadow:0 0 8px var(--acc); }
+.sh { align-items:center; }
+@media (prefers-reduced-motion: reduce) { .hero .bg, .pillx .dot::after { animation:none; } }

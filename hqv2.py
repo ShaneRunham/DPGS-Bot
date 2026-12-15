@@ -61,6 +61,12 @@ async def api(hq, request):
     return web.json_response(data, headers={"Cache-Control": "no-store"})
 
 
+def voice_state(m) -> dict:
+    v = m.voice
+    return {"muted": bool(v and (v.self_mute or v.mute)), "deaf": bool(v and (v.self_deaf or v.deaf)),
+            "live": bool(v and (v.self_stream or v.self_video))}
+
+
 async def home(hq, me) -> dict:
     import hqweb
     g = hq.guild()
@@ -78,7 +84,9 @@ async def home(hq, me) -> dict:
         ride = {"name": e.name, "url": f"https://discord.com/events/{g.id}/{e.id}", "interested": e.user_count or 0,
                 "when": "Happening now" if e.status == discord.EventStatus.active else hqweb.tlocal(e.start_time)}
     clips = []
-    for c in (await hq.clips())[:4]:
+    every = await hq.clips()
+    photo = next((c["thumb"] for c in every if c["kind"] == "image"), None)   # newest #media picture: the hero photo
+    for c in every[:4]:
         clips.append({"kind": c["kind"], "src": c["src"], "thumb": c["thumb"], "site": c.get("site"), "jump": c["jump"],
                       "cap": c["cap"], "fires": c["fires"], "ago": hqweb.ago_text(c["t"]), "by": person(hq, c["by"], 64)})
     h = dt.datetime.now(levels.UK).hour
@@ -86,10 +94,22 @@ async def home(hq, me) -> dict:
         "greet": "Good morning" if 5 <= h < 12 else "Good afternoon" if 12 <= h < 18 else "Good evening",
         "name": hqweb.clean_name(me),
         "bls": hq.bot.blscount.last,
-        "voice": [{"name": short(v), "people": [person(hq, m) for m in ppl]} for v, ppl in busy if ppl],
+        "voice": [{"name": short(v), "people": [{**person(hq, m), **voice_state(m)} for m in ppl]} for v, ppl in busy if ppl],
         "quiet": [short(v) for v, ppl in busy if not ppl],
         "joinMain": f"https://discord.com/channels/{g.id}/{main_vc.id}" if main_vc else None,
         "ride": ride,
         "clips": clips,
         "top": [{**person(hq, m, 64), "xp": x} for m, x in hq.table("week")[:3]],
+        "you": you(hq, me),
+        "photo": photo,
     }
+
+
+def you(hq, me) -> dict:
+    """The rider's own progress for the top of Home."""
+    lv, into, need = levels.level_of(hq.lv().xp(me.id))
+    nxt = next(((l, n) for l, n in levels.badges() if l > lv), None)
+    pos = lambda which: next((k for k, (x, _) in enumerate(hq.table(which), 1) if x.id == me.id), None)
+    return {**person(hq, me), "into": into, "need": need, "week": hq.lv().st["week"].get(str(me.id), 0),
+            "weekPos": pos("week"), "allPos": pos("xp"),
+            "next": {"level": nxt[0], "badge": levels.bare(nxt[1])} if nxt else None}

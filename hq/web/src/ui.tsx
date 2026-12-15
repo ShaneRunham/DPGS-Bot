@@ -20,15 +20,24 @@ export function Chip({ p }: { p: Person }) {
   return <span className="chip" style={{ '--c': c } as React.CSSProperties}><i />{label}</span>
 }
 
-/** In-app link: changes the page without a reload. */
+const ORDER = ['/v2/', '/v2/clips', '/v2/ranks', '/v2/crew', '/v2/me', '/v2/staff']
+const rank = (p: string) => { const i = ORDER.findIndex(o => o !== '/v2/' && p.startsWith(o)); return i < 0 ? 0 : i }
+
+/** Change page without a reload; tabs slide left or right (View Transitions where the browser has them). */
+export function go(to: string) {
+  const swap = () => { history.pushState(null, '', to); dispatchEvent(new PopStateEvent('popstate')); scrollTo(0, 0) }
+  document.documentElement.style.setProperty('--dir', rank(to) < rank(location.pathname) ? '-1' : '1')
+  const d = document as Document & { startViewTransition?: (f: () => void) => unknown }
+  if (d.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) d.startViewTransition(swap)
+  else swap()
+}
+
 export function Link({ to, className, children }: { to: string; className?: string; children: React.ReactNode }) {
   return (
     <a href={to} className={className} onClick={e => {
       if (e.metaKey || e.ctrlKey || e.shiftKey || !to.startsWith('/v2')) return
       e.preventDefault()
-      history.pushState(null, '', to)
-      dispatchEvent(new PopStateEvent('popstate'))
-      scrollTo(0, 0)
+      if (to !== location.pathname) go(to)
     }}>{children}</a>
   )
 }

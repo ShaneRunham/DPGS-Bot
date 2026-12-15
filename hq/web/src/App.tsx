@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { useApi, type Me } from './api'
 import { Icon, Link, type IconName } from './ui'
 import Home from './pages/Home'
@@ -11,7 +12,7 @@ const TABS: [string, IconName, string][] = [
 function usePath() {
   const [path, setPath] = useState(location.pathname)
   useEffect(() => {
-    const on = () => setPath(location.pathname)
+    const on = () => flushSync(() => setPath(location.pathname))
     addEventListener('popstate', on)
     return () => removeEventListener('popstate', on)
   }, [])
@@ -48,7 +49,7 @@ export default function App() {
         <div className="brand">DPGS <b>HQ</b></div>
         <Link to="/v2/me" className="r">{me && <img className="me" src={me.av} alt="" />}</Link>
       </div>
-      {page}
+      <div className="page">{page}</div>
       <nav>
         <Link to="/v2/" className="side-brand"><img src="/static/icon.png" alt="" /><span>DPGS <b>HQ</b></span></Link>
         {tabs.map(([h, i, l]) => (

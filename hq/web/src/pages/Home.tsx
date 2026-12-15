@@ -1,13 +1,16 @@
-import { useApi, type Person } from '../api'
+import { useApi, useCountUp, type Person } from '../api'
 import { Av, Chip, Icon, Link } from '../ui'
 
 type Clip = { kind: 'video' | 'image' | 'link'; src: string; thumb: string | null; site: string | null; jump: string
   cap: string; fires: number; ago: string; by: Person }
+type Voicer = Person & { muted: boolean; deaf: boolean; live: boolean }
+type You = Person & { into: number; need: number; week: number; weekPos: number | null; allPos: number | null
+  next: { level: number; badge: string } | null }
 type HomeData = {
   greet: string; name: string; bls: number | null
-  voice: { name: string; people: Person[] }[]; quiet: string[]; joinMain: string | null
+  voice: { name: string; people: Voicer[] }[]; quiet: string[]; joinMain: string | null
   ride: { name: string; url: string; when: string; interested: number } | null
-  clips: Clip[]; top: (Person & { xp: number })[]
+  clips: Clip[]; top: (Person & { xp: number })[]; you: You; photo: string | null
 }
 
 const BLS = 'https://www.roblox.com/games/114502773150473'
@@ -30,8 +33,11 @@ function Voice({ d }: { d: HomeData }) {
       {d.voice.map(v => [
         <div key={v.name} className="vch"><Icon name="mic" size={16} />{v.name}<span className="r">{v.people.length} in</span></div>,
         ...v.people.map(p => (
-          <Link key={p.id} className="row" to={`/v2/u/${p.id}`}><Av p={p} size={36} />
-            <div><div className="nm">{p.name}</div><div className="meta"><Chip p={p} /><span>Level {p.level}</span></div></div></Link>
+          <Link key={p.id} className="row enter" to={`/v2/u/${p.id}`}><Av p={p} size={36} />
+            <div><div className="nm">{p.name}</div><div className="meta"><Chip p={p} /><span>Level {p.level}</span></div></div>
+            <span className="vs">{p.live && <span className="lv" title="Live"><Icon name="cast" size={16} /></span>}
+              {p.muted && <span className="on" title="Muted"><Icon name="micoff" size={16} /></span>}
+              {p.deaf && <span className="on" title="Deafened"><Icon name="deaf" size={16} /></span>}</span></Link>
         )),
       ])}
       {d.quiet.length > 0 && (
@@ -65,21 +71,57 @@ function ClipTile({ c }: { c: Clip }) {
   )
 }
 
+function YouCard({ y }: { y: You }) {
+  const level = useCountUp(y.level, 700)
+  const pct = y.need ? Math.round(100 * y.into / y.need) : 100
+  return (
+    <Link to="/v2/me" className="card youcard rise">
+      <div className="row" style={{ position: 'relative' }}>
+        <div className="ring" style={{ '--p': `${pct}%` } as React.CSSProperties}><img src={y.av} alt="" /></div>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div className="lvl"><small>LEVEL</small>{level}</div>
+          <div className="meta" style={{ marginTop: 6 }}><Chip p={y} />{y.next && <span>Next badge at {y.next.level}</span>}</div>
+        </div>
+        <Icon name="chev" size={18} />
+      </div>
+      <div className="bar grow"><i style={{ width: `${pct}%` }} /></div>
+      <div className="facts">
+        <span><b>{(y.need - y.into).toLocaleString('en-GB')}</b> XP to {y.level + 1}</span>
+        {y.weekPos && <span><b>#{y.weekPos}</b> this week</span>}
+        {y.allPos && <span><b>#{y.allPos}</b> all time</span>}
+      </div>
+    </Link>
+  )
+}
+
+function Hero({ d, bls }: { d: HomeData; bls: number }) {
+  const inVc = d.voice.reduce((n, v) => n + v.people.length, 0)
+  const main = d.voice.find(v => v.name === 'Main VC')
+  return (
+    <div className={`hero rise${d.photo ? '' : ' nophoto'}`}>
+      {d.photo && <img className="bg" src={d.photo} alt="" />}
+      <span className="pillx mono"><span className="dot" /><b>{d.bls != null ? bls.toLocaleString('en-GB') : '–'}</b>riding BLS now</span>
+      <h1 className={d.name.length > 11 ? 'long' : ''}>{d.greet},<br /><em>{d.name}.</em></h1>
+      <p>{inVc ? (main && main.people.length === inVc ? `${inVc} in Main VC right now. Hop in.` : `${inVc} in voice right now${main ? `, ${main.people.length} in Main VC` : ''}. Hop in.`) : "Nobody's in voice yet. Be the first in, the crew will follow."}</p>
+      <div className="acts">
+        <a className="gbtn" href={BLS}><Icon name="play" size={18} />Play BLS</a>
+        {d.joinMain && <a className="obtn" href={d.joinMain}><Icon name="mic" size={18} />{main ? 'Join Main VC' : 'Open Main VC'}</a>}
+      </div>
+    </div>
+  )
+}
+
 export default function Home() {
-  const d = useApi<HomeData>('home', 30)
+  const d = useApi<HomeData>('home', 20)
+  const bls = useCountUp(d?.bls ?? 0)
   return (
     <>
-      <div className="title">Home</div>
-      <div className="subtitle">{d ? `${d.greet}, ${d.name}` : ' '}</div>
-      <div className="upd"><Icon name="clock" size={13} /><span>{d ? 'Updated just now' : 'Loading…'}</span></div>
+      {d && <Hero d={d} bls={bls} />}
       {d && (
-        <main>
-          <div className="card pad row">
-            <div><div className="lbl">Playing BLS right now</div><div className="stat">{d.bls != null ? d.bls.toLocaleString('en-GB') : '–'}</div></div>
-            <a className="btn sm sec r" href={BLS}><Icon name="play" size={16} />Play BLS</a>
-          </div>
-          <section><div className="sh"><h3>In voice</h3><span className="live"><i />Live</span></div><Voice d={d} /></section>
-          <section><div className="sh"><h3>Next rideout</h3></div>
+        <main style={{ marginTop: 14 }}>
+          {d.you && <YouCard y={d.you} />}
+          <section className="rise" style={{ '--n': 2 } as React.CSSProperties}><div className="sh"><h3>In voice</h3><span className="live"><i />Live</span></div><Voice d={d} /></section>
+          <section className="rise" style={{ '--n': 3 } as React.CSSProperties}><div className="sh"><h3>Next rideout</h3></div>
             {d.ride ? (
               <a className="card empty" href={d.ride.url}><div className="iconbox"><Icon name="cal" /></div>
                 <div style={{ flex: 1 }}><div className="nm">{d.ride.name}</div><div className="t2 sm">{d.ride.when} · {d.ride.interested} interested</div></div>
@@ -90,10 +132,10 @@ export default function Home() {
             )}
           </section>
           {d.clips.length > 0 && (
-            <section><div className="sh"><h3>Latest clips</h3><Link to="/v2/clips">All clips<Icon name="chev" size={16} /></Link></div>
+            <section className="rise" style={{ '--n': 4 } as React.CSSProperties}><div className="sh"><h3>Latest clips</h3><Link to="/v2/clips">All clips<Icon name="chev" size={16} /></Link></div>
               <div className="clips swipe">{d.clips.map(c => <ClipTile key={c.jump} c={c} />)}</div></section>
           )}
-          <section><div className="sh"><h3>Top this week</h3><Link to="/v2/ranks">Leaderboard<Icon name="chev" size={16} /></Link></div>
+          <section className="rise" style={{ '--n': 5 } as React.CSSProperties}><div className="sh"><h3>Top this week</h3><Link to="/v2/ranks">Leaderboard<Icon name="chev" size={16} /></Link></div>
             <div className="card list">
               {d.top.length ? d.top.map((p, n) => (
                 <Link key={p.id} className="row" to={`/v2/u/${p.id}`}><span className={`pos p${n + 1}`}>{n + 1}</span><Av p={p} size={32} />

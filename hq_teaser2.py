@@ -13,11 +13,11 @@ LAUNCH = 1797706800   # Sat 19 Dec 2026 19:00 UK (hq-golive.timer)
 
 
 def card(g) -> discord.Embed:
-    text = ("The crew app's been **rebuilt**, and it's coming **early**.\n\n"
+    text = ("The crew app's been **rebuilt** from the ground up.\n\n"
             "🧱 A **plate wall** with every crew plate\n🎙️ **Join** voice in one tap · 🎵 **Music** for Flavibot\n"
             f"📰 Announcements and {cards.ch(g, 'main-chat')} right on Home\n…and a lot more under the hood.\n\n"
             f"**Drops <t:{LAUNCH}:F>** (<t:{LAUNCH}:R>)\n\n**React 🔥 if you're in**")
-    e = cards.house(cards.PINK, "👀 MOVED UP", "DPGS HQ drops this Saturday", text, logo=False)
+    e = cards.house(cards.PINK, "👀 COMING SATURDAY", "DPGS HQ drops this Saturday", text, logo=False)
     e.set_image(url="attachment://dpgs-hq-teaser.png")
     return e
 

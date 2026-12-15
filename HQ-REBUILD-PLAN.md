@@ -102,7 +102,7 @@ real devices, never post about the app where Co-Owners can read it, restart the 
   (0.8 min used). iPhone SE 2022 iOS 15: rank tiles/chips/podium went solid (Lightning CSS's color-mix fallback is the
   full colour) -> @supports-not fallbacks in motion.css; long-press selected text -> a,button user-select:none. Fixed and
   rechecked. Add to Home Screen on iPhone 15 (bs a2hs script): icon + name right, opens /v2/ standalone, signed in.
-  Still Bryddz: Discord app links + notifications. Today's app has raw color-mix (no build fallback), so it degrades fine.
+  Real iPhone by jorgeskies (15 Dec, iOS 26+): signed in, installed, notifications on + test sent; Shane: "it all worked". Today's app has raw color-mix (no build fallback), so it degrades fine.
 - **Step 7 started (15 Dec):** HQ_V2_TEST=on in .env (with HQ_PUBLIC=staff) lets hqweb.TESTERS into /v2. Invite card
   (tools/dm_testers.py, banner assets/hq-v2-testers.png) DMed to Shane, who forwards it to Kingpin, Wheelie racer, Bryddz.
   jorgeskies (n0tjxrge787) added too. **Shane 15 Dec: testers until Sat 19 Dec, then launch early** (was Wed 30 Dec).

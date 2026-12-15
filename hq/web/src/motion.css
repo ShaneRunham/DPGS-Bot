@@ -305,7 +305,7 @@ a.card.slim { color:var(--t1); } a.card.slim .i:first-child { color:var(--acc); 
 .pm3 { display:flex; flex-direction:column; gap:12px; }
 .pmtop { position:sticky; top:0; z-index:6; margin:0 -16px; padding:calc(8px + env(safe-area-inset-top)) 16px 10px;
   background:transparent; transition:background-color .15s; display:flex; flex-direction:column; gap:10px; }
-.pmtop.stuck { background:#0a0a0d; }   /* solid only once it sticks; before that the header glow shows through (Shane 16 Dec) */
+.pmtop.stuck { background:#0a0a0d; }   /* solid only once it sticks; before that the header glow shows through (Shane 15 Dec) */
 .pmtop:not(.stuck)::after { display:none; }
 .pmtop::after { content:""; position:absolute; left:0; right:0; top:100%; height:16px; background:linear-gradient(#0a0a0d, rgba(10,10,13,0)); pointer-events:none; }
 .pmprev { position:relative; display:grid; place-items:center; padding:12px; border-radius:20px; border:1px solid var(--line);
@@ -361,7 +361,7 @@ a.card.slim { color:var(--t1); } a.card.slim .i:first-child { color:var(--acc); 
 
 @media (prefers-reduced-motion: reduce) { .pm-blank, .pmgrid .th { animation:none; } }
 
-/* step 5 polish (16 Dec audit): finger-sized targets, readable wrapped titles */
+/* step 5 polish (15 Dec audit): finger-sized targets, readable wrapped titles */
 .top > a.r { margin-left:auto; width:44px; height:44px; display:grid; place-items:center; margin-right:-6px; }
 .top > a.r .me { margin-left:0; }
 .installc .later { min-height:44px; padding:0 10px; }

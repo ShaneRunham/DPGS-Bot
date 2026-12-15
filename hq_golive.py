@@ -1,4 +1,4 @@
-"""One-off: DPGS HQ launch, Sat 19 Dec 19:00 (hq-golive.timer; Shane 2026-12-16 "go for Saturday 7pm", was 30 Dec).
+"""One-off: DPGS HQ launch, Sat 19 Dec 19:00 (hq-golive.timer; Shane 2026-12-15 "go for Saturday 7pm", was 30 Dec).
 1. HQ_PUBLIC=on in .env (crew only: Prospect/Certi/Elite + staff; Shane 2026-12-11), Funnel on, bot restarted.
    That also makes the rebuilt app THE app (hqv2.live): /v2 opens for everyone allowed, old pages redirect into /v2.
 2. Waits until the site answers with the bot connected, then posts the launch card (hq_launch.py post: @everyone).

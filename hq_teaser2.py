@@ -1,4 +1,4 @@
-"""One-off (2026-12-16, Shane: "tease the updated app"): the rebuilt DPGS HQ teaser in #announcements, no ping, the bot
+"""One-off (2026-12-15, Shane: "tease the updated app"): the rebuilt DPGS HQ teaser in #announcements, no ping, the bot
 adds the first 🔥. `python hq_teaser2.py preview` DMs Shane the exact post; `python hq_teaser2.py post` posts it (only on
 Shane's go). Won't post twice (hq_teaser2.done)."""
 import asyncio, os, sys
@@ -36,7 +36,7 @@ async def main(mode):
                 m = await u.send(embed=card(g), file=f)
             elif mode == "post" and not DONE.exists():
                 ch = next(x for x in g.text_channels if x.name.split("・")[-1] == "announcements")
-                m = await ch.send("@everyone", embed=card(g), file=f, allowed_mentions=discord.AllowedMentions(everyone=True))   # Shane 16 Dec: "@everyone and post it now"
+                m = await ch.send("@everyone", embed=card(g), file=f, allowed_mentions=discord.AllowedMentions(everyone=True))   # Shane 15 Dec: "@everyone and post it now"
                 DONE.write_text(str(m.id))
             else:
                 return print("nothing to do")

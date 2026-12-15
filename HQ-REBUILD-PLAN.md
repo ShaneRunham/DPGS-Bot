@@ -74,14 +74,14 @@ real devices, never post about the app where Co-Owners can read it, restart the 
   Save shows only once something changed. Redone same day after Shane's "could look better": plate + category tabs pinned,
   one category below as picture tiles. Thumbnails: tools/plate_swatches.py -> hq/swatch/ (gitignored, served at /v2/sw/);
   rerun it after adding a design, font or frame. Plate and card image URLs carry ?v=<hash of the plate record> so a save shows at once.
-- **Step 5 polish (16 Dec):** tools/hq-checks/v2_audit.py (every /v2 page, phone size, CPU 4x slower: timing, fps, tap targets,
+- **Step 5 polish (15 Dec):** tools/hq-checks/v2_audit.py (every /v2 page, phone size, CPU 4x slower: timing, fps, tap targets,
   names, impeccable detect over CDP; report in /tmp/hq-checks/v2/report.json). Before: 16 contrast fails, 78 tiny labels,
   unnamed links, h1->h3 jumps, <44px targets. Fixed: --t3 #71717a->#8b8b94, pink buttons/switches #e62a66->#c70c45
   (white text passes; --acc itself unchanged), labels min 11px, section titles h2, avatar/clip links named, targets 44px,
   shimmer off with reduced motion, Home "Get pinged" pointed at /v2/me. All pages 60 fps idle + scroll, LCP 0.2-0.9 s.
   Kept on purpose (Shane's BLS look): pink glows, pill above titles, Inter, springy switches, "Lvl" 9.5px badge caption.
   Still to do: the same checks on Shane's real phone (needs Wireless debugging on).
-- **Step 6 so far (16 Dec):** (c) shortcuts My plate/Ranks/Clips with icons (public sc-*.png); (h) Notify everyone on Staff
+- **Step 6 so far (15 Dec):** (c) shortcuts My plate/Ranks/Clips with icons (public sc-*.png); (h) Notify everyone on Staff
   (Shane only, /api/v2/notify-test|notify-all, test first, 3 a day via hq_notify.json, Mod log line); (f) /v2/rules (the #rules
   card live, hqv2.RULES_MSG; staff grid by plates.role_key); (a) #announcements: Home + /v2/news (hqv2.discord_html escapes
   then adds tags, tested); (e) crew anniversaries: crew.tenure() -> feed "anniv" + 3-day profile banner; the push to the
@@ -89,26 +89,26 @@ real devices, never post about the app where Co-Owners can read it, restart the 
   (g) staff profile History (hqv2.modlog rows keep `ids`; rider() matches the member id; links to /v2/staff/log?q=);
   (j) #main-chat peek on Home (hqv2.chat_peek, cached 20 s, skips bots/replies, GIF links show the embed picture);
   (k) Join pill on voice channels the viewer can join; (l) Open in Discord on full news cards + rideout line.
-  (b) Music card on Home -> flavibot.xyz/music-player; Flavibot DJ Mode (16 Dec, Shane's go): @everyone = Connect Bot,
-  Add Songs, View Queue (Skip turned off); 🎧 DJ role = all (free plan: 2 entries max). (i) online dots: presences intent on (16 Dec); person() adds `on` (online/idle/dnd);
+  (b) Music card on Home -> flavibot.xyz/music-player; Flavibot DJ Mode (15 Dec, Shane's go): @everyone = Connect Bot,
+  Add Songs, View Queue (Skip turned off); 🎧 DJ role = all (free plan: 2 entries max). (i) online dots: presences intent on (15 Dec); person() adds `on` (online/idle/dnd);
   Crew faces get a dot + "N online now", profiles show the status. Step 6 done in code.
-- **Android checks on Shane's Pixel (16 Dec):** installed /v2 app: LCP 0.17-0.32 s, 60 fps scrolling (Home, Crew, Ranks, Clips).
+- **Android checks on Shane's Pixel (15 Dec):** installed /v2 app: LCP 0.17-0.32 s, 60 fps scrolling (Home, Crew, Ranks, Clips).
   Join VC opens Discord's Main VC sheet (no auto-join); main-chat link opens the channel; once, the first tap only opened
   Discord's last screen. Music link opens the Flavibot player. The installed app still had the OLD shortcuts (Leaderboard,
   The crew, My profile): Chrome updates WebAPKs itself within ~a day, or remove + re-add. Still open: iPhone (Bryddz), add-song as alt.
-- **iPhone checks (16 Dec):** Linux WebKit pass (Playwright docker, iPhone 15 Pro, 11 pages): no overflow/errors. Real iPhone 15
+- **iPhone checks (15 Dec):** Linux WebKit pass (Playwright docker, iPhone 15 Pro, 11 pages): no overflow/errors. Real iPhone 15
   iOS 17 Safari via BrowserStack Automate (free plan, 100 min; key in ~/.config/browserstack.env, not in git; script
   tools/hq-checks/bs_iphone.py, needs selenium + Appium-Python-Client in a venv): Home/Crew/plate/Ranks/Me all right, callout none, no link menu on long-press
   (0.8 min used). iPhone SE 2022 iOS 15: rank tiles/chips/podium went solid (Lightning CSS's color-mix fallback is the
   full colour) -> @supports-not fallbacks in motion.css; long-press selected text -> a,button user-select:none. Fixed and
   rechecked. Add to Home Screen on iPhone 15 (bs a2hs script): icon + name right, opens /v2/ standalone, signed in.
   Still Bryddz: Discord app links + notifications. Today's app has raw color-mix (no build fallback), so it degrades fine.
-- **Step 7 started (16 Dec):** HQ_V2_TEST=on in .env (with HQ_PUBLIC=staff) lets hqweb.TESTERS into /v2. Invite card
+- **Step 7 started (15 Dec):** HQ_V2_TEST=on in .env (with HQ_PUBLIC=staff) lets hqweb.TESTERS into /v2. Invite card
   (tools/dm_testers.py, banner assets/hq-v2-testers.png) DMed to Shane, who forwards it to Kingpin, Wheelie racer, Bryddz.
-  jorgeskies (n0tjxrge787) added too. **Shane 16 Dec: testers until Sat 19 Dec, then launch early** (was Wed 30 Dec).
-- **Plate wall in the app (16 Dec, Shane: before launch):** /v2/plates (hqv2.plate_wall: staff by role, riders newest first,
+  jorgeskies (n0tjxrge787) added too. **Shane 15 Dec: testers until Sat 19 Dec, then launch early** (was Wed 30 Dec).
+- **Plate wall in the app (15 Dec, Shane: before launch):** /v2/plates (hqv2.plate_wall: staff by role, riders newest first,
   /plate/<id>.png?w=400), linked from Crew. Plate maker backdrop lit (was near-black).
-- **Launch ARMED (16 Dec, Shane: card good, go Sat 19 Dec 19:00):** hq-golive.timer -> hq_golive.py sets HQ_PUBLIC=on, which
+- **Launch ARMED (15 Dec, Shane: card good, go Sat 19 Dec 19:00):** hq-golive.timer -> hq_golive.py sets HQ_PUBLIC=on, which
   makes hqv2.live(): /v2 opens to everyone allowed and old pages 302 into /v2 (hqv2.old_to_v2; old installs follow). Address
   stays /v2/. Then hq_launch.py post: card v6 + buttons (Open HQ, plate wall), @everyone. Push dedupe: a /v2 subscription
   (app=v2) drops the member's old-app subs on the same push service (tests/test_v2launch.py). Hold: systemctl --user disable --now hq-golive.timer

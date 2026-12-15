@@ -11,7 +11,7 @@ SHANE, DONE, IMAGE = 000000000000000000, HERE / "hq_launch.done", HERE / "assets
 APP, WALL = "https://dpgs-hq.tailnet.ts.net/v2/", "https://dpgs-hq.tailnet.ts.net/v2/plates"
 
 
-def card():   # v6 (16 Dec): the rebuilt app, launching Sat 19 Dec 19:00
+def card():   # v6 (15 Dec): the rebuilt app, launching Sat 19 Dec 19:00
     e = cards.house(cards.PINK, "🚀 OUT NOW", "DPGS HQ is live",
                     "The crew's own app is here, on your **phone, tablet and PC**.", fields=[
         ("What's inside", "🪪 Your rider card and the **plate maker**\n🧱 The **plate wall**: every crew plate in one place\n"

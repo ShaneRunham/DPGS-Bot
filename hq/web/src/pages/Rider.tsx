@@ -65,13 +65,13 @@ export default function Rider({ id }: { id: string }) {
         <div className="meta" style={{ marginTop: 10 }}><Chip p={d} /><span>Level {d.level} · {d.badge ?? 'No badge yet'}</span></div>
       </div>
       <main>
-        <button className="ridercard rise" style={{ '--n': 1 } as React.CSSProperties} onClick={() => setZoom(`${d.card}?w=1400`)} aria-label="Open rider card">
+        <button className="ridercard rise" style={{ '--n': 1 } as React.CSSProperties} onClick={() => setZoom(`${d.card}&w=1400`)} aria-label="Open rider card">
           <Pic src={d.card} alt="Rider card" ratio="1400/860" />
         </button>
         <div className="acts2 rise" style={{ '--n': 2 } as React.CSSProperties}>
           {d.isMe ? <>
-            <button className="gbtn" onClick={() => shareCard(`${d.card}?w=1400&fmt=png`, d.name)}><Icon name="share" size={18} />Share card</button>
-            <a className="obtn" href="/plate"><Icon name="pen" size={18} />{d.hasPlate ? 'Edit plate' : 'Make plate'}</a>
+            <button className="gbtn" onClick={() => shareCard(`${d.card}&w=1400&fmt=png`, d.name)}><Icon name="share" size={18} />Share card</button>
+            <Link className="obtn" to="/v2/plate"><Icon name="pen" size={18} />{d.hasPlate ? "Edit plate" : "Make plate"}</Link>
           </> : <a className="obtn" href={d.discord}><Icon name="send" size={18} />Open in Discord</a>}
         </div>
 
@@ -93,7 +93,7 @@ export default function Rider({ id }: { id: string }) {
 
         {d.plate && (
           <section className="rise" style={{ '--n': 5 } as React.CSSProperties}><div className="sh"><h3>Plate</h3></div>
-            <button className="card pad platebox" onClick={() => setZoom(`${d.plate}?w=1400`)} aria-label="Open plate"><Pic src={d.plate} alt="Plate" ratio="1200/729" className="platepic" /></button>
+            <button className="card pad platebox" onClick={() => setZoom(`${d.plate}&w=1400`)} aria-label="Open plate"><Pic src={d.plate} alt="Plate" ratio="1200/729" className="platepic" /></button>
           </section>
         )}
 

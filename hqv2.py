@@ -16,6 +16,12 @@ DIST = Path(__file__).resolve().parent / "hq" / "web" / "dist"
 ALT = 000000000000000000   # shanerunhamalt, Shane's test account: never in the Staff quiet list (Shane 2026-12-15)
 
 
+def plate_v(hq, uid) -> str:
+    """A short tag that changes whenever this plate's look does, so a saved plate isn't shown from the browser's cache."""
+    import hashlib, json
+    return hashlib.md5(json.dumps(hq.bot.plates.rec(uid) or {}, sort_keys=True, default=str).encode()).hexdigest()[:8]
+
+
 def may_see(m) -> bool:
     import hqweb
     return m.id == hqweb.SHANE
@@ -90,6 +96,8 @@ async def api(hq, request):
         data = crew_list(hq)
     elif what == "ranks":
         data = ranks(hq, me, request.query.get("all") == "1")
+    elif what == "plate":
+        data = plate(hq, me)
     else:
         raise web.HTTPNotFound()
     return web.json_response(data, headers={"Cache-Control": "no-store"})
@@ -226,7 +234,7 @@ def rider(hq, me, uid: str) -> dict:
             "next": {"level": nxt[0], "badge": levels.bare(nxt[1]), "emoji": nxt[1].split(" ")[0]} if nxt else None,
             "week": hq.lv().st["week"].get(str(m.id), 0), "weekPos": pos("week"),
             "all": hq.lv().xp(m.id), "allPos": pos("xp"), "tenure": tenure, "inCrew": crew.rank_of(m) is not None,
-            "card": f"/card/{m.id}.png", "plate": f"/plate/{m.id}.png" if plate else None,
+            "card": f"/card/{m.id}.png?v={plate_v(hq, m.id)}", "plate": f"/plate/{m.id}.png?v={plate_v(hq, m.id)}" if plate else None,
             "hasPlate": bool(hq.bot.plates.rec(m.id)), "discord": f"https://discord.com/users/{m.id}",
             "feed": activity(hq, g, 4, str(m.id)),
             "staff": staff_controls(hq, m) if hqweb.app_staff(me) and m.id != me.id else None,
@@ -332,3 +340,50 @@ async def modlog(hq) -> list[dict]:
         import logging
         logging.getLogger("inspect-bot.hqv2").warning("couldn't read the mod log: %s", e)
     return out
+
+
+def plate_groups(hq, m, r: dict) -> list:
+    """The plate maker's choices as data (same groups, order and wording as hqweb.plate_opts)."""
+    o = hq.bot.plates.web_options(m, r)
+    tidy = lambda s: s.replace(" (yours only)", "").replace(" (your role)", "")
+    item = lambda k, lab, d="": {"k": k, "label": lab, "desc": d or ""}
+    def grp(key, title, sections, cur, note=""):
+        lab = next((i["label"] for s in sections for i in s["items"] if i["k"] == cur), "")
+        return {"key": key, "title": title, "cur": cur, "curLabel": tidy(lab), "note": note, "sections": sections}
+    out = [grp("style", "Design", [{"name": f"{emo} {name}", "items": [item(*i) for i in items]} for _, emo, name, items in o["styles"]], r["style"]),
+           grp("font", "Font", [{"name": "", "items": [item(*i) for i in o["fonts"]]}], r.get("font", "classic")),
+           grp("letter", "Letters", [{"name": n if len(o["letters"]) > 1 else "", "items": [item(*i) for i in items]}
+                                     for _, n, items in o["letters"]], o["letter"])]
+    if o["slogans"]:
+        cur = r.get("slogan") or o["slogans"][0]
+        g = grp("slogan", "Slogan", [{"name": "", "items": [item(x, x) for x in o["slogans"]]}], cur, "Small print at the bottom")
+        out.append({**g, "curLabel": cur.title()})
+    if o["frames"]:
+        out.append(grp("frame", "Frame", [{"name": "", "items": [item(*i) for i in o["frames"]]}], r.get("frame") or "none"))
+    if o["stickers"]:
+        out.append(grp("sticker", "Sticker", [{"name": "", "items": [item(k, lab) for k, lab in o["stickers"]]}], r.get("sticker") or "none"))
+    out.append(grp("condition", "Wear", [{"name": "", "items": [item(*i) for i in o["conditions"]]}], r.get("condition", "clean")))
+    if o["lights"]:
+        out.append(grp("lights", "Lights", [{"name": "", "items": [item("on", "Lights on"), item("off", "Lights off")]}], r.get("lights") or "off"))
+    return out
+
+
+def plate(hq, me) -> dict:
+    """/v2/plate: whether this member can make a plate now, and everything the maker needs."""
+    import hqweb
+    pl = hq.bot.plates
+    mode = pl.access()
+    if me.id != hqweb.SHANE and (mode == "off" or (mode == "staff" and not pl.is_staff(me))):
+        return {"state": "closed"}
+    if not pl.rec(me.id) and not pl.earned(me):
+        return {"state": "unearned"}
+    imp = pl.impounded(me.id)
+    if imp:
+        return {"state": "impounded", "until": dt.datetime.fromtimestamp(imp["until"], levels.UK).strftime("%a %-d %b, %H:%M")}
+    r = hq.plate_rec(me)
+    have = bool(pl.rec(me.id))
+    nxt = r.get("changed", 0) + 7 * 86400
+    return {"state": "ok", "have": have, "text": r["text"],
+            "img": f"/plate/{me.id}.png?w=920&v={plate_v(hq, me.id)}" if have and pl.cached(me.id) else None,
+            "nextText": dt.datetime.fromtimestamp(nxt, levels.UK).strftime("%a %-d %b") if have and time.time() < nxt else None,
+            "groups": plate_groups(hq, me, r)}

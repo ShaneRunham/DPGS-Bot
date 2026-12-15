@@ -300,3 +300,16 @@ a.card.slim { color:var(--t1); } a.card.slim .i:first-child { color:var(--acc); 
 .installc img { width:46px; height:46px; border-radius:13px; flex:none; }
 .installc .col { display:flex; flex-direction:column; align-items:flex-end; gap:4px; }
 .installc .later { background:none; border:0; color:var(--t3); font:600 12.5px Inter, sans-serif; cursor:pointer; padding:4px 2px; }
+
+/* plate maker (/v2/plate): the preview stays in view while you pick, the summary line is mono like the other labels */
+.pm2 .pm-prev { padding:14px; min-height:0; aspect-ratio:auto; background:radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--acc) 14%, #131317), #131317 70%); }
+.pm2 .pm-prev img { border-radius:8px; filter:drop-shadow(0 12px 24px rgba(0,0,0,.55)); }
+.pm-blank { width:100%; max-width:460px; aspect-ratio:1200/729; border-radius:8px; background:linear-gradient(100deg, var(--s2) 30%, var(--s3) 50%, var(--s2) 70%); background-size:300% 100%; animation:shim 1.4s linear infinite; }
+@keyframes shim { from { background-position:100% 0 } to { background-position:-100% 0 } }
+@media (max-width: 899px) {
+  .pm2 .pm-prev { position:sticky; top:calc(8px + env(safe-area-inset-top)); z-index:6; box-shadow:0 14px 30px rgba(0,0,0,.6); }
+}
+.pm2 .accb > div { display:flex; flex-direction:column; gap:8px; }
+.pm2 details.acc summary .cur { font-family:'JetBrains Mono', monospace; font-size:12px; letter-spacing:.02em; text-transform:uppercase; }
+.pm2 .pm-save { justify-content:center; font:inherit; font-weight:700; font-size:16px; animation:rise .35s cubic-bezier(.2,.8,.2,1) both; }
+.pm2 .pm-save:disabled { opacity:.45; filter:saturate(.4); }

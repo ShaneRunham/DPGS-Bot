@@ -1643,7 +1643,7 @@ class HQ:
                     log.exception("hq: plate preview failed")
                     return web.json_response({"error": "Couldn't draw that just now. Try again in a minute."}, status=502)
                 return web.json_response({"img": "data:image/webp;base64," + base64.b64encode(img).decode(), "opts": self.plate_opts(me, r),
-                                          "error": why or ""})
+                                          "groups": __import__("hqv2").plate_groups(self, me, r), "error": why or ""})
             if why or not t:
                 return web.json_response({"error": why or "Type your plate text"}, status=400)
             if me.id in pl.busy:

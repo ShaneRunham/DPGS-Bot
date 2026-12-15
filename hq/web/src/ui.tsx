@@ -22,7 +22,7 @@ export function Chip({ p }: { p: Person }) {
 }
 
 const ORDER = ['/v2/', '/v2/clips', '/v2/ranks', '/v2/crew', '/v2/me', '/v2/staff']
-const rank = (p: string) => { if (p.startsWith('/v2/u/')) return 3.5; const i = ORDER.findIndex(o => o !== '/v2/' && p.startsWith(o)); return i < 0 ? 0 : i }
+const rank = (p: string) => { if (p.startsWith('/v2/u/')) return 3.5; if (p === '/v2/plate') return 4.5; const i = ORDER.findIndex(o => o !== '/v2/' && p.startsWith(o)); return i < 0 ? 0 : i }
 
 /** Change page without a reload; tabs slide left or right (View Transitions where the browser has them). */
 export function go(to: string) {

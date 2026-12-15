@@ -10,6 +10,7 @@ import Clips from './pages/Clips'
 import Staff from './pages/Staff'
 import ModLog from './pages/ModLog'
 import Plate from './pages/Plate'
+import Plates from './pages/Plates'
 import Rules from './pages/Rules'
 import News from './pages/News'
 
@@ -46,7 +47,7 @@ export default function App() {
   const path = usePath()
   const me = useApi<Me>('me')
   const tabs = me?.staff ? [...TABS, ['/v2/staff', 'shield', 'Staff'] as [string, IconName, string]] : TABS
-  const page = path === '/v2/' ? <Home /> : path === '/v2/ranks' ? <Ranks /> : path === '/v2/crew' ? <Crew /> : path === '/v2/clips' ? <Clips /> : path === '/v2/staff' && me?.staff ? <Staff /> : path === '/v2/staff/log' && me?.staff ? <ModLog /> : path === '/v2/me' ? <Rider key="me" id="me" /> : path === '/v2/plate' ? <Plate /> : path === '/v2/rules' ? <Rules /> : path === '/v2/news' ? <News /> : path.startsWith('/v2/u/') ? <Rider key={path} id={path.slice(6)} /> : (() => {
+  const page = path === '/v2/' ? <Home /> : path === '/v2/ranks' ? <Ranks /> : path === '/v2/crew' ? <Crew /> : path === '/v2/clips' ? <Clips /> : path === '/v2/staff' && me?.staff ? <Staff /> : path === '/v2/staff/log' && me?.staff ? <ModLog /> : path === '/v2/me' ? <Rider key="me" id="me" /> : path === '/v2/plate' ? <Plate /> : path === '/v2/plates' ? <Plates /> : path === '/v2/rules' ? <Rules /> : path === '/v2/news' ? <News /> : path.startsWith('/v2/u/') ? <Rider key={path} id={path.slice(6)} /> : (() => {
     const t = tabs.find(([h]) => h === path)
     return <NotYet title={t ? t[2] : 'Not found'} old={t ? path.replace('/v2', '') : '/'} />
   })()
@@ -62,7 +63,7 @@ export default function App() {
       <nav>
         <Link to="/v2/" className="side-brand"><img src="/static/icon.png" alt="" /><span>DPGS <b>HQ</b></span></Link>
         {tabs.map(([h, i, l]) => (
-          <Link key={h} to={h} className={h === (path.startsWith('/v2/u/') ? '/v2/crew' : path.startsWith('/v2/staff') ? '/v2/staff' : path === '/v2/plate' ? '/v2/me' : path) ? 'on' : ''}><span className="pill"><Icon name={i} size={22} /></span>{l}</Link>
+          <Link key={h} to={h} className={h === (path.startsWith('/v2/u/') || path === '/v2/plates' ? '/v2/crew' : path.startsWith('/v2/staff') ? '/v2/staff' : path === '/v2/plate' ? '/v2/me' : path) ? 'on' : ''}><span className="pill"><Icon name={i} size={22} /></span>{l}</Link>
         ))}
         {me && <div className="side-me"><img src={me.av} alt="" />
           <div style={{ minWidth: 0 }}><div className="nm">{me.name}</div><a href="/logout">Log out</a></div></div>}

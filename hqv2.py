@@ -118,6 +118,8 @@ async def api(hq, request):
         data = ranks(hq, me, request.query.get("all") == "1")
     elif what == "plate":
         data = plate(hq, me)
+    elif what == "plates":
+        data = plate_wall(hq)
     elif what == "news":
         data = {"posts": await hq.cached("news2", 120, lambda: news(hq))}
     elif what == "rules":
@@ -241,7 +243,8 @@ def crew_list(hq) -> dict:
     import hqweb
     out = [{**person(hq, m, 128), "rank": hqweb.RANK_LOOK[r][0] if (r := crew.rank_of(m)) in hqweb.RANK_LOOK else None,
             "xp": hq.lv().xp(m.id), "username": m.name} for m in hq.humans()]
-    return {"people": out, "ranks": [{"name": n, "color": c} for n, c in hqweb.RANK_LOOK.values()]}
+    return {"people": out, "ranks": [{"name": n, "color": c} for n, c in hqweb.RANK_LOOK.values()],
+            "plates": sum(1 for uid in hq.bot.plates.st["plates"] if hq.bot.plates.cached(int(uid)))}
 
 
 def rider(hq, me, uid: str) -> dict:
@@ -402,6 +405,24 @@ def plate_groups(hq, m, r: dict) -> list:
     if o["lights"]:
         out.append(grp("lights", "Lights", [{"name": "", "items": [item("on", "Lights on"), item("off", "Lights off")]}], r.get("lights") or "off"))
     return out
+
+
+def plate_wall(hq) -> dict:
+    """/v2/plates: everyone's plate, like #plate-wall. Staff in role order, then riders, newest plate first."""
+    import plates as P
+    pl, g = hq.bot.plates, hq.guild()
+    staff, riders = [], []
+    for uid, r in pl.st["plates"].items():
+        m = g.get_member(int(uid)) if g else None
+        if not m or m.bot or not pl.cached(m.id):
+            continue
+        rk = P.role_key(m) if pl.is_staff(m) else None
+        rk = rk if rk in pl.ROLE_ORDER else None
+        it = {"id": str(m.id), "name": name_of(m), "img": f"/plate/{m.id}.png?w=400&v={plate_v(hq, m.id)}",
+              "label": "Impounded" if pl.impounded(m.id) else (P.ROLE_LABEL[rk] if rk else None)}
+        (staff if rk else riders).append((pl.ROLE_ORDER.index(rk) if rk else 0, it))
+    staff.sort(key=lambda t: (t[0], t[1]["name"].lower()))
+    return {"staff": [t[1] for t in staff], "riders": [t[1] for t in reversed(riders)]}
 
 
 def plate(hq, me) -> dict:

@@ -105,6 +105,9 @@ real devices, never post about the app where Co-Owners can read it, restart the 
   Still Bryddz: Discord app links + notifications. Today's app has raw color-mix (no build fallback), so it degrades fine.
 - **Step 7 started (16 Dec):** HQ_V2_TEST=on in .env (with HQ_PUBLIC=staff) lets hqweb.TESTERS into /v2. Invite card
   (tools/dm_testers.py, banner assets/hq-v2-testers.png) DMed to Shane, who forwards it to Kingpin, Wheelie racer, Bryddz.
+  jorgeskies (n0tjxrge787) added too. **Shane 16 Dec: testers until Sat 19 Dec, then launch early** (was Wed 30 Dec).
+- **Plate wall in the app (16 Dec, Shane: before launch):** /v2/plates (hqv2.plate_wall: staff by role, riders newest first,
+  /plate/<id>.png?w=400), linked from Crew. Plate maker backdrop lit (was near-black).
 - **/v2 installable (15 Dec):** hq/web/public/{manifest.webmanifest (id/scope /v2/), sw.js (scope /v2/: network-first
   pages with the saved shell offline, built files kept, push + notification taps; old-app push URLs map to /v2/...)},
   served without login (hqweb.route lets /v2/sw.js and /v2/manifest.webmanifest through). Me has the real notification

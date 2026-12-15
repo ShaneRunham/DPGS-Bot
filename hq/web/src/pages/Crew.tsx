@@ -3,7 +3,7 @@ import { useApi, type Person } from '../api'
 import { Av, Icon, Link } from '../ui'
 
 type Rider = Person & { rank: string | null; xp: number; username: string }
-type CrewData = { people: Rider[]; ranks: { name: string; color: string }[] }
+type CrewData = { people: Rider[]; ranks: { name: string; color: string }[]; plates?: number }
 
 const STATUS = { online: 'Online', idle: 'Away', dnd: 'Do not disturb' }
 
@@ -50,6 +50,11 @@ export default function Crew() {
                 <b>{g.all}</b><span className="mono">{g.name}</span><i style={{ width: `${inCrew.length ? 100 * g.all / inCrew.length : 0}%` }} />
               </a>))}
           </div>
+        )}
+        {d && !!d.plates && (
+          <Link to="/v2/plates" className="card empty rise"><div className="iconbox"><Icon name="pen" /></div>
+            <div style={{ flex: 1 }}><div className="nm">The plate wall</div><div className="t2 sm">Everyone's plate · {d.plates} so far</div></div>
+            <Icon name="chev" size={18} /></Link>
         )}
         <div className="crewtools rise" style={{ '--n': 2 } as React.CSSProperties}>
         <label className="search sx" style={{ '--n': 2 } as React.CSSProperties}><Icon name="search" size={18} />

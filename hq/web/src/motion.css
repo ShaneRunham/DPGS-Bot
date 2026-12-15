@@ -462,3 +462,16 @@ a.card.slim { color:var(--t1); } a.card.slim .i:first-child { color:var(--acc); 
 .s-online { --sc:#23a55a; } .s-idle { --sc:#f0b232; } .s-dnd { --sc:#f23f43; }
 .onl { display:inline-flex; align-items:center; gap:6px; color:var(--t2); }
 .onl i { width:8px; height:8px; border-radius:50%; background:var(--sc); }
+
+/* iPhones before iOS 16.2 (no color-mix): the build's own fallback is the full colour, which hides same-coloured text */
+@supports not (color: color-mix(in srgb, red, red)) {
+  .chip { background:rgba(255,255,255,.08); }
+  .rtile { background:var(--s1); border-color:rgba(255,255,255,.1); }
+  .opt button.on { background:rgba(255,255,255,.06); }
+  .step .block { background:linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.02)); }
+  .pmprev { background:radial-gradient(120% 100% at 50% 0%, #2a1520, #111114 72%); }
+  .anniv { background:linear-gradient(120deg, #2a1d3a, #2c1520); border-color:rgba(168,85,247,.4); }
+  .pmgrid .dot.glow { box-shadow:0 0 0 1px rgba(255,255,255,.2) inset; }
+}
+/* a long press on a link or button shouldn't select its text (seen on a real iPhone SE, iOS 15) */
+a, button { -webkit-user-select:none; user-select:none; }

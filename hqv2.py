@@ -254,7 +254,8 @@ async def clips_list(hq) -> dict:
 def plain_time(html_text: str) -> str:
     """hqweb.tlocal / discord_plain give <time> tags for the old pages' JS; the app wants the plain text inside."""
     import re
-    return re.sub(r"<time[^>]*>([^<]*)</time>", r"\1", html_text)
+    text = re.sub(r"<time[^>]*>([^<]*)</time>", r"\1", html_text)
+    return re.sub(r"[ \t\u00a0]{2,}", " ", text)   # gaps left where custom emoji were taken out
 
 
 def staff(hq, me) -> dict:

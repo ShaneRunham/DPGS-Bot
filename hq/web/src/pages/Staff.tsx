@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { act, useApi, useCountUp, type Person } from '../api'
 import { Av, Chip, Icon, Link } from '../ui'
 
@@ -8,6 +9,7 @@ type StaffData = { count: number; max: number; tryouts: Person[]; quiet: Quiet[]
 
 export default function Staff() {
   const d = useApi<StaffData>('staff', 30)
+  const [allQuiet, setAllQuiet] = useState(false)
   const count = useCountUp(d?.count ?? 0, 600)
   if (!d) return <div className="phead"><h1>&nbsp;</h1></div>
   return (
@@ -57,13 +59,14 @@ export default function Staff() {
 
         <section className="rise" style={{ '--n': 4 } as React.CSSProperties}><div className="sh"><h3>Quiet · {d.quiet.length}</h3></div>
           <div className="t2 sm" style={{ padding: '0 4px' }}>{d.never && d.since ? `${d.never} not seen since tracking began on ${d.since}. ` : ''}Nudge sends a friendly DM (once a week each).</div>
-          <div className="card list ranklist">{d.quiet.length ? d.quiet.map(m => (
+          <div className="card list ranklist">{d.quiet.length ? d.quiet.slice(0, allQuiet ? undefined : 5).map(m => (
             <div key={m.id} className="row crow">
               <Link to={`/v2/u/${m.id}`} className="row" ><Av p={m} size={36} /><div style={{ minWidth: 0 }}><div className="nm ell">{m.name}</div>
                 <div className="meta"><Chip p={m} />{m.days != null && <span>{m.days} days</span>}</div></div></Link>
               {m.nudged ? <span className="t3 sm r">Nudged</span>
                 : <button className="ibtn r" onClick={() => act('nudge', { uid: m.id }, `Send ${m.name} a friendly DM?`)}><Icon name="send" size={14} />Nudge</button>}
             </div>)) : <div className="row crow t2">Everyone has been around lately</div>}</div>
+          {!allQuiet && d.quiet.length > 5 && <button className="morebtn" style={{ marginTop: 0 }} onClick={() => setAllQuiet(true)}>Show all {d.quiet.length}<Icon name="chev" size={16} /></button>}
         </section>
       </main>
     </>

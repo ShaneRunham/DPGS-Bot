@@ -1,6 +1,6 @@
 """One-off: DPGS HQ launch, Sat 19 Dec 19:00 (hq-golive.timer; Shane 2026-12-15 "go for Saturday 7pm", was 30 Dec).
 1. HQ_PUBLIC=on in .env (crew only: Prospect/Certi/Elite + staff; Shane 2026-12-11), Funnel on, bot restarted.
-   That also makes the rebuilt app THE app (hqv2.live): /v2 opens for everyone allowed, old pages redirect into /v2.
+   HQ_ANNIV=on too (crew anniversary pings, Shane 15 Dec). HQ_PUBLIC=on also makes the rebuilt app THE app (hqv2.live): /v2 opens for everyone allowed, old pages redirect into /v2.
 2. Waits until the site answers with the bot connected, then posts the launch card (hq_launch.py post: @everyone).
 3. DMs Shane what happened. Done once: hq_golive.done. To hold the launch: systemctl --user disable --now hq-golive.timer."""
 import os, re, subprocess, sys, time, urllib.request
@@ -34,7 +34,8 @@ def main():
     if DONE.exists():
         return print("already done")
     env = ENV.read_text()
-    ENV.write_text(re.sub(r"(?m)^HQ_PUBLIC=.*\n?", "", env).rstrip("\n") + "\nHQ_PUBLIC=on\n")
+    env = re.sub(r"(?m)^(HQ_PUBLIC|HQ_ANNIV)=.*\n?", "", env).rstrip("\n")
+    ENV.write_text(env + "\nHQ_PUBLIC=on\nHQ_ANNIV=on\n")   # HQ_ANNIV: crew anniversary pings from launch (Shane 15 Dec)
     funnel = subprocess.run(TS + ["funnel", "--bg", "8090"], capture_output=True, text=True, timeout=60)
     subprocess.run(["systemctl", "--user", "restart", "inspect-bot"], check=True)
     DONE.write_text("switched")

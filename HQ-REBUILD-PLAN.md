@@ -112,6 +112,7 @@ real devices, never post about the app where Co-Owners can read it, restart the 
   makes hqv2.live(): /v2 opens to everyone allowed and old pages 302 into /v2 (hqv2.old_to_v2; old installs follow). Address
   stays /v2/. Then hq_launch.py post: card v6 + buttons (Open HQ, plate wall), @everyone. Push dedupe: a /v2 subscription
   (app=v2) drops the member's old-app subs on the same push service (tests/test_v2launch.py). Hold: systemctl --user disable --now hq-golive.timer
+  Launch also sets HQ_ANNIV=on (anniversary pings, Shane 15 Dec). Rules "who to ask" lines approved as they are.
 - **/v2 installable (15 Dec):** hq/web/public/{manifest.webmanifest (id/scope /v2/), sw.js (scope /v2/: network-first
   pages with the saved shell offline, built files kept, push + notification taps; old-app push URLs map to /v2/...)},
   served without login (hqweb.route lets /v2/sw.js and /v2/manifest.webmanifest through). Me has the real notification

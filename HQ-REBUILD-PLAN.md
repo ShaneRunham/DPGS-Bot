@@ -81,6 +81,11 @@ real devices, never post about the app where Co-Owners can read it, restart the 
   shimmer off with reduced motion, Home "Get pinged" pointed at /v2/me. All pages 60 fps idle + scroll, LCP 0.2-0.9 s.
   Kept on purpose (Shane's BLS look): pink glows, pill above titles, Inter, springy switches, "Lvl" 9.5px badge caption.
   Still to do: the same checks on Shane's real phone (needs Wireless debugging on).
+- **Step 6 so far (16 Dec):** (c) shortcuts My plate/Ranks/Clips with icons (public sc-*.png); (h) Notify everyone on Staff
+  (Shane only, /api/v2/notify-test|notify-all, test first, 3 a day via hq_notify.json, Mod log line); (f) /v2/rules (the #rules
+  card live, hqv2.RULES_MSG; staff grid by plates.role_key); (a) #announcements: Home + /v2/news (hqv2.discord_html escapes
+  then adds tags, tested); (e) crew anniversaries: crew.tenure() -> feed "anniv" + 3-day profile banner; the push to the
+  rider is OFF until Shane's go: HQ_ANNIV=on in .env.
 - **/v2 installable (15 Dec):** hq/web/public/{manifest.webmanifest (id/scope /v2/), sw.js (scope /v2/: network-first
   pages with the saved shell offline, built files kept, push + notification taps; old-app push URLs map to /v2/...)},
   served without login (hqweb.route lets /v2/sw.js and /v2/manifest.webmanifest through). Me has the real notification

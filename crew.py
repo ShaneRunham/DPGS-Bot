@@ -65,6 +65,12 @@ def tenure_role(days: float) -> str | None:
     return next((name for d, name in TENURE if days >= d), None)
 
 
+def just_crossed(days: float, want: str | None, within: float = 3) -> bool:
+    """Reached this 📅 step in the last few days (not someone who's had it for ages and just got the role back)."""
+    d = next((d for d, name in TENURE if name == want), None)
+    return d is not None and 0 <= days - d <= within
+
+
 def find(g, name):
     return next((c for c in g.text_channels if c.name.split("・")[-1] == name), None)
 
@@ -252,7 +258,24 @@ class Crew:
                 await member.add_roles(add, reason="Time in the crew")
         except discord.HTTPException as e:
             log.warning("crew: tenure roles for %s: %s", member, e)
+            return want
+        if add and just_crossed(self.days_in(member, now), want):
+            await self.anniversary(member, want)
         return want
+
+    async def anniversary(self, member, want: str):
+        """A rider just reached 1 month / 3 months / 6 months / 1 year in the crew (HQ step 6, idea e): the app's activity
+        feed, and (HQ_ANNIV=on, Shane's go) a notification to that rider's own devices."""
+        import feed
+        label = base(want)
+        feed.add("anniv", member.id, label=label)
+        hq = getattr(self.bot, "hq", None)
+        if os.environ.get("HQ_ANNIV") == "on" and hq is not None:
+            try:
+                await hq.push.send(None, f"🎉 {label} in DPGS", "Happy crew anniversary! Thanks for riding with us 🏍️", "/me",
+                                   only={member.id})
+            except Exception:
+                log.exception("crew: anniversary push for %s", member)
 
     async def tick(self, g):
         """Daily: everyone's 📅 role."""

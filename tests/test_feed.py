@@ -115,3 +115,13 @@ class NewsHtmlTest(unittest.TestCase):
 
     def test_ping_line_dropped(self):
         self.assertEqual(self.html("[@everyone]\nHello"), "<p>Hello</p>")
+
+
+class AnniversaryTest(unittest.TestCase):
+    """Crew anniversaries fire only for riders who just reached a 📅 step, not ones who've had it for weeks."""
+    def test_just_crossed(self):
+        import crew
+        self.assertTrue(crew.just_crossed(30.5, crew.tenure_role(30.5)))
+        self.assertTrue(crew.just_crossed(365, crew.tenure_role(365)))
+        self.assertFalse(crew.just_crossed(40, crew.tenure_role(40)))
+        self.assertFalse(crew.just_crossed(20, crew.tenure_role(20)))

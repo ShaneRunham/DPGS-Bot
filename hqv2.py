@@ -178,6 +178,8 @@ def activity(hq, g, n: int = 5, uid: str | None = None) -> list[dict]:
             item.update(level=e["level"], badge=levels.bare(e["badge"]) if e.get("badge") else None)
         elif e["kind"] == "rank":
             item.update(joined=bool(e.get("joined")), rank=hqweb.RANK_LOOK.get(e.get("rank"), (None,))[0])
+        elif e["kind"] == "anniv":
+            item.update(label=e.get("label"))
         elif e["kind"] == "plate":
             if not hq.bot.plates.cached(m.id):
                 continue
@@ -242,12 +244,14 @@ def rider(hq, me, uid: str) -> dict:
     pos = lambda which: next((k for k, (x, _) in enumerate(hq.table(which), 1) if x.id == m.id), None)
     b = hq.badge(m)
     tenure = next((r.name.replace("📅", "").strip() for r in m.roles if r.name.startswith("📅")), None)
+    want = crew.tenure_role(hq.bot.crew.days_in(m)) if crew.rank_of(m) else None
+    anniv = crew.base(want) if want and crew.just_crossed(hq.bot.crew.days_in(m), want) else None
     plate = hq.bot.plates.cached(m.id)
     return {**person(hq, m), "isMe": m.id == me.id, "viewerStaff": hqweb.app_staff(me),
             "badge": levels.bare(b) if b else None, "into": into, "need": need,
             "next": {"level": nxt[0], "badge": levels.bare(nxt[1]), "emoji": nxt[1].split(" ")[0]} if nxt else None,
             "week": hq.lv().st["week"].get(str(m.id), 0), "weekPos": pos("week"),
-            "all": hq.lv().xp(m.id), "allPos": pos("xp"), "tenure": tenure, "inCrew": crew.rank_of(m) is not None,
+            "all": hq.lv().xp(m.id), "allPos": pos("xp"), "tenure": tenure, "anniv": anniv, "inCrew": crew.rank_of(m) is not None,
             "card": f"/card/{m.id}.png?v={plate_v(hq, m.id)}", "plate": f"/plate/{m.id}.png?v={plate_v(hq, m.id)}" if plate else None,
             "hasPlate": bool(hq.bot.plates.rec(m.id)), "discord": f"https://discord.com/users/{m.id}",
             "feed": activity(hq, g, 4, str(m.id)),

@@ -7,7 +7,7 @@ import { Chip, Icon, Link, Pic } from '../ui'
 type RiderData = Person & {
   isMe: boolean; viewerStaff: boolean; badge: string | null; into: number; need: number
   next: { level: number; badge: string; emoji: string } | null
-  week: number; weekPos: number | null; all: number; allPos: number | null; tenure: string | null; inCrew: boolean
+  week: number; weekPos: number | null; all: number; allPos: number | null; tenure: string | null; anniv: string | null; inCrew: boolean
   card: string; plate: string | null; hasPlate: boolean; discord: string; feed: Feed[]
   push: { key: string; topics: { id: string; label: string }[] } | null
   staff: { rank: string; since: string; sinceSet: boolean; today: string; temp: string | null } | null
@@ -65,6 +65,8 @@ export default function Rider({ id }: { id: string }) {
         <div className="meta" style={{ marginTop: 10 }}><Chip p={d} /><span>Level {d.level} · {d.badge ?? 'No badge yet'}</span></div>
       </div>
       <main>
+        {d.anniv && <div className="anniv rise"><span className="conf" aria-hidden="true">🎉</span>
+          <div><div className="nm">{d.anniv.toLowerCase()} in the crew</div><div className="t2 sm">{d.isMe ? 'Happy crew anniversary! Thanks for riding with DPGS.' : `It's ${d.name}'s crew anniversary.`}</div></div></div>}
         <button className="ridercard rise" style={{ '--n': 1 } as React.CSSProperties} onClick={() => setZoom(`${d.card}&w=1400`)} aria-label="Open rider card">
           <Pic src={d.card} alt="Rider card" ratio="1400/860" />
         </button>

@@ -94,6 +94,7 @@ class InspectBot(discord.Client):
         intents.members = True  # for role member counts and bots; a privileged intent (Developer Portal)
         intents.guild_messages = True  # activity, levels, media, night watch: when someone posts
         intents.message_content = True  # media captions, night watch spam checks (privileged, on since 2026-11-29)
+        intents.presences = True  # HQ app: online dots (privileged, on since 2026-12-16)
         intents.voice_states = True  # activity: when someone joins voice
         intents.guild_scheduled_events = True  # rideout events cancelled in Discord itself (announce.py)
         intents.moderation = True  # mod log: bans and unbans (modlog.py)

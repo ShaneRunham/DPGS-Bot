@@ -455,3 +455,10 @@ a.card.slim { color:var(--t1); } a.card.slim .i:first-child { color:var(--acc); 
 .chatpeek .md a { pointer-events:none; }
 .chatpeek .md h3, .chatpeek .md h4, .chatpeek .md h5 { font-size:15px; }
 .chatpeek .cimg { margin-top:6px; max-height:120px; max-width:60%; border-radius:10px; display:block; }
+
+/* who's online (presence) */
+.cface .ring2 { position:relative; }
+.ondot { position:absolute; right:1px; bottom:1px; width:14px; height:14px; border-radius:50%; border:3px solid #131317; background:var(--sc); }
+.s-online { --sc:#23a55a; } .s-idle { --sc:#f0b232; } .s-dnd { --sc:#f23f43; }
+.onl { display:inline-flex; align-items:center; gap:6px; color:var(--t2); }
+.onl i { width:8px; height:8px; border-radius:50%; background:var(--sc); }

@@ -5,12 +5,14 @@ import { Av, Icon, Link } from '../ui'
 type Rider = Person & { rank: string | null; xp: number; username: string }
 type CrewData = { people: Rider[]; ranks: { name: string; color: string }[] }
 
+const STATUS = { online: 'Online', idle: 'Away', dnd: 'Do not disturb' }
+
 const key = (s: string) => s.normalize('NFKD').replace(/[^\p{L}\p{N}]/gu, '').toLowerCase()
 
 function Face({ r, color }: { r: Rider; color?: string }) {
   return (
     <Link className="cface" to={`/v2/u/${r.id}`}>
-      <span className="ring2" style={{ '--c': color ?? '#52525b' } as React.CSSProperties}><Av p={r} size={52} /></span>
+      <span className="ring2" style={{ '--c': color ?? '#52525b' } as React.CSSProperties}><Av p={r} size={52} />{r.on && <i className={`ondot s-${r.on}`} aria-label={STATUS[r.on]} />}</span>
       <span className="n">{r.name}</span><span className="l mono">Lvl {r.level}</span>
     </Link>
   )
@@ -37,7 +39,7 @@ export default function Crew() {
     <>
       <div className="phead rise">
         <h1>The <em>crew.</em></h1>
-        <p>{d ? `${inCrew.length} riders in the crew · ${d.people.length} in the server` :' '}</p>
+        <p>{d ? `${inCrew.length} riders in the crew · ${d.people.filter(r => r.on).length} online now` :' '}</p>
       </div>
       <main>
         {d && (

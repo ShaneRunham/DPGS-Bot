@@ -86,7 +86,7 @@ export default function Rider({ id }: { id: string }) {
       {!d.isMe && <Link to="/v2/crew" className="backbar"><Icon name="back" />Crew</Link>}
       <div className="phead rise">
         <h1 className={d.name.length > 12 ? 'long' : ''}>{d.isMe ? <>Your <em>card.</em></> : <><em>{d.name}.</em></>}</h1>
-        <div className="meta" style={{ marginTop: 10 }}><Chip p={d} /><span>Level {d.level} · {d.badge ?? 'No badge yet'}</span></div>
+        <div className="meta" style={{ marginTop: 10 }}><Chip p={d} /><span>Level {d.level} · {d.badge ?? 'No badge yet'}</span>{!d.isMe && d.on && <span className={`onl s-${d.on}`}><i />{d.on === 'idle' ? 'Away' : d.on === 'dnd' ? 'Do not disturb' : 'Online'}</span>}</div>
       </div>
       <main>
         {d.anniv && <div className="anniv rise"><span className="conf" aria-hidden="true">🎉</span>

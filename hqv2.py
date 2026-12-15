@@ -52,7 +52,8 @@ def person(hq, m, size: int = 128) -> dict:
     else:
         chip = ["Member", None]
     return {"id": str(m.id), "name": name_of(m), "av": m.display_avatar.replace(size=size, format="png").url,
-            "chip": chip, "level": levels.level_of(hq.lv().xp(m.id))[0]}
+            "chip": chip, "level": levels.level_of(hq.lv().xp(m.id))[0],
+            **({"on": str(m.status)} if str(m.status) in ("online", "idle", "dnd") else {})}
 
 
 async def page(hq, request):

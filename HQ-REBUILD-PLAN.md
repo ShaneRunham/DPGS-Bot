@@ -90,7 +90,8 @@ real devices, never post about the app where Co-Owners can read it, restart the 
   (j) #main-chat peek on Home (hqv2.chat_peek, cached 20 s, skips bots/replies, GIF links show the embed picture);
   (k) Join pill on voice channels the viewer can join; (l) Open in Discord on full news cards + rideout line.
   (b) Music card on Home -> flavibot.xyz/music-player; Flavibot DJ Mode (16 Dec, Shane's go): @everyone = Connect Bot,
-  Add Songs, View Queue (Skip turned off); 🎧 DJ role = all (free plan: 2 entries max). Left: (i) online dots (needs Presence Intent).
+  Add Songs, View Queue (Skip turned off); 🎧 DJ role = all (free plan: 2 entries max). (i) online dots: presences intent on (16 Dec); person() adds `on` (online/idle/dnd);
+  Crew faces get a dot + "N online now", profiles show the status. Step 6 done in code; device checks still open.
 - **/v2 installable (15 Dec):** hq/web/public/{manifest.webmanifest (id/scope /v2/), sw.js (scope /v2/: network-first
   pages with the saved shell offline, built files kept, push + notification taps; old-app push URLs map to /v2/...)},
   served without login (hqweb.route lets /v2/sw.js and /v2/manifest.webmanifest through). Me has the real notification

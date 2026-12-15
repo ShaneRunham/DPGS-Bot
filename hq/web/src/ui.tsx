@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import icons from './icons.json'
 import type { Person } from './api'
 
@@ -55,5 +56,16 @@ export function Podium({ top, me }: { top: (Person & { xp: number })[]; me?: str
           <span className="block"><span className="bn">{i + 1}</span></span>
         </Link>)
     })}</div>
+  )
+}
+
+/** An image that holds its space with a pink shimmer while it loads, then fades in (rider cards are drawn on request). */
+export function Pic({ src, alt, className, ratio }: { src: string; alt: string; className?: string; ratio: string }) {
+  const [state, setState] = useState<'wait' | 'ok' | 'bad'>('wait')
+  return (
+    <span className={`pic ${state} ${className ?? ''}`} style={{ aspectRatio: ratio }}>
+      {state === 'bad' ? <span className="t3 sm">Couldn't load this right now.</span>
+        : <img src={src} alt={alt} onLoad={() => setState('ok')} onError={() => setState('bad')} />}
+    </span>
   )
 }

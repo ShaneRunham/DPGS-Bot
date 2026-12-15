@@ -1,6 +1,8 @@
 """The React rebuild of DPGS HQ (HQ-REBUILD-PLAN.md): serves hq/web/dist at /v2/ and its JSON at /api/v2/*.
 Shane only until launch. The data comes from the same helpers as today's HTML pages in hqweb.py."""
+import asyncio
 import datetime as dt
+import time
 from pathlib import Path
 
 import discord
@@ -198,6 +200,9 @@ def rider(hq, me, uid: str) -> dict:
     m = me if uid == "me" else (g.get_member(int(uid)) if uid.isdigit() else None)
     if not m or m.bot:
         raise web.HTTPNotFound()
+    hit = hq.cards.get(m.id)   # start drawing their card now, so it's ready (or nearly) when the page asks for it
+    if (not hit or time.time() - hit[0] > 600) and m.id not in hq.warming:
+        asyncio.create_task(hq.warm_card(m))
     lv, into, need = levels.level_of(hq.lv().xp(m.id))
     nxt = next(((l, n) for l, n in levels.badges() if l > lv), None)
     pos = lambda which: next((k for k, (x, _) in enumerate(hq.table(which), 1) if x.id == m.id), None)

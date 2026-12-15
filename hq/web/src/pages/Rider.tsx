@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useApi, useCountUp, type Person } from '../api'
 import { FeedRow, type Feed } from '../feed'
-import { Chip, Icon, Link } from '../ui'
+import { Chip, Icon, Link, Pic } from '../ui'
 
 type RiderData = Person & {
   isMe: boolean; viewerStaff: boolean; badge: string | null; into: number; need: number
@@ -37,7 +37,7 @@ export default function Rider({ id }: { id: string }) {
       </div>
       <main>
         <button className="ridercard rise" style={{ '--n': 1 } as React.CSSProperties} onClick={() => setZoom(`${d.card}?w=1400`)} aria-label="Open rider card">
-          <img className="cardimg" src={d.card} alt="Rider card" />
+          <Pic src={d.card} alt="Rider card" ratio="1400/860" />
         </button>
         <div className="acts2 rise" style={{ '--n': 2 } as React.CSSProperties}>
           {d.isMe ? <>
@@ -64,7 +64,7 @@ export default function Rider({ id }: { id: string }) {
 
         {d.plate && (
           <section className="rise" style={{ '--n': 5 } as React.CSSProperties}><div className="sh"><h3>Plate</h3></div>
-            <button className="card pad platebox" onClick={() => setZoom(`${d.plate}?w=1400`)} aria-label="Open plate"><img className="plateimg" src={d.plate} alt="Plate" /></button>
+            <button className="card pad platebox" onClick={() => setZoom(`${d.plate}?w=1400`)} aria-label="Open plate"><Pic src={d.plate} alt="Plate" ratio="1200/729" className="platepic" /></button>
           </section>
         )}
 

@@ -576,6 +576,9 @@ class Plates:
         return t, why
 
     def set_text(self, m, r: dict | None, t: str) -> dict:
+        if not r or r["text"] != t:   # a new plate or new text: HQ activity feed
+            import feed
+            feed.add("plate", m.id, text=t, new=not r)
         if not r:
             r = {"text": t, "style": "classic", "font": "classic", "slogan": None, "condition": "clean", "changed": time.time()}
             r.update(self.st.get("kept", {}).pop(str(m.id), {}))   # after a staff reset: same look, new text

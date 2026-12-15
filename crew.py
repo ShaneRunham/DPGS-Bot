@@ -127,6 +127,9 @@ class Crew:
             if self.st["count"]:
                 self.st["count"] -= 1
         self.save()
+        if rank and RANKS.index(rank) > (RANKS.index(old) if old in RANKS else -1):   # joined or promoted
+            import feed
+            feed.add("rank", member.id, rank=rank, joined=old is None)
         if rank:
             await self.tenure(g, member)
         msg = {PROSPECT: "🎉 **You passed your DPGS tryout!** Welcome to the crew 🏍️ You're a **🌱 Prospect** for now: "

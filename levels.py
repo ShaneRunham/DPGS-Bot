@@ -320,6 +320,8 @@ class Levels:
                 text += f" · **{new}** unlocked"
             await ch.send(text, allowed_mentions=discord.AllowedMentions.none())
         log.info("levels: %s reached level %s", member, level)
+        import feed
+        feed.add("level", member.id, level=level, badge=new)
 
     async def post_weekly(self, g: discord.Guild, now: dt.datetime):
         top = self.ranked(g, self.st["week"])[:3]

@@ -25,7 +25,7 @@ export function ClipTile({ c, onOpen, big }: { c: Clip; onOpen?: (c: Clip) => vo
     <div className={`tile${big ? ' big' : ''}`}>{media}
       <div className="by"><Av p={c.by} size={20} /><span className="nm">{c.by.name}</span>
         <span className="r t3" style={{ whiteSpace: 'nowrap' }}>{c.fires ? `🔥 ${c.fires} · ` : ''}{c.ago}</span></div>
-      <div className="cap">{c.cap || ' '}</div>
+      {c.cap && <div className="cap">{c.cap}</div>}
     </div>
   )
 }

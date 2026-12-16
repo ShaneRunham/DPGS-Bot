@@ -134,3 +134,4 @@ real devices, never post about the app where Co-Owners can read it, restart the 
 - 16 Dec: 3 from-scratch Home mock-ups DMed to Shane (hq/mockups/: A Weather, B Sports, C Garage; gen.py makes them from saved API JSON). Waiting on his pick.
 - 16 Dec: Shane asked for "a mix of A and B with a smidge of C" -> D (hq/mockups/d-mix.png) sent.
 - 16 Dec: "mix that with current v2" -> E Home (all v2 Home sections, serif pink greeting) + F Ranks (glass podium + list) sent (hq/mockups/).
+- 16 Dec: Shane: backdrop must be the SAME on every page (one photo, one treatment: crew street photo, light blur, darkened).

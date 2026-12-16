@@ -23,7 +23,7 @@ def n(x): return f"{x:,}"
 
 BASE = """
 @font-face { font-family:Inter; src:url(Inter-latin.woff2) format('woff2'); font-weight:100 900; }
-* { box-sizing:border-box; margin:0; padding:0; }
+* { box-sizing:border-box; margin:0; padding:0; } ::-webkit-scrollbar { display:none; } html { scrollbar-width:none; }
 html, body { width:412px; height:915px; overflow:hidden; background:#050507; color:#fff; font-family:Inter, system-ui; -webkit-font-smoothing:antialiased; }
 .num { font-variant-numeric:tabular-nums; }
 .glass { background:rgba(255,255,255,.07); -webkit-backdrop-filter:blur(30px) saturate(180%); backdrop-filter:blur(30px) saturate(180%);
@@ -224,6 +224,7 @@ open("d-mix.html", "w").write(D())
 # ---------- E: D mixed with today's v2 (all its Home sections, serif greeting, a touch more pink) ----------------
 SERIF = "@font-face { font-family:'Instrument Serif'; src:url(serif.woff2) format('woff2'); font-style:italic; }\n.ser { font-family:'Instrument Serif', serif; font-style:italic; font-weight:400; color:#ff2d6f; letter-spacing:-.01em; }\n"
 E_CSS = D_CSS + SERIF + """
+.bg { background:url(street.jpg) center 30%/cover !important; filter:blur(10px) saturate(1.2) brightness(.75); transform:scale(1.08); }
 .hero .hi { font-size:30px; font-weight:800; letter-spacing:-.035em; line-height:1.05; margin-top:8px; }
 .hero .hi .ser { font-size:33px; }
 .cap .pd { width:6px; height:6px; border-radius:50%; background:#ff2d6f; }
@@ -282,7 +283,6 @@ open("e-home.html", "w").write(E_())
 
 # ---------- F: Ranks in the same style -------------------------------------------------------------------------
 F_CSS = E_CSS + """
-.bg { background-image:url(bike.jpg); background-position:center 30%; filter:blur(16px) saturate(1.2) brightness(.55); transform:scale(1.1); }
 .phead { padding:26px 4px 16px; } .phead .cap { margin-bottom:8px; }
 .phead h1 { font-size:42px; font-weight:800; letter-spacing:-.045em; line-height:1; } .phead h1 .ser { font-size:46px; }
 .phead p { margin-top:8px; font-size:14px; color:rgba(255,255,255,.7); }

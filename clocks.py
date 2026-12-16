@@ -1,5 +1,5 @@
 """🕒 Crew clocks (2026-12-16): one locked voice channel under the BLS count showing the hour for the crew's two
-main timezones (#main-chat poll): "🕖・🇬🇧 7pm   🇺🇸 2pm" (the clock face shows the UK hour, gaps instead of dots). Hours only, so it renames about once an hour: each rename is an audit-log entry
+main timezones (#main-chat poll): "🕖・🇬🇧 7pm・🇺🇸 2pm" (the clock face shows the UK hour). Hours only, so it renames about once an hour: each rename is an audit-log entry
 (Shane's worry with the BLS count, 2026-12-04). Rideout times already show in everyone's own time via <t:...> and
 Discord events; this is just "what time is it for them now". Nobody can join it.
 CLOCKS in .env: off (default) / shane (channel only Shane can see, for the preview) / on (same viewers as the BLS
@@ -18,7 +18,7 @@ import discord
 import blscount
 
 PREFIX = "🕒・"   # old name (option A), still recognised
-GAP = "   "
+GAP = "・"   # Shane 2026-12-16: dot style (renamed it so himself)
 SHANE = 000000000000000000
 ZONES = (("🇬🇧", "Europe/London"), ("🇺🇸", "America/New_York"))   # Shane 2026-12-16: just UK/US (Germany and SA dropped)
 log = logging.getLogger("inspect-bot.clocks")
@@ -52,12 +52,11 @@ def wanted(g: discord.Guild) -> dict:
         if me:
             over[me] = discord.PermissionOverwrite(view_channel=True)
         if g.me:   # the bot must see its own channel, or it forgets it on restart and makes another (2026-12-16)
-            over[g.me] = discord.PermissionOverwrite(view_channel=True)
+            # + Connect: without it Discord refuses the bot any later edit/delete of a voice channel (403, 2026-12-16)
+            over[g.me] = discord.PermissionOverwrite(view_channel=True, connect=True)
         return over
     bls = blscount.BLSCount.channel(g)
-    if bls:
-        return dict(bls.overwrites)
-    return {g.default_role: discord.PermissionOverwrite(connect=False)}
+    return dict(bls.overwrites) if bls else {g.default_role: discord.PermissionOverwrite(connect=False)}
 
 
 def channel(g: discord.Guild) -> discord.VoiceChannel | None:
@@ -78,10 +77,13 @@ async def tick(g: discord.Guild, now: dt.datetime | None = None):
         await g.create_voice_channel(name, overwrites=over, reason="Crew clocks (clocks.py)", **kw)
         log.info("clocks: made %s", name)
         return
-    changes = {}
-    if ch.name != name:
-        changes["name"] = name
     if dict(ch.overwrites) != over:
-        changes["overwrites"] = over
-    if changes:
-        await ch.edit(reason="Crew clocks", **changes)
+        # Mode switch: Discord refuses to edit these overwrites (403: the bot can't deny Connect where it lacks it), but
+        # making the channel with them works, as with the BLS channel. So make it again (2026-12-16).
+        await ch.delete(reason="Crew clocks: viewers changed")
+        bls = blscount.BLSCount.channel(g)
+        kw = {"position": bls.position + 1} if bls else {}
+        await g.create_voice_channel(name, overwrites=over, reason="Crew clocks (clocks.py)", **kw)
+        log.info("clocks: remade %s for CLOCKS=%s", name, mode())
+    elif ch.name != name:
+        await ch.edit(name=name, reason="Crew clocks")

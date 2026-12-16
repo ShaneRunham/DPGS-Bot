@@ -36,11 +36,11 @@ def chan(name, over):
 class Labels(unittest.TestCase):
     def test_winter(self):   # 16 Dec 19:30 UK: NY -5
         self.assertEqual(clocks.label(dt.datetime(2026, 12, 16, 19, 30, tzinfo=UTC)),
-                         "🕖・🇬🇧 7pm   🇺🇸 2pm")
+                         "🕖・🇬🇧 7pm・🇺🇸 2pm")
 
     def test_summer_and_midnight(self):   # July: UK +1, NY -4
         self.assertEqual(clocks.label(dt.datetime(2026, 7, 1, 23, 5, tzinfo=UTC)),
-                         "🕛・🇬🇧 12am   🇺🇸 7pm")
+                         "🕛・🇬🇧 12am・🇺🇸 7pm")
 
     def test_noon(self):
         self.assertEqual(clocks.hour(dt.datetime(2026, 1, 1, 12, 0)), "12pm")
@@ -68,7 +68,7 @@ class Tick(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(kw["position"], 5)
         self.assertFalse(kw["overwrites"]["everyone"].view_channel)
         self.assertTrue(kw["overwrites"]["shane"].view_channel)
-        self.assertTrue(kw["overwrites"]["bot"].view_channel)   # else it can't see it after a restart
+        self.assertTrue(kw["overwrites"]["bot"].view_channel and kw["overwrites"]["bot"].connect)   # else it loses the channel
 
     async def test_renames_only_on_new_hour(self):
         now = dt.datetime(2026, 12, 16, 19, 10, tzinfo=UTC)
@@ -78,19 +78,22 @@ class Tick(unittest.IsolatedAsyncioTestCase):
         await clocks.tick(g, now + dt.timedelta(minutes=40))   # 19:50, same hour
         c.edit.assert_not_called()
         await clocks.tick(g, now + dt.timedelta(minutes=55))   # 20:05
-        self.assertEqual(c.edit.call_args.kwargs, {"reason": "Crew clocks", "name": clocks.label(now.replace(hour=20))})
+        self.assertEqual(c.edit.call_args.kwargs, {"name": clocks.label(now.replace(hour=20)), "reason": "Crew clocks"})
 
     async def test_going_live_copies_bls_viewers(self):
         now = dt.datetime(2026, 12, 16, 19, 10, tzinfo=UTC)
         bls_over = {"everyone": discord.PermissionOverwrite(view_channel=False, connect=False),
-                    "verified": discord.PermissionOverwrite(view_channel=True)}
+                    "verified": discord.PermissionOverwrite(view_channel=True),
+                    "bot": discord.PermissionOverwrite(view_channel=True, manage_channels=True, connect=True)}
         g = guild()
         c = chan(clocks.label(now), clocks.wanted(g))   # made in shane mode
         g.voice_channels = [chan("🏍️・BLS · 230 riding", bls_over), c]
+        c.delete = mock.AsyncMock()
         with mock.patch.dict(os.environ, {"CLOCKS": "on"}):
             await clocks.tick(g, now)
-        self.assertEqual(c.edit.call_args.kwargs["overwrites"], bls_over)
-        self.assertNotIn("name", c.edit.call_args.kwargs)
+        c.delete.assert_awaited_once()   # editing these overwrites is refused by Discord, so it's made again
+        self.assertEqual(g.create_voice_channel.call_args.kwargs["overwrites"], bls_over)
+        c.edit.assert_not_called()
 
 
 if __name__ == "__main__":

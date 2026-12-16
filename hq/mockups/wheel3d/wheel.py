@@ -14,13 +14,14 @@ def clear():
     for coll in (bpy.data.meshes, bpy.data.materials, bpy.data.lights, bpy.data.cameras, bpy.data.curves):
         for d in list(coll): coll.remove(d)
 
-def mat(name, base, metal=0.0, rough=0.5, coat=0.0):
+def mat(name, base, metal=0.0, rough=0.5, coat=0.0, spec=0.5):
     m = bpy.data.materials.new(name)
     b = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
     b.inputs["Base Color"].default_value = (*base, 1)
     b.inputs["Metallic"].default_value = metal
     b.inputs["Roughness"].default_value = rough
     if coat: b.inputs["Coat Weight"].default_value = coat
+    b.inputs["Specular IOR Level"].default_value = spec
     return m
 
 def link(ob, parent=None):
@@ -45,8 +46,10 @@ def lathe(name, profile, segs=96, m=None, parent=None):
     if m: me.materials.append(m)
     return ob
 
-def box(name, size, m, parent):
+def box(name, size, m, parent, taper=0.72):
     bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0)
+    for v in bm.verts:
+        if v.co.z > 0: v.co.x *= taper; v.co.y *= taper
     bmesh.ops.scale(bm, vec=size, verts=bm.verts)
     me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
     ob = link(bpy.data.objects.new(name, me), parent); me.materials.append(m)
@@ -64,12 +67,15 @@ def cyl(name, p1, p2, r, m, parent, verts=8):
 
 def build():
     clear()
-    rubber = mat("rubber", (0.006, 0.006, 0.007), 0, 0.5)
-    rubber_lit = mat("knob", (0.009, 0.009, 0.01), 0, 0.42)
-    gold = mat("gold", (0.95, 0.70, 0.27), 1.0, 0.2)
+    rubber = mat("rubber", (0.006, 0.006, 0.007), 0, 0.55, spec=0.18)
+    rubber_lit = mat("knob", (0.009, 0.009, 0.01), 0, 0.5, spec=0.25)
+    gold = mat("gold", (0.93, 0.62, 0.17), 1.0, 0.27)
     chrome = mat("chrome", (0.92, 0.92, 0.93), 1.0, 0.06)
     alu = mat("alu", (0.75, 0.75, 0.77), 1.0, 0.28)
     dark = mat("dark", (0.03, 0.03, 0.035), 0.6, 0.4)
+    steel = mat("steel", (0.8, 0.8, 0.82), 1.0, 0.2)
+    gold_satin = mat("gold_satin", (0.9, 0.58, 0.15), 1.0, 0.42)
+    disc_m = mat("disc", (0.42, 0.42, 0.44), 1.0, 0.3)
 
     root = link(bpy.data.objects.new("Wheel", None))   # empty; spin = rotation about Y
     # tyre carcass: rounded cross-section from rim bead to crown
@@ -110,11 +116,38 @@ def build():
     for k in range(N):
         a = 2 * math.pi * k / N
         y = -0.03 if k % 2 else 0.03
-        tw = math.radians(34) * (1 if (k // 2) % 2 else -1)
+        tw = math.radians(48) * (1 if (k // 2) % 2 else -1)
         p1 = (0.066 * math.cos(a), y, 0.066 * math.sin(a))
         p2 = ((R_RIM - 0.026) * math.cos(a + tw), y * 0.25, (R_RIM - 0.026) * math.sin(a + tw))
-        cyl(f"spoke{k}", p1, p2, 0.0021, chrome, root)
+        cyl(f"spoke{k}", p1, p2, 0.0019, steel, root)
         cyl(f"nip{k}", p2, tuple(Vector(p2) * 0.97), 0.0042, chrome, root, 6)
+    # wave (petal) brake disc on the camera side, outboard of the spokes
+    bm = bmesh.new(); outer = []; inner = []; M = 180
+    for i in range(M):
+        t = 2 * math.pi * i / M
+        ro = 0.104 + 0.0055 * math.cos(12 * t)
+        outer.append((ro * math.cos(t), ro * math.sin(t))); inner.append((0.074 * math.cos(t), 0.074 * math.sin(t)))
+    yd = -0.052
+    vo = [bm.verts.new((x, yd, z)) for x, z in outer]; vi = [bm.verts.new((x, yd, z)) for x, z in inner]
+    for i in range(M):
+        j = (i + 1) % M; bm.faces.new((vo[i], vo[j], vi[j], vi[i]))
+    me = bpy.data.meshes.new("disc"); bm.to_mesh(me); bm.free()
+    dob = link(bpy.data.objects.new("disc", me), root); me.materials.append(disc_m)
+    sol = dob.modifiers.new("t", "SOLIDIFY"); sol.thickness = 0.005
+    for k in range(24):   # drilled holes (dark insets)
+        a = 2 * math.pi * k / 24; r = 0.092 if k % 2 else 0.084
+        cyl(f"hole{k}", (r * math.cos(a), yd - 0.0035, r * math.sin(a)), (r * math.cos(a), yd - 0.0025, r * math.sin(a)), 0.0036, dark, root, 12)
+    # gold anodised carrier: a 6-arm star joining disc to hub
+    for k in range(5):
+        a = 2 * math.pi * k / 5
+        ob = box(f"arm{k}", (0.05, 0.008, 0.024), gold_satin, root, 1.0)
+        ob.location = (0.058 * math.cos(a), yd - 0.0015, 0.058 * math.sin(a)); ob.rotation_euler = (0, -a, 0)
+    lathe("carrier", [(0.026, yd - 0.006), (0.046, yd - 0.006), (0.049, yd - 0.002), (0.046, yd + 0.003), (0.026, yd + 0.003)], 64, gold_satin, root)
+    # valve stem poking out of the rim
+    av = math.radians(200)
+    cyl("valve", ((R_RIM - 0.026) * math.cos(av), -0.01, (R_RIM - 0.026) * math.sin(av)), ((R_RIM - 0.052) * math.cos(av), -0.01, (R_RIM - 0.052) * math.sin(av)), 0.0035, chrome, root, 10)
+    # raised rib around the sidewall near the bead
+    lathe("rib", [(R_RIM + 0.024, -0.05), (R_RIM + 0.028, -0.051), (R_RIM + 0.032, -0.05)], 144, rubber_lit, root)
     return root
 
 def stage(size):
@@ -123,7 +156,7 @@ def stage(size):
     sc.render.resolution_x = sc.render.resolution_y = size; sc.render.film_transparent = True
     sc.render.image_settings.file_format = "PNG"; sc.render.image_settings.color_mode = "RGBA"
     sc.view_settings.view_transform = "AgX"
-    try: sc.view_settings.look = "AgX - Medium High Contrast"
+    try: sc.view_settings.look = "AgX - Punchy"
     except TypeError as e: print("look:", e)
     cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam")); link(cam)
     cam.data.type = "ORTHO"; cam.data.ortho_scale = 0.68
@@ -133,7 +166,18 @@ def stage(size):
     cam.rotation_euler.z = math.radians(-14)
     sc.camera = cam
     w = bpy.data.worlds.get("World") or bpy.data.worlds.new("World"); sc.world = w
-    bg = next(n for n in w.node_tree.nodes if n.type == "BACKGROUND"); bg.inputs["Color"].default_value = (0.02, 0.018, 0.02, 1); bg.inputs["Strength"].default_value = 1
+    # studio world seen only by reflections: bright soft top, dark floor; diffuse/camera rays see near-black
+    nt = w.node_tree; nt.nodes.clear()
+    out = nt.nodes.new("ShaderNodeOutputWorld"); tc = nt.nodes.new("ShaderNodeTexCoord"); sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    ramp = nt.nodes.new("ShaderNodeValToRGB"); lp = nt.nodes.new("ShaderNodeLightPath"); mix = nt.nodes.new("ShaderNodeMixShader")
+    dark_bg = nt.nodes.new("ShaderNodeBackground"); studio = nt.nodes.new("ShaderNodeBackground")
+    dark_bg.inputs["Color"].default_value = (0.02, 0.018, 0.02, 1)
+    nt.links.new(tc.outputs["Generated"], sep.inputs[0]); nt.links.new(sep.outputs["Z"], ramp.inputs["Fac"])
+    e = ramp.color_ramp.elements; e[0].position = 0.42; e[0].color = (0.015, 0.015, 0.017, 1); e[1].position = 0.78; e[1].color = (0.85, 0.85, 0.88, 1)
+    mid = e.new(0.55); mid.color = (0.12, 0.12, 0.13, 1)
+    nt.links.new(ramp.outputs["Color"], studio.inputs["Color"]); studio.inputs["Strength"].default_value = 1.2
+    nt.links.new(lp.outputs["Is Glossy Ray"], mix.inputs["Fac"]); nt.links.new(dark_bg.outputs[0], mix.inputs[1]); nt.links.new(studio.outputs[0], mix.inputs[2])
+    nt.links.new(mix.outputs[0], out.inputs["Surface"])
     def area(name, loc, power, size, color=(1, 1, 1)):
         L = bpy.data.objects.new(name, bpy.data.lights.new(name, "AREA")); link(L)
         L.data.energy = power; L.data.size = size; L.data.color = color; L.location = loc
@@ -142,6 +186,12 @@ def stage(size):
     area("rim", (1.4, 1.0, 0.6), 140, 0.6, (1, .92, .85))      # warm edge light from behind right
     area("fill", (0.8, -1.8, -0.6), 12, 2.0, (.85, .9, 1))     # cool low fill
     area("strip", (0, -1.2, 1.6), 70, 0.3)                    # thin top strip for chrome glints
+    # big softbox behind the camera, seen only in reflections (the disc, gold and chrome face the camera)
+    L = bpy.data.objects.new("softbox", bpy.data.lights.new("softbox", "AREA")); link(L)
+    L.data.energy = 140; L.data.shape = "RECTANGLE"; L.data.size = 2.4; L.data.size_y = 0.9
+    L.location = Matrix.Rotation(math.radians(-14), 4, "Z") @ Vector((0.5, -3.0, 0.9))
+    L.rotation_euler = (Vector((0, 0, 0)) - L.location).to_track_quat("-Z", "Y").to_euler()
+    L.visible_diffuse = False
 
 def run(out="wheel", frames=1, deg=10.0, blur=False, size=256, **_):
     root = build(); stage(size)

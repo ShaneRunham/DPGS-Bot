@@ -29,6 +29,7 @@ Taste test: **B Rich + E Soft + F Glass**. Not Clean, Sharp or Street.
 - **Inter**: everything else. Body 14.5–15px 500/600, secondary 12.5–13px, greeting 15px.
 - Numbers use tabular figures.
 - No other fonts. No monospace. No serif.
+- **Exception to the frontend-design skill's "no all-caps labels" rule:** the uppercase plate-font headings stay. They copy the real plates, so they carry meaning here. Only headings and plate numbers are uppercase; never small labels, eyebrows or pills.
 
 ### Space and shape
 - Page side padding 20px. Space between sections 30px. Rows 12px top and bottom.

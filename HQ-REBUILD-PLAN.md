@@ -137,3 +137,4 @@ real devices, never post about the app where Co-Owners can read it, restart the 
 - 16 Dec: Shane: backdrop must be the SAME on every page (one photo, one treatment: crew street photo, light blur, darkened).
 - 16 Dec: Shane liked E/F with one backdrop ("Looks good"); wants idle movement -> MOTION in gen.py: backdrop drift (pre-blurred image, transform only), staggered glass sheen, breathing live dots, BLS number roll, green speaking ring, #1 medal glint; reduced-motion off. Videos hq/mockups/*-m.mp4.
 - 16 Dec: sheen band replaced (Shane: "could look better") by a specular rim light travelling round each glass card (conic-gradient border via @property --a, 16 s, staggered) + faint drifting top reflection. Build note: limit to on-screen cards for performance.
+- 16 Dec: motion videos now filmed frame by frame (hq/mockups/film.py: freezes CSS animations, steps 30 fps, 2x screenshots) since live screencast was low-res/choppy; rim made a bit brighter (.9, 1.5px).

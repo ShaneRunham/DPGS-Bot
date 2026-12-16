@@ -321,9 +321,9 @@ MOTION = """
 @property --a { syntax:'<angle>'; inherits:false; initial-value:0deg; }
 @property --x { syntax:'<percentage>'; inherits:false; initial-value:20%; }
 /* specular rim: a bright arc (and a faint one opposite) slowly travelling round the edge, like light catching real glass */
-.glass::after { content:""; position:absolute; inset:0; border-radius:inherit; padding:1px; pointer-events:none;
-  background:conic-gradient(from var(--a), transparent 0deg, rgba(255,255,255,.65) 28deg, rgba(255,255,255,.15) 60deg, transparent 90deg,
-                            transparent 180deg, rgba(255,255,255,.28) 208deg, transparent 250deg);
+.glass::after { content:""; position:absolute; inset:0; border-radius:inherit; padding:1.5px; pointer-events:none;
+  background:conic-gradient(from var(--a), transparent 0deg, rgba(255,255,255,.9) 28deg, rgba(255,255,255,.22) 62deg, transparent 90deg,
+                            transparent 180deg, rgba(255,255,255,.38) 208deg, transparent 250deg);
   -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite:xor; mask-composite:exclude;
   animation:rim 16s linear infinite; animation-delay:var(--sd, 0s); }
 @keyframes rim { to { --a:360deg; } }

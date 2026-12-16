@@ -7,8 +7,8 @@ base = open("z2-home.html").read()
 def rnd(a, b): return round(random.uniform(a, b), 2)
 T0, TH, TL = .3, 1.05, 2.5     # pull starts, rev kick, launch
 W = 48
-JET = "".join(f'<i style="--d:{i*0.03:.2f}s;--t:{rnd(.45,.7)}s;--x:{rnd(-85,-35)}px;--y:{rnd(-16,-2)}px;--s:{rnd(1.3,2.1)}"></i>' for i in range(26))
-BIL = "".join(f'<i style="--d:{i*0.12:.2f}s;--t:{rnd(1.2,1.6)}s;--x:{rnd(-115,-55)}px;--y:{rnd(-36,-14)}px;--s:{rnd(1.8,2.6)}"></i>' for i in range(11))
+JET = "".join(f'<i style="--d:{i*0.022:.3f}s;--t:{rnd(.5,.75)}s;--x:{rnd(-85,-35)}px;--y:{rnd(-16,-2)}px;--s:{rnd(1.6,2.5)}"></i>' for i in range(38))
+BIL = "".join(f'<i style="--d:{i*0.085:.3f}s;--t:{rnd(1.2,1.6)}s;--x:{rnd(-115,-55)}px;--y:{rnd(-36,-14)}px;--s:{rnd(2.1,3.0)}"></i>' for i in range(16))
 BITS = "".join(f'<b style="--d:{rnd(TH+.05, TL-.2):.2f}s;--x:{rnd(-80,-30)}px;--y:{rnd(-22,-8)}px"></b>' for i in range(7))
 BURST = "".join(f'<i style="--x:{rnd(-90,-25)}px;--y:{rnd(-24,4)}px;--s:{rnd(1.6,2.6)}"></i>' for i in range(10))
 CSS = f"""
@@ -34,16 +34,16 @@ CSS = f"""
 .jet, .bil {{ position:absolute; animation:on {TL-TH+.15:.2f}s linear {TH}s both; }}
 @keyframes on {{ 0% {{ opacity:0; }} 12% {{ opacity:1; }} 88% {{ opacity:1; }} 100% {{ opacity:0; }} }}
 .jet i, .bil i, .burst i {{ position:absolute; left:-10px; top:-10px; width:20px; height:20px; border-radius:50%; opacity:0; }}
-.jet i {{ background:radial-gradient(circle, rgba(236,232,234,.6), rgba(210,205,208,.25) 45%, transparent 68%); filter:blur(3px); animation:jet var(--t) cubic-bezier(.15,.7,.35,1) calc({TH}s + var(--d)) infinite; }}
+.jet i {{ background:radial-gradient(circle, rgba(238,234,236,.82), rgba(212,207,210,.38) 45%, transparent 68%); filter:blur(3px); animation:jet var(--t) cubic-bezier(.15,.7,.35,1) calc({TH}s + var(--d)) infinite; }}
 @keyframes jet {{ 0% {{ transform:translate(0,0) scale(.4); opacity:1; }} 100% {{ transform:translate(var(--x),var(--y)) scale(var(--s)); opacity:0; }} }}
-.bil i {{ width:28px; height:28px; left:-14px; top:-14px; background:radial-gradient(circle, rgba(215,210,214,.38), rgba(170,165,168,.16) 55%, transparent 70%); filter:blur(5px);
+.bil i {{ width:28px; height:28px; left:-14px; top:-14px; background:radial-gradient(circle, rgba(218,213,216,.55), rgba(175,170,173,.26) 55%, transparent 70%); filter:blur(5px);
   animation:bil var(--t) cubic-bezier(.2,.6,.3,1) calc({TH+.1:.2f}s + var(--d)) infinite; }}
 @keyframes bil {{ 0% {{ transform:translate(0,0) scale(.6); opacity:0; }} 18% {{ opacity:1; }} 100% {{ transform:translate(var(--x),var(--y)) scale(var(--s)); opacity:0; }} }}
 .bits b {{ position:absolute; left:0; top:-1px; width:2px; height:2px; border-radius:1px; background:#0d0d0d; opacity:0; animation:bit .5s cubic-bezier(.2,.6,.5,1) var(--d) forwards; }}
 @keyframes bit {{ 0% {{ transform:translate(0,0); opacity:1; }} 50% {{ transform:translate(calc(var(--x)*.55), var(--y)); }} 100% {{ transform:translate(var(--x), 3px); opacity:0; }} }}
-.burst i {{ background:radial-gradient(circle, rgba(235,231,233,.45), rgba(210,205,208,.2) 50%, transparent 70%); filter:blur(5px); animation:burst .8s cubic-bezier(.1,.7,.3,1) {TL+.06:.2f}s forwards; }}
+.burst i {{ background:radial-gradient(circle, rgba(236,232,234,.6), rgba(212,207,210,.28) 50%, transparent 70%); filter:blur(5px); animation:burst .8s cubic-bezier(.1,.7,.3,1) {TL+.06:.2f}s forwards; }}
 @keyframes burst {{ 0% {{ transform:translate(0,0) scale(.5); opacity:1; }} 100% {{ transform:translate(var(--x),var(--y)) scale(var(--s)); opacity:0; }} }}
-.cloud {{ position:absolute; left:-110px; top:4px; width:160px; height:54px; border-radius:50%; background:radial-gradient(closest-side, rgba(215,210,213,.3), transparent); filter:blur(10px); opacity:0;
+.cloud {{ position:absolute; left:-110px; top:4px; width:160px; height:54px; border-radius:50%; background:radial-gradient(closest-side, rgba(218,213,216,.48), transparent); filter:blur(10px); opacity:0;
   animation:cl 2.3s ease-out {TH+.15:.2f}s both; }}
 @keyframes cl {{ 0% {{ opacity:0; transform:scale(.4); }} 45% {{ opacity:1; }} 70% {{ opacity:.85; transform:scale(1.08) translateY(-4px); }} 100% {{ opacity:0; transform:scale(1.25) translate(-20px,-12px); }} }}
 .mark {{ position:absolute; left:22px; top:{W+1}px; height:3px; width:0; border-radius:2px; background:linear-gradient(90deg, transparent, rgba(0,0,0,.7) 15%, rgba(0,0,0,.35)); filter:blur(.5px);

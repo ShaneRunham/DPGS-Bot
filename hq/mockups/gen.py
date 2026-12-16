@@ -408,3 +408,19 @@ def Hh():
     h_ = h_.replace(f'<div class="p">XP · Lvl {you["level"]}</div></div>', f'<div class="p">XP · Lvl {you["level"]}</div><div class="you">YOU · ▲1</div></div>')
     return h_.replace("</style>", ADD_CSS + "</style>")
 open("g-home.html", "w").write(G()); open("h-ranks.html", "w").write(Hh())
+
+# ---------- Shane: no big "Riding BLS" number (the Ride now tile has the count): greeting leads ----------------------
+GREET_CSS = """
+.hero2 { padding:30px 4px 22px; }
+.hero2 .hi { font-size:40px; font-weight:800; letter-spacing:-.045em; line-height:1.02; }
+.hero2 .hi .ser { display:block; font-size:46px; letter-spacing:-.02em; }
+.hero2 .sub { margin-top:12px; font-size:15px; font-weight:600; color:rgba(255,255,255,.75); display:flex; align-items:center; gap:8px; }
+.hero2 .sub .pd { width:7px; height:7px; border-radius:50%; background:#3ddc84; }
+"""
+def G2():
+    h_ = G()
+    hero = (f'<div class="hero2"><div class="hi">Good evening,<span class="ser">{E(you["name"])}.</span></div>'
+            f'<div class="sub"><span class="pd"></span>{len(vc)} in Main VC · Kingpin leads the week</div></div>')
+    h_ = re.sub(r'<div class="hero">.*?</div></div>', hero, h_, count=1, flags=re.S)
+    return h_.replace("</style>", GREET_CSS + "</style>")
+open("g2-home.html", "w").write(G2())

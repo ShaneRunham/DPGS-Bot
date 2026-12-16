@@ -327,12 +327,12 @@ MOTION = """
 html { animation:light 20s ease-in-out infinite alternate; }
 @keyframes light { 0% { --lx:8%; --ly:12%; } 50% { --lx:85%; --ly:38%; } 100% { --lx:20%; --ly:78%; } }
 .glass::before { content:""; position:absolute; inset:0; pointer-events:none; border-radius:inherit; mix-blend-mode:plus-lighter;
-  background:radial-gradient(260px 220px at var(--lx) var(--ly), rgba(255,255,255,.13), rgba(255,255,255,.05) 45%, transparent 75%) fixed; }
+  background:radial-gradient(260px 220px at var(--lx) var(--ly), rgba(255,255,255,.2), rgba(255,255,255,.075) 45%, transparent 75%) fixed; }
 .glass::after { content:""; position:absolute; inset:0; border-radius:inherit; padding:1.5px; pointer-events:none;
-  background:radial-gradient(200px 180px at var(--lx) var(--ly), rgba(255,255,255,.6), rgba(255,255,255,.12) 55%, transparent 80%) fixed;
+  background:radial-gradient(200px 180px at var(--lx) var(--ly), rgba(255,255,255,.8), rgba(255,255,255,.17) 55%, transparent 80%) fixed;
   -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite:xor; mask-composite:exclude; }
 .tabbar::after { content:""; position:absolute; inset:0; border-radius:inherit; padding:1.5px; pointer-events:none;
-  background:radial-gradient(200px 180px at var(--lx) var(--ly), rgba(255,255,255,.5), transparent 75%) fixed;
+  background:radial-gradient(200px 180px at var(--lx) var(--ly), rgba(255,255,255,.65), transparent 75%) fixed;
   -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite:xor; mask-composite:exclude; }
 .tabbar { overflow:hidden; }
 .pd, .live i { position:relative; } .pd::after, .live i::after { content:""; position:absolute; inset:0; border-radius:50%; background:inherit; animation:breathe 2.4s ease-out infinite; }

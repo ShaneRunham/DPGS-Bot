@@ -1063,7 +1063,12 @@ class HQ:
   <button class="btn sec" style="height:48px">Log in</button>
 </form>
 </div>"""
-        return self.html("DPGS HQ", body, bare=True)
+        og = "hqog=1" in nxt   # link preview: only on the test link until Shane's go (16 Dec)
+        meta = ('<meta property="og:type" content="website"><meta property="og:site_name" content="DPGS HQ">'
+                '<meta property="og:title" content="DPGS HQ">'
+                '<meta property="og:description" content="The DPGS crew hub: ranks, plates, clips and who\'s in voice.">'
+                f'<meta property="og:image" content="{base_url()}/static/icon-192.png"><meta name="theme-color" content="#0a0a0d">') if og else ""
+        return self.html("DPGS HQ", body, bare=True, meta=meta, full_title=og)
 
     async def next_toggle(self, request):
         """Shane only: /next?on=1 shows him the polish preview in the real app, /next?on=0 back to what everyone sees."""
@@ -1074,9 +1079,9 @@ class HQ:
         raise r
 
     # --- shared bits -----------------------------------------------------------------------------------------------
-    def html(self, title: str, body: str, bare: bool = False, cls: str = "") -> web.Response:
+    def html(self, title: str, body: str, bare: bool = False, cls: str = "", meta: str = "", full_title: bool = False) -> web.Response:
         doc = (f'<!doctype html><html lang="en"{f" class={chr(34)}{cls}{chr(34)}" if cls else ""}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,'
-               f'initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a0a0d"><title>{esc(title)} · DPGS HQ</title>'
+               f'initial-scale=1,viewport-fit=cover">{meta or '<meta name="theme-color" content="#0a0a0d">'}<title>{esc(title) if full_title else f"{esc(title)} · DPGS HQ"}</title>'
                f'<link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/static/favicon-48.png">'
                f'<link rel="apple-touch-icon" href="/static/apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">'
                f'<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="DPGS HQ">'

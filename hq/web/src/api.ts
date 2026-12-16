@@ -1,9 +1,15 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 
 export type Person = { id: string; name: string; av: string; chip: [string, string | null]; level: number; on?: 'online' | 'idle' | 'dnd' }
 export type Me = Person & { staff: boolean; hasPlate?: boolean }
 
 const KEY = (what: string) => `hqv2:${what}`
+
+/** Can the app reach HQ? False after a request fails (offline, or the bot restarting: 5xx) until one works again. */
+let reachable = true
+const subs = new Set<() => void>()
+const setReachable = (v: boolean) => { if (v !== reachable) { reachable = v; subs.forEach(f => f()) } }
+export const useReachable = () => useSyncExternalStore(f => { subs.add(f); return () => subs.delete(f) }, () => reachable)
 
 /** GET /api/v2/<what>. Shows the last copy saved on this device straight away (no loading screen), then the fresh
  *  one; refetches every `every` seconds while the page is visible (0 = once). */
@@ -12,23 +18,25 @@ export function useApi<T>(what: string, every = 0): T | null {
     try { return JSON.parse(localStorage.getItem(KEY(what)) ?? 'null') } catch { return null }
   })
   useEffect(() => {
-    let alive = true
+    let alive = true, retry = 0
     const load = () => {
       if (document.hidden) return
+      clearTimeout(retry)
+      const failed = () => { setReachable(false); if (alive) retry = setTimeout(load, 5000) }   // try again every 5 s
       fetch(`/api/v2/${what}`, { credentials: 'same-origin' })
-        .then(r => (r.ok ? r.json() : null))
+        .then(r => { if (r.status >= 500) { failed(); return null } setReachable(true); return r.ok ? r.json() : null })
         .then(d => {
           if (!alive || !d) return
           setData(d)
           try { localStorage.setItem(KEY(what), JSON.stringify(d)) } catch { /* storage full: fine */ }
         })
-        .catch(() => {})
+        .catch(failed)
     }
     load()
     const t = every ? setInterval(load, every * 1000) : 0
     document.addEventListener('visibilitychange', load)
     addEventListener('hq:reload', load)
-    return () => { alive = false; clearInterval(t); document.removeEventListener('visibilitychange', load); removeEventListener('hq:reload', load) }
+    return () => { alive = false; clearInterval(t); clearTimeout(retry); document.removeEventListener('visibilitychange', load); removeEventListener('hq:reload', load) }
   }, [what, every])
   return data
 }

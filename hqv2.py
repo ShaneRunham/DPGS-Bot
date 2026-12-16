@@ -131,8 +131,13 @@ async def api(hq, request):
     if not may_see(me):
         raise web.HTTPForbidden()
     what = request.match_info["what"]
-    if what == "me":
+    import hqweb
+    va = os.getenv("HQ_VIEW_AS", "").strip()   # testing: Shane sees the app as that member (only while set in .env; 16 Dec)
+    if va.isdigit() and me.id == hqweb.SHANE and (g := hq.guild()) and (other := g.get_member(int(va))):
+        me = other
+    elif what == "me":
         seen(me)
+    if what == "me":
         import hqweb
         data = {**person(hq, me, 64), "staff": hqweb.app_staff(me), "hasPlate": bool(hq.bot.plates.rec(me.id))}
     elif what == "home":

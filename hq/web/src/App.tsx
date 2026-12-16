@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { useApi, type Me } from './api'
+import { useApi, useReachable, type Me } from './api'
 import { Icon, Link, type IconName } from './ui'
 import Home from './pages/Home'
 import Ranks from './pages/Ranks'
@@ -46,6 +46,7 @@ function NotYet({ title, old }: { title: string; old: string }) {
 export default function App() {
   const path = usePath()
   const me = useApi<Me>('me')
+  const up = useReachable()
   const tabs = me?.staff ? [...TABS, ['/v2/staff', 'shield', 'Staff'] as [string, IconName, string]] : TABS
   const page = path === '/v2/' ? <Home /> : path === '/v2/ranks' ? <Ranks /> : path === '/v2/crew' ? <Crew /> : path === '/v2/clips' ? <Clips /> : path === '/v2/staff' && me?.staff ? <Staff /> : path === '/v2/staff/log' && me?.staff ? <ModLog /> : path === '/v2/me' ? <Rider key="me" id="me" /> : path === '/v2/plate' ? <Plate /> : path === '/v2/plates' ? <Plates /> : path === '/v2/rules' ? <Rules /> : path === '/v2/news' ? <News /> : path.startsWith('/v2/u/') ? <Rider key={path} id={path.slice(6)} /> : (() => {
     const t = tabs.find(([h]) => h === path)
@@ -60,6 +61,7 @@ export default function App() {
         <Link to="/v2/me" className="r" label="Me">{me && <img className="me" src={me.av} alt="" />}</Link>
       </div>
       <div className="page">{page}</div>
+      {!up && <div className="offline" role="status"><i />Can't reach HQ right now · trying again</div>}
       <nav>
         <Link to="/v2/" className="side-brand"><img src="/static/icon.png" alt="" /><span>DPGS <b>HQ</b></span></Link>
         {tabs.map(([h, i, l]) => (

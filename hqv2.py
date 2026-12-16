@@ -28,9 +28,12 @@ PUBLIC = ("sw.js", "manifest.webmanifest", "sc-plate.png", "sc-ranks.png", "sc-c
 
 
 def live() -> bool:
-    """The rebuilt app is THE app: HQ_PUBLIC=on (set by hq_golive.py at launch, Sat 19 Dec 19:00)."""
+    """The rebuilt app is THE app: HQ_PUBLIC=on (set by hq_golive.py at launch, Sat 19 Dec 19:00), and already
+    during the tester round (HQ_PUBLIC=staff + HQ_V2_TEST=on): only Shane + testers can sign in then, and all of them
+    see /v2, so the old pages just redirect (Shane 16 Dec: "I just want one up")."""
     import hqweb
-    return hqweb.access() == "on"
+    a = hqweb.access()
+    return a == "on" or (a == "staff" and os.getenv("HQ_V2_TEST", "off").strip().lower() == "on")
 
 
 OLD_PAGES = ("/", "/me", "/ranks", "/crew", "/clips", "/staff", "/staff/log", "/plate")

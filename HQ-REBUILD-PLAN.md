@@ -122,3 +122,5 @@ real devices, never post about the app where Co-Owners can read it, restart the 
   switches (today's /api/m/push-*), Home has the install card. Headless Brave: SW controls /v2/, no installability errors.
   **At launch:** /v2 becomes / : change manifest id/start_url/scope and SW scope to /, and one device subscribed in both
   apps gets each push twice until the old subscription is dropped (unsubscribe old-SW subs or dedupe by uid).
+
+- 16 Dec: v1 retired early (Shane: "I just want one up"). hqv2.live() is now also true during the tester round (HQ_PUBLIC=staff + HQ_V2_TEST=on), so every old page redirects into /v2 and /hq lands on /v2. Old code stays as the fallback; delete it in step 8, about a week after launch.

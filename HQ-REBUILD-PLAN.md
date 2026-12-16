@@ -124,3 +124,5 @@ real devices, never post about the app where Co-Owners can read it, restart the 
   apps gets each push twice until the old subscription is dropped (unsubscribe old-SW subs or dedupe by uid).
 
 - 16 Dec: v1 retired early (Shane: "I just want one up"). hqv2.live() is now also true during the tester round (HQ_PUBLIC=staff + HQ_V2_TEST=on), so every old page redirects into /v2 and /hq lands on /v2. Old code stays as the fallback; delete it in step 8, about a week after launch.
+
+- 16 Dec: Shane: "Build the notification inbox after launch" (idea 3: an in-app list of past notifications). Start after Sat 19 Dec launch; preview to Shane before it goes live.

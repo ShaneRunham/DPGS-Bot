@@ -906,10 +906,17 @@ class HQ:
         if not hit or hit[1] < now:
             self.fails.setdefault(ip, []).append(now)
             return self.login_page("That code didn't work. Codes run out after 10 minutes: type /hq for a new one.")
-        return self.session(hit[0])
+        return self.session(hit[0], self.home_for(hit[0]))
+
+    def home_for(self, uid) -> str:
+        """Where /hq lands you: /v2/ for those who can see it (Shane + testers now, everyone from launch; Shane 16 Dec)."""
+        g = self.guild()
+        m = g.get_member(int(uid)) if g else None
+        return "/v2/" if m and __import__("hqv2").may_see(m) else "/"
 
     def link_for(self, uid: int) -> str:
-        return f"{base_url()}/login?t={sign(f'login:{uid}:{int(time.time()) + LINK_MIN * 60}:{secrets.token_hex(8)}')}"
+        return (f"{base_url()}/login?t={sign(f'login:{uid}:{int(time.time()) + LINK_MIN * 60}:{secrets.token_hex(8)}')}"
+                + ("&next=/v2/" if self.home_for(uid) == "/v2/" else ""))
 
     @web.middleware
     async def guard(self, request, handler):

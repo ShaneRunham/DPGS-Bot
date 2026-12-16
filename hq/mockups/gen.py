@@ -220,3 +220,95 @@ def D():
 <div class="spacer"></div></div>"""
     return page(D_CSS, body)
 open("d-mix.html", "w").write(D())
+
+# ---------- E: D mixed with today's v2 (all its Home sections, serif greeting, a touch more pink) ----------------
+SERIF = "@font-face { font-family:'Instrument Serif'; src:url(serif.woff2) format('woff2'); font-style:italic; }\n.ser { font-family:'Instrument Serif', serif; font-style:italic; font-weight:400; color:#ff2d6f; letter-spacing:-.01em; }\n"
+E_CSS = D_CSS + SERIF + """
+.hero .hi { font-size:30px; font-weight:800; letter-spacing:-.035em; line-height:1.05; margin-top:8px; }
+.hero .hi .ser { font-size:33px; }
+.cap .pd { width:6px; height:6px; border-radius:50%; background:#ff2d6f; }
+.qv { display:flex; align-items:center; gap:8px; font-size:13px; color:rgba(255,255,255,.55); padding-top:12px; margin-top:12px; border-top:1px solid rgba(255,255,255,.1); }
+.news { padding:14px 16px 16px; }
+.news .by { display:flex; align-items:center; gap:10px; font-size:14px; font-weight:650; } .news .by span { margin-left:auto; font-size:12px; color:rgba(255,255,255,.55); font-weight:500; }
+.news p { margin:10px 0; font-size:15px; } .news img.pic { width:100%; height:200px; object-fit:cover; object-position:center 20%; border-radius:14px; display:block; }
+.chat { padding:4px 16px; } .cm { display:flex; gap:12px; padding:11px 0; } .cm + .cm { border-top:1px solid rgba(255,255,255,.08); }
+.cm .t { font-size:14px; line-height:1.35; } .cm .t b { font-weight:650; } .cm .t i { font-style:normal; font-size:12px; color:rgba(255,255,255,.5); margin-left:6px; } .cm .t div { color:rgba(255,255,255,.85); }
+.rail { display:flex; gap:10px; overflow:hidden; margin-right:-16px; }
+.clip { width:132px; flex:none; } .clip .m { height:170px; border-radius:20px; background-size:cover; background-position:center; border:1px solid rgba(255,255,255,.14); position:relative; }
+.clip .m .pl { position:absolute; left:10px; bottom:10px; width:30px; height:30px; border-radius:50%; display:grid; place-items:center; background:rgba(255,255,255,.22); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); }
+.clip .by { font-size:12.5px; color:rgba(255,255,255,.75); margin-top:6px; padding-left:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.two2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.wd { padding:14px; height:132px; display:flex; flex-direction:column; } .wd .v { margin-top:auto; font-size:17px; font-weight:700; letter-spacing:-.01em; } .wd .s { font-size:12.5px; color:rgba(255,255,255,.6); margin-top:2px; }
+.wd .go { margin-top:8px; font-size:13px; font-weight:650; color:#ff2d6f; }
+.rules { display:flex; align-items:center; gap:12px; padding:14px 16px; margin-top:10px; font-size:15px; font-weight:650; } .rules svg:last-child { margin-left:auto; color:rgba(255,255,255,.5); }
+"""
+def E_():
+    a, b = top[0], top[1]
+    frac = you["into"] / you["need"]; C_ = 2 * 3.14159 * 22
+    ring = f'<svg width="54" height="54" viewBox="0 0 54 54"><circle cx="27" cy="27" r="22" stroke="rgba(255,255,255,.14)" stroke-width="6" fill="none"/><circle cx="27" cy="27" r="22" stroke="#ff2d6f" stroke-width="6" fill="none" stroke-linecap="round" stroke-dasharray="{C_*frac:.1f} {C_:.1f}" transform="rotate(-90 27 27)"/></svg>'
+    vp = "".join(f'<div class="vp"><img class="av" src="{p["av"]}" width="44" height="44"><span>{nm(p)}</span><em>Lvl {p["level"]}</em></div>' for p in vc[:4])
+    evs = "".join(f'<div class="ev"><img class="av" src="{f["who"]["av"]}" width="34" height="34"><div class="t"><b>{nm(f["who"])}</b> levelled up<br><span>{f["ago"]} ago</span></div><div class="lvl num">{f["level"]}</div></div>' for f in feed[:3])
+    nw = H["news"][0]
+    chats = "".join(f'<div class="cm"><img class="av" src="{r["by"]["av"]}" width="32" height="32"><div class="t"><b>{nm(r["by"])}</b><i>{E(r["when"])}</i><div>{r["html"] or "<p>📷 Photo</p>"}</div></div></div>' for r in H["chat"]["rows"][:3])
+    cl = H["clips"]
+    clips = "".join(f'<div class="clip"><div class="m" style="background-image:url({img})">{"<div class=pl>"+ic("play",13)+"</div>" if k else ""}</div><div class="by">{E(who)}</div></div>'
+                    for img, who, k in [("clip13.jpg", "𝕶𝖎𝖓𝖌𝖕𝖎𝖓", 0), ("clip06.jpg", "BandoWit223s", 1), ("clip11.jpg", "Drjonhi", 0), ("clip14.jpg", "SNOW", 1)])
+    cap = lambda icon, t: f'<div class="cap"><span class="pd"></span>{t}</div>'
+    body = f"""<div class="bg"></div><div class="wrap">
+<div class="top"><div class="l"><img class="logo" src="logo.png">DPGS <span style="color:#ff2d6f">HQ</span></div><img class="av" src="{you['av']}" width="32" height="32"></div>
+<div class="hero"><div class="where">Riding BLS</div><div class="big num">{H['bls']}</div>
+<div class="sub">{len(vc)} in Main VC · Kingpin leads the week</div>
+<div class="hi">Good evening, <span class="ser">{E(you['name'])}.</span></div></div>
+<div class="glass mod">{cap('mic','In voice now')}<div class="hair" style="margin-top:10px"></div><div class="vrow">{vp}</div>
+<div style="display:flex;gap:8px;margin-top:14px"><span class="pinkbtn" style="flex:1">{ic('mic',16)} Join Main VC</span><span class="ghost">{ic('play',14)} Play BLS</span></div>
+<div class="qv">{ic('mic',14)} Rideout VC is empty</div></div>
+<div class="glass score"><div class="head">{cap('trophy','Top this week')}<span class="live"><i></i>4D 17H LEFT</span></div>
+<div class="vs"><div class="side"><img class="av" src="{a['av']}" width="54" height="54"><div class="nm">{nm(a)}</div><div class="lv">1st · Lvl {a['level']}</div></div>
+<div class="mid"><div class="xp num">{round(a['xp']/1000,1)}k<span>–</span>{round(b['xp']/1000,1)}k</div><div class="gap">XP this week</div></div>
+<div class="side"><img class="av" src="{b['av']}" width="54" height="54"><div class="nm">{nm(b)}</div><div class="lv">2nd · Lvl {b['level']}</div></div></div></div>
+<div class="glass me" style="margin-top:10px"><div class="row1"><div class="plate"><img src="plate2.png"></div><div class="who"><b>Level {you['level']}</b><span>Elite · badge at {you['next']['level']}</span></div><div class="ring">{ring}<b class="num">{round(frac*100)}%</b></div></div>
+<div class="statline"><div class="st"><div class="v num">#{you['weekPos']}</div><div class="l">This week</div></div><div class="st"><div class="v num">{n(you['week'])}</div><div class="l">XP week</div></div><div class="st"><div class="v num">#{you['allPos']}</div><div class="l">All time</div></div></div></div>
+<div class="sect"><h2>Announcements</h2><a>All news</a></div>
+<div class="glass news"><div class="by"><img class="av" src="{nw['by']['av']}" width="30" height="30">{nm(nw['by'])}<span>{E(nw['when'])}</span></div>{nw['html']}<img class="pic" src="news.jpg"></div>
+<div class="sect"><h2>#main-chat</h2><a>Open in Discord</a></div><div class="glass chat">{chats}</div>
+<div class="sect"><h2>Latest clips</h2><a>All clips</a></div><div class="rail">{clips}</div>
+<div class="two2" style="margin-top:18px"><div class="glass wd">{cap('flag','Next rideout')}<div class="v">None planned</div><div class="go">Get pinged</div></div>
+<div class="glass wd">{cap('play','Music')}<div class="v">Flavibot</div><div class="s">Add songs · DJs control</div><div class="go">Open</div></div></div>
+<div class="sect"><h2>Crew activity</h2><a>All</a></div><div class="glass pbp">{evs}</div>
+<div class="glass rules">{ic('flag',18)} Rules &amp; who to ask {ic('chev',18)}</div>
+<div class="spacer"></div></div>"""
+    return page(E_CSS, body)
+open("e-home.html", "w").write(E_())
+
+# ---------- F: Ranks in the same style -------------------------------------------------------------------------
+F_CSS = E_CSS + """
+.bg { background-image:url(bike.jpg); background-position:center 30%; filter:blur(16px) saturate(1.2) brightness(.55); transform:scale(1.1); }
+.phead { padding:26px 4px 16px; } .phead .cap { margin-bottom:8px; }
+.phead h1 { font-size:42px; font-weight:800; letter-spacing:-.045em; line-height:1; } .phead h1 .ser { font-size:46px; }
+.phead p { margin-top:8px; font-size:14px; color:rgba(255,255,255,.7); }
+.seg { display:flex; padding:4px; border-radius:99px; margin-bottom:14px; } .seg a { flex:1; text-align:center; height:36px; line-height:36px; border-radius:99px; font-size:14px; font-weight:650; color:rgba(255,255,255,.65); }
+.seg a.on { background:rgba(255,255,255,.16); color:#fff; box-shadow:inset 0 1px 0 rgba(255,255,255,.2); }
+.pod { display:grid; grid-template-columns:1fr 1.15fr 1fr; gap:8px; align-items:end; margin-bottom:10px; }
+.pc { display:flex; flex-direction:column; align-items:center; text-align:center; padding:14px 8px 12px; }
+.pc .nm { font-size:13.5px; font-weight:650; margin-top:8px; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .pc .x { font-size:20px; font-weight:750; letter-spacing:-.03em; margin-top:4px; } .pc .p { font-size:12px; color:rgba(255,255,255,.55); }
+.pc.first { padding-top:20px; padding-bottom:18px; } .pc.first .x { font-size:24px; }
+.medal { font-size:12px; font-weight:750; width:24px; height:24px; border-radius:50%; display:grid; place-items:center; margin-top:-12px; position:relative; color:#111; }
+.lst { padding:2px 16px; } .lst .lrow { padding:11px 0; } .lst .nm { width:auto; flex:1; } .lst .b { display:block; font-size:12px; color:rgba(255,255,255,.5); font-weight:500; }
+.lst .rng { flex:none; width:60px; }
+"""
+def F():
+    rows = R["rows"]; mx = rows[0]["xp"]
+    def pc(r, i, cls=""):
+        col = ["#f5c84c", "#cfd3da", "#d7955b"][i]
+        return f'<div class="glass pc {cls}"><img class="av" src="{r["av"]}" width="{64 if i==0 else 52}" height="{64 if i==0 else 52}"><div class="medal" style="background:{col}">{i+1}</div><div class="nm">{nm(r)}</div><div class="x num">{n(r["xp"])}</div><div class="p">XP · Lvl {r["level"]}</div></div>'
+    pod = pc(rows[1], 1) + pc(rows[0], 0, "first") + pc(rows[2], 2)
+    lst = "".join(f'{"<div class=hair></div>" if i else ""}<div class="lrow{" me" if r["id"]==you["id"] else ""}"><span class="p num">{i+4}</span><img class="av" src="{r["av"]}" width="34" height="34"><span class="nm">{nm(r)}<span class="b">Lvl {r["level"]} · {E(r.get("badge") or "")}</span></span><span class="rng"><i style="width:{r["xp"]/mx*100:.0f}%"></i></span><span class="x num">{n(r["xp"])}</span></div>' for i, r in enumerate(rows[3:10]))
+    body = f"""<div class="bg"></div><div class="wrap">
+<div class="top"><div class="l"><img class="logo" src="logo.png">DPGS <span style="color:#ff2d6f">HQ</span></div><img class="av" src="{you['av']}" width="32" height="32"></div>
+<div class="phead"><div class="cap"><span class="pd"></span>4D 17H until reset</div><h1>Top <span class="ser">riders.</span></h1><p>Chat, voice and clips in #media all earn XP. Resets Sundays at 7pm.</p></div>
+<div class="glass seg"><a class="on">This week</a><a>All time</a></div>
+<div class="pod">{pod}</div>
+<div class="glass lst">{lst}</div>
+<div class="spacer"></div></div>"""
+    return page(F_CSS, body).replace('<a class="on">' + ic("home",22) + 'Home</a>', '<a>' + ic("home",22) + 'Home</a>').replace('<a class="">' + ic("trophy",22) + 'Ranks</a>', '<a class="on">' + ic("trophy",22) + 'Ranks</a>')
+open("f-ranks.html", "w").write(F())

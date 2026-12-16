@@ -1063,7 +1063,7 @@ class HQ:
   <button class="btn sec" style="height:48px">Log in</button>
 </form>
 </div>"""
-        og = "hqog=1" in nxt   # link preview: only on the test link until Shane's go (16 Dec)
+        og = True   # link preview for pasted links (Shane's go 16 Dec)
         meta = ('<meta property="og:type" content="website"><meta property="og:site_name" content="DPGS HQ">'
                 '<meta property="og:title" content="DPGS HQ">'
                 '<meta property="og:description" content="The DPGS crew hub: ranks, plates, clips and who\'s in voice.">'

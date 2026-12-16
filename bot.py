@@ -68,6 +68,7 @@ import nightwatch
 import checklist
 import hqweb
 import blscount
+import clocks
 import welcome
 
 load_dotenv()
@@ -688,6 +689,10 @@ async def levels_tick():
             await bot.summary.tick(g)
         except Exception:
             log.exception("summary tick failed")
+        try:
+            await clocks.tick(g)   # 🕒 crew clocks channel (CLOCKS=off|shane|on)
+        except Exception:
+            log.exception("clocks tick failed")
 
 
 @tasks.loop(hours=6)

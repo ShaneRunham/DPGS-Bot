@@ -318,19 +318,18 @@ MOTION = """
 .bg { background:url(street-blur.jpg) center 30%/cover !important; filter:none !important; animation:drift 38s ease-in-out infinite alternate; will-change:transform; }
 @keyframes drift { from { transform:scale(1.08) translate3d(0,0,0); } to { transform:scale(1.18) translate3d(-2.5%,-2%,0); } }
 .glass { position:relative; overflow:hidden; }
-@property --a { syntax:'<angle>'; inherits:false; initial-value:0deg; }
-@property --x { syntax:'<percentage>'; inherits:false; initial-value:20%; }
-/* specular rim: a bright arc (and a faint one opposite) slowly travelling round the edge, like light catching real glass */
+@property --x { syntax:'<percentage>'; inherits:true; initial-value:-60%; }
+/* sheen: a wide soft gleam glides across each card (brightest near the top, lit from above), the edge catches it as it passes;
+   cards catch it one after another down the page (like tilting the phone), then rest */
+.glass { animation:sheen 7s cubic-bezier(.45,.05,.35,1) infinite; animation-delay:var(--sd, 0s); }
+@keyframes sheen { 0% { --x:-60%; } 26% { --x:160%; } 100% { --x:160%; } }
+.glass::before { content:""; position:absolute; inset:0; pointer-events:none; border-radius:inherit; mix-blend-mode:plus-lighter;
+  background:linear-gradient(112deg, transparent calc(var(--x) - 34%), rgba(255,255,255,.06) calc(var(--x) - 18%), rgba(255,255,255,.19) calc(var(--x) - 5%),
+             rgba(255,255,255,.27) var(--x), rgba(255,255,255,.19) calc(var(--x) + 5%), rgba(255,255,255,.06) calc(var(--x) + 18%), transparent calc(var(--x) + 34%));
+  -webkit-mask:linear-gradient(180deg, #000, rgba(0,0,0,.3) 85%); mask:linear-gradient(180deg, #000, rgba(0,0,0,.3) 85%); }
 .glass::after { content:""; position:absolute; inset:0; border-radius:inherit; padding:1.5px; pointer-events:none;
-  background:conic-gradient(from var(--a), transparent 0deg, rgba(255,255,255,.9) 28deg, rgba(255,255,255,.22) 62deg, transparent 90deg,
-                            transparent 180deg, rgba(255,255,255,.38) 208deg, transparent 250deg);
-  -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite:xor; mask-composite:exclude;
-  animation:rim 16s linear infinite; animation-delay:var(--sd, 0s); }
-@keyframes rim { to { --a:360deg; } }
-/* faint reflection inside the top edge, drifting left-right */
-.glass::before { content:""; position:absolute; left:0; right:0; top:0; height:60%; pointer-events:none; border-radius:inherit;
-  background:radial-gradient(60% 70% at var(--x) 0%, rgba(255,255,255,.075), transparent 70%); animation:refl 11s ease-in-out infinite alternate; animation-delay:var(--sd, 0s); }
-@keyframes refl { to { --x:80%; } }
+  background:linear-gradient(112deg, transparent calc(var(--x) - 22%), rgba(255,255,255,.75) var(--x), transparent calc(var(--x) + 22%));
+  -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite:xor; mask-composite:exclude; }
 .tabbar { overflow:hidden; }
 .pd, .live i { position:relative; } .pd::after, .live i::after { content:""; position:absolute; inset:0; border-radius:50%; background:inherit; animation:breathe 2.4s ease-out infinite; }
 @keyframes breathe { from { transform:scale(1); opacity:.7; } to { transform:scale(3); opacity:0; } }
@@ -343,7 +342,7 @@ MOTION = """
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation:none !important; } }
 """
 JS = """<script>
-document.querySelectorAll('.glass').forEach((g, i) => g.style.setProperty('--sd', (-(i * 3.7 % 16)).toFixed(1) + 's'));
+document.querySelectorAll('.glass').forEach((g, i) => g.style.setProperty('--sd', (0.5 + i * 0.22).toFixed(2) + 's'));
 const v = document.querySelectorAll('.vp'); if (v[1]) v[1].classList.add('talk');
 const b = document.querySelector('.big'); if (b) { let n = +b.textContent; setInterval(() => { n += Math.random() < .6 ? 1 : -1; b.textContent = n; b.classList.remove('tick'); void b.offsetWidth; b.classList.add('tick'); }, 2600); }
 </script>"""

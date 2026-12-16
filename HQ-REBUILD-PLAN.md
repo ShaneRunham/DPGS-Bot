@@ -113,7 +113,9 @@ real devices, never post about the app where Co-Owners can read it, restart the 
   stays /v2/. Then hq_launch.py post: card v6 + buttons (Open HQ, plate wall), @everyone. Push dedupe: a /v2 subscription
   (app=v2) drops the member's old-app subs on the same push service (tests/test_v2launch.py). Hold: systemctl --user disable --now hq-golive.timer
   Dedupe checked on Shane's Pixel 15 Dec: 3 subs -> 1 (app=v2). Caveat: drops old Chrome subs on PC/tablet too (same push service).
-  Launch also sets HQ_ANNIV=on (anniversary pings, Shane 15 Dec). Rules "who to ask" lines approved as they are.
+  Launch also sets HQ_ANNIV=on (anniversary pings, Shane 15 Dec).
+- **Launch extras (16 Dec, Shane):** first-visit welcome sheet on Home (welcome.tsx, portal to body, once per device via
+  hqv2:welcomed); Staff tab 'Using the app' (hqv2.app_users from hq_v2_seen.json). Next after launch maybe: notification inbox. Rules "who to ask" lines approved as they are.
 - **/v2 installable (15 Dec):** hq/web/public/{manifest.webmanifest (id/scope /v2/), sw.js (scope /v2/: network-first
   pages with the saved shell offline, built files kept, push + notification taps; old-app push URLs map to /v2/...)},
   served without login (hqweb.route lets /v2/sw.js and /v2/manifest.webmanifest through). Me has the real notification

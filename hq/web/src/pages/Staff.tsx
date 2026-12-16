@@ -6,7 +6,8 @@ import { NotifyBox, type NotifyInfo } from '../notify'
 type Quiet = Person & { days: number | null; nudged: boolean }
 type Inbox = { who: Person | null; uid: string; when: string; text: string; done: string | null }
 type StaffData = { count: number; max: number; tryouts: Person[]; quiet: Quiet[]; never: number; since: string | null
-  watch: { label: string; color: string; text: string; canAct: boolean }; inbox: Inbox[]; notify: NotifyInfo | null }
+  watch: { label: string; color: string; text: string; canAct: boolean }; inbox: Inbox[]; notify: NotifyInfo | null
+  app?: { opened: number; crew: number; missing: Person[] } }
 
 export default function Staff() {
   const d = useApi<StaffData>('staff', 30)
@@ -59,6 +60,20 @@ export default function Staff() {
           <div style={{ flex: 1, minWidth: 0 }}><div className="nm">Mod log</div><div className="t2 sm" style={{ marginTop: 2 }}>Staff actions, deleted messages, leaves · searchable</div></div><Icon name="chev" /></Link>
 
         {d.notify && <div className="rise" style={{ '--n': 4 } as React.CSSProperties}><NotifyBox n={d.notify} /></div>}
+
+        {d.app && d.app.crew > 0 && (
+          <section className="rise" style={{ '--n': 4 } as React.CSSProperties}><div className="sh"><h2>Using the app</h2></div>
+            <div className="card appusers">
+              <div className="row" style={{ alignItems: 'baseline', gap: 8 }}><b className="big">{d.app.opened}</b><span className="t2">of {d.app.crew} crew have opened it</span></div>
+              <div className="bar"><i style={{ width: `${100 * d.app.opened / d.app.crew}%` }} /></div>
+              {d.app.missing.length > 0 ? <>
+                <div className="t3 sm">Not yet{d.app.missing.length > 12 ? `, ${d.app.missing.length} riders (most XP first)` : ''}</div>
+                <div className="faces2">{d.app.missing.slice(0, 12).map(m => <Link key={m.id} to={`/v2/u/${m.id}`} label={m.name}><Av p={m} size={34} /></Link>)}
+                  {d.app.missing.length > 12 && <span className="more mono">+{d.app.missing.length - 12}</span>}</div>
+              </> : <div className="t2 sm">The whole crew is on it 🔥</div>}
+            </div>
+          </section>
+        )}
 
         <section className="rise" style={{ '--n': 4 } as React.CSSProperties}><div className="sh"><h2>Quiet · {d.quiet.length}</h2></div>
           <div className="t2 sm" style={{ padding: '0 4px' }}>{d.never && d.since ? `${d.never} not seen since tracking began on ${d.since}. ` : ''}Nudge sends a friendly DM (once a week each).</div>

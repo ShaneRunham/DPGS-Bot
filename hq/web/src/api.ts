@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 
 export type Person = { id: string; name: string; av: string; chip: [string, string | null]; level: number; on?: 'online' | 'idle' | 'dnd' }
-export type Me = Person & { staff: boolean }
+export type Me = Person & { staff: boolean; hasPlate?: boolean }
 
 const KEY = (what: string) => `hqv2:${what}`
 

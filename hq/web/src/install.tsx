@@ -5,8 +5,10 @@ let saved: Prompt | null = null
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); saved = e as Prompt; dispatchEvent(new Event('hq:installable')) })
 
 const KEY = 'hqv2:install-later'
-const standalone = () => matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true
-const ios = () => /iphone|ipad|ipod/i.test(navigator.userAgent)
+export const installable = () => !!saved
+export async function promptInstall() { if (!saved) return false; await saved.prompt(); const r = await saved.userChoice; saved = null; return r.outcome === 'accepted' }
+export const standalone = () => matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true
+export const ios = () => /iphone|ipad|ipod/i.test(navigator.userAgent)
 
 /** "Get the DPGS HQ app" on Home: Install (Android/PC, the browser's own prompt) or the Add to Home Screen steps (iPhone).
  *  Hidden once installed, or for a week after Not now. */

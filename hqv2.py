@@ -131,7 +131,7 @@ async def api(hq, request):
     if what == "me":
         seen(me)
         import hqweb
-        data = {**person(hq, me, 64), "staff": hqweb.app_staff(me)}
+        data = {**person(hq, me, 64), "staff": hqweb.app_staff(me), "hasPlate": bool(hq.bot.plates.rec(me.id))}
     elif what == "home":
         data = await home(hq, me)
     elif what == "rider":
@@ -349,6 +349,19 @@ def plain_time(html_text: str) -> str:
     return re.sub(r"[ \t\u00a0]{2,}", " ", text)   # gaps left where custom emoji were taken out
 
 
+def app_users(hq) -> dict:
+    """Staff tab: how much of the crew has opened the app (hq_v2_seen.json, kept since 15 Dec), and who hasn't yet."""
+    import json
+    try:
+        opened = set(json.loads(SEEN_FILE.read_text()))
+    except (OSError, ValueError):
+        opened = set()
+    crewm = [m for m in hq.humans() if m.id != ALT and (crew.rank_of(m) is not None or crew.is_staff(m))]
+    lv = hq.lv()
+    missing = sorted((m for m in crewm if str(m.id) not in opened), key=lambda m: -lv.xp(m.id))
+    return {"opened": len(crewm) - len(missing), "crew": len(crewm), "missing": [person(hq, m, 64) for m in missing]}
+
+
 def staff(hq, me) -> dict:
     """Staff tab: in-game crew count, tryouts waiting, night watch + its inbox, quiet members (same data as hqweb.staff)."""
     import hqweb
@@ -376,7 +389,7 @@ def staff(hq, me) -> dict:
             "quiet": [{**person(hq, m, 64), "days": int((now - seen[m.id].timestamp()) // 86400) if seen.get(m.id) else None,
                        "nudged": now - hq.nudged.get(m.id, 0) < hqweb.NUDGE_DAYS * 86400} for m in dated + never],
             "never": len(never), "since": f"{since:%-d %b}" if since else None,
-            "notify": notify_info(hq) if me.id == hqweb.SHANE else None}
+            "notify": notify_info(hq) if me.id == hqweb.SHANE else None, "app": app_users(hq)}
 
 
 async def modlog(hq) -> list[dict]:

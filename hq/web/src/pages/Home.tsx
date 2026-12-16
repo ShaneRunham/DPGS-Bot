@@ -4,6 +4,7 @@ import { FeedRow, type Feed } from '../feed'
 import { ClipTile, Viewer, type Clip } from '../clips'
 import { useState } from 'react'
 import { InstallCard } from '../install'
+import { Welcome } from '../welcome'
 import { NewsCard, type Post } from '../news'
 
 type Voicer = Person & { muted: boolean; deaf: boolean; live: boolean }
@@ -119,6 +120,7 @@ export default function Home() {
       {d && (
         <main style={{ marginTop: 14 }}>
           <InstallCard />
+          <Welcome />
           {d.you && <YouCard y={d.you} />}
           {d.news?.[0] && <section className="rise" style={{ '--n': 2 } as React.CSSProperties}><div className="sh"><h2>Announcements</h2><Link to="/v2/news">All news<Icon name="chev" size={16} /></Link></div>
             <Link to="/v2/news" className="newslink"><NewsCard p={d.news[0]} compact /></Link></section>}

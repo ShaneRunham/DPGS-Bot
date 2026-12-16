@@ -353,3 +353,58 @@ const b = document.querySelector('.big'); if (b) { let n = +b.textContent; setIn
 for nm_, f in [("e-home", E_), ("f-ranks", F)]:
     h_ = f().replace("</style>", MOTION + "</style>").replace("</body>", JS + "</body>")
     open(nm_ + "-m.html", "w").write(h_)
+
+# ---------- G/H: + Whoop (ring card), Strava (props, movement, best week), Forza Horizon (Ride now tile, bold headings) ----
+import re
+ADD_CSS = """
+.sect h2 { font-style:italic; font-weight:900; text-transform:uppercase; letter-spacing:-.01em; font-size:19px; }
+/* Forza: big angled photo tile */
+.fz { position:relative; height:132px; margin:10px 0 0; border-radius:24px; overflow:hidden; background:url(bike.jpg) center 45%/cover; border:1px solid rgba(255,255,255,.16); }
+.fz::before { content:""; position:absolute; inset:0; background:linear-gradient(100deg, rgba(5,5,8,.92) 0%, rgba(5,5,8,.6) 50%, rgba(5,5,8,.05) 100%); }
+.fz .in { position:absolute; left:18px; top:16px; bottom:16px; display:flex; flex-direction:column; }
+.fz .k { font-size:12px; font-weight:800; letter-spacing:.12em; color:#ff2d6f; text-transform:uppercase; }
+.fz .t { font-size:38px; font-weight:900; font-style:italic; text-transform:uppercase; letter-spacing:-.03em; line-height:.95; margin-top:6px; transform:skewX(-6deg); }
+.fz .s { margin-top:auto; font-size:13px; color:rgba(255,255,255,.8); font-weight:600; display:flex; align-items:center; gap:6px; }
+.fz .go { position:absolute; right:14px; bottom:14px; width:46px; height:46px; border-radius:50%; background:#ff2d6f; display:grid; place-items:center; }
+/* Whoop: three rings, one big number */
+.wh { padding:16px; margin-top:10px; }
+.wh .hd { display:flex; align-items:center; gap:10px; } .wh .hd .pl { width:86px; } .wh .hd .pl img { width:100%; display:block; border-radius:5px; }
+.wh .hd b { font-size:16px; font-weight:750; } .wh .hd span { display:block; font-size:12.5px; color:rgba(255,255,255,.6); }
+.rings { display:grid; grid-template-columns:repeat(3,1fr); margin-top:16px; text-align:center; }
+.rg { position:relative; width:92px; height:92px; margin:0 auto; } .rg .c { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+.rg .c b { font-size:24px; font-weight:800; letter-spacing:-.03em; line-height:1; } .rg .c i { font-style:normal; font-size:11px; color:rgba(255,255,255,.55); margin-top:3px; }
+.rgl { font-size:11.5px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:rgba(255,255,255,.6); margin-top:8px; }
+/* Strava: props */
+.props { display:inline-flex; align-items:center; gap:5px; height:30px; padding:0 11px; border-radius:99px; font-size:13px; font-weight:700; background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.12); margin-left:8px; }
+.props.on { background:rgba(255,45,111,.16); border-color:rgba(255,45,111,.45); color:#ff8fb0; }
+.mv { font-size:11.5px; font-weight:800; width:26px; text-align:center; } .mv.up { color:#3ddc84; } .mv.dn { color:#ff6b6b; } .mv.eq { color:rgba(255,255,255,.35); }
+.pc .you { margin-top:4px; font-size:11px; font-weight:800; letter-spacing:.06em; color:#ff2d6f; }
+.pc .best { font-size:11px; color:rgba(255,255,255,.6); margin-top:2px; }
+"""
+def ringsvg(frac, col, r=40):
+    C_ = 2 * 3.14159 * r
+    return (f'<svg width="92" height="92" viewBox="0 0 92 92"><circle cx="46" cy="46" r="{r}" stroke="rgba(255,255,255,.1)" stroke-width="8" fill="none"/>'
+            f'<circle cx="46" cy="46" r="{r}" stroke="{col}" stroke-width="8" fill="none" stroke-linecap="round" stroke-dasharray="{C_*frac:.1f} {C_:.1f}" transform="rotate(-90 46 46)"/></svg>')
+def G():
+    h_ = E_()
+    lead = top[0]["xp"]
+    wk = you["week"] / lead; lv = you["into"] / you["need"]; bd = (you["level"] - 20) / (you["next"]["level"] - 20)
+    whoop = (f'<div class="glass wh"><div class="hd"><div class="pl"><img src="plate2.png"></div><div><b>Your week</b><span>Elite · Level {you["level"]} · #{you["weekPos"]} this week</span></div></div>'
+             f'<div class="rings"><div><div class="rg">{ringsvg(lv, "#ff2d6f")}<div class="c"><b class="num">{round(lv*100)}%</b><i>to lvl {you["level"]+1}</i></div></div><div class="rgl">Level</div></div>'
+             f'<div><div class="rg">{ringsvg(wk, "#ffffff")}<div class="c"><b class="num">{round(you["week"]/1000,1)}k</b><i>vs {round(lead/1000,1)}k</i></div></div><div class="rgl">Week vs #1</div></div>'
+             f'<div><div class="rg">{ringsvg(bd, "#f5c84c")}<div class="c"><b class="num">{you["next"]["level"]}</b><i>next badge</i></div></div><div class="rgl">Badge</div></div></div></div>')
+    h_ = re.sub(r'<div class="glass me".*?(?=<div class="sect"><h2>Announcements)', whoop, h_, flags=re.S)
+    h_ = h_.replace(f'<span class="ghost">{ic("play",14)} Play BLS</span>', "")
+    fz = (f'<div class="fz"><div class="in"><div class="k">BLS · live</div><div class="t">Ride<br>now</div><div class="s">{ic("users",14)} {H["bls"]} riding right now</div></div>'
+          f'<div class="go">{ic("play",18)}</div></div>')
+    h_ = h_.replace('<div class="glass score">', fz + '<div class="glass score" style="margin-top:10px">', 1)
+    props = iter([("🔥 12", " on"), ("🔥 7", ""), ("🔥 4", "")])
+    h_ = re.sub(r'(<div class="lvl num">\d+</div>)', lambda m: (lambda p: m.group(1) + f'<span class="props{p[1]}">{p[0]}</span>')(next(props)), h_)
+    return h_.replace("</style>", ADD_CSS + "</style>")
+def Hh():
+    h_ = F()
+    moves = iter([("▲1", "up"), ("▼1", "dn"), ("▲2", "up"), ("–", "eq"), ("▲3", "up"), ("▼2", "dn"), ("–", "eq")])
+    h_ = re.sub(r'(<span class="p num">\d+</span>)', lambda m: m.group(1).replace('class="p num"', 'class="p num" style="width:auto"') + (lambda v: f'<span class="mv {v[1]}">{v[0]}</span>')(next(moves)), h_)
+    h_ = h_.replace(f'<div class="p">XP · Lvl {you["level"]}</div></div>', f'<div class="p">XP · Lvl {you["level"]}</div><div class="you">YOU · ▲1</div></div>')
+    return h_.replace("</style>", ADD_CSS + "</style>")
+open("g-home.html", "w").write(G()); open("h-ranks.html", "w").write(Hh())

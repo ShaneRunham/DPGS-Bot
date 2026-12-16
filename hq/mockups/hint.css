@@ -1,0 +1,20 @@
+/* v2 + slight iOS hints (16 Dec): same app, a few glass touches */
+.rise, .enter { animation:none !important; opacity:1 !important; transform:none !important; }
+@property --lx { syntax:'<percentage>'; inherits:true; initial-value:30%; }
+@property --ly { syntax:'<percentage>'; inherits:true; initial-value:25%; }
+/* 1. floating frosted tab bar */
+nav { left:12px !important; right:12px !important; width:auto !important; transform:none !important; bottom:12px !important; border-radius:30px !important;
+  background:rgba(22,22,28,.6) !important; -webkit-backdrop-filter:blur(26px) saturate(1.8) !important; backdrop-filter:blur(26px) saturate(1.8) !important;
+  border:1px solid rgba(255,255,255,.12) !important; box-shadow:inset 0 1px 0 rgba(255,255,255,.14), 0 12px 36px rgba(0,0,0,.5) !important; padding:7px 6px 7px !important; }
+/* 2. cards: a touch translucent, soft blur, thin light along the top edge, slightly rounder */
+.card, .seg, .hero { -webkit-backdrop-filter:blur(20px) saturate(1.5); backdrop-filter:blur(20px) saturate(1.5); }
+.card, .seg { background:rgba(22,22,27,.55) !important; border-color:rgba(255,255,255,.09) !important; border-radius:20px !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.09) !important; }
+.card .card { box-shadow:none !important; backdrop-filter:none; -webkit-backdrop-filter:none; }
+/* 3. pink glows a little quieter */
+.hero { box-shadow:0 14px 40px -22px rgba(255,45,111,.35), inset 0 1px 0 rgba(255,255,255,.14) !important; }
+.btn, a.btn, .gbtn { box-shadow:0 6px 18px -10px rgba(255,45,111,.5) !important; }
+/* 4. the shared light, very faint */
+.card::after, .hero::after { content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none;
+  background:radial-gradient(240px 200px at var(--lx) var(--ly), rgba(255,255,255,.05), transparent 70%) fixed; }
+.card { position:relative; }

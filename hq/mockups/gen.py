@@ -318,17 +318,21 @@ MOTION = """
 .bg { background:url(street-blur.jpg) center 30%/cover !important; filter:none !important; animation:drift 38s ease-in-out infinite alternate; will-change:transform; }
 @keyframes drift { from { transform:scale(1.08) translate3d(0,0,0); } to { transform:scale(1.18) translate3d(-2.5%,-2%,0); } }
 .glass { position:relative; overflow:hidden; }
-@property --x { syntax:'<percentage>'; inherits:true; initial-value:-60%; }
-/* sheen: a wide soft gleam glides across each card (brightest near the top, lit from above), the edge catches it as it passes;
-   cards catch it one after another down the page (like tilting the phone), then rest */
-.glass { animation:sheen 7s cubic-bezier(.45,.05,.35,1) infinite; animation-delay:var(--sd, 0s); }
-@keyframes sheen { 0% { --x:-60%; } 26% { --x:160%; } 100% { --x:160%; } }
+@property --lx { syntax:'<percentage>'; inherits:true; initial-value:10%; }
+@property --ly { syntax:'<percentage>'; inherits:true; initial-value:15%; }
+/* ONE light in the room: a big soft glow drifting slowly across the screen. Each glass card shows only the part of it that
+   falls on it (background fixed to the screen), so the highlight flows card to card like real glass; edges brighten only
+   where the light is close. Build note: iOS Safari ignores background-attachment:fixed, so the real app sets each card's
+   offset in JS instead. */
+html { animation:light 20s ease-in-out infinite alternate; }
+@keyframes light { 0% { --lx:8%; --ly:12%; } 50% { --lx:85%; --ly:38%; } 100% { --lx:20%; --ly:78%; } }
 .glass::before { content:""; position:absolute; inset:0; pointer-events:none; border-radius:inherit; mix-blend-mode:plus-lighter;
-  background:linear-gradient(112deg, transparent calc(var(--x) - 34%), rgba(255,255,255,.06) calc(var(--x) - 18%), rgba(255,255,255,.19) calc(var(--x) - 5%),
-             rgba(255,255,255,.27) var(--x), rgba(255,255,255,.19) calc(var(--x) + 5%), rgba(255,255,255,.06) calc(var(--x) + 18%), transparent calc(var(--x) + 34%));
-  -webkit-mask:linear-gradient(180deg, #000, rgba(0,0,0,.3) 85%); mask:linear-gradient(180deg, #000, rgba(0,0,0,.3) 85%); }
+  background:radial-gradient(260px 220px at var(--lx) var(--ly), rgba(255,255,255,.13), rgba(255,255,255,.05) 45%, transparent 75%) fixed; }
 .glass::after { content:""; position:absolute; inset:0; border-radius:inherit; padding:1.5px; pointer-events:none;
-  background:linear-gradient(112deg, transparent calc(var(--x) - 22%), rgba(255,255,255,.75) var(--x), transparent calc(var(--x) + 22%));
+  background:radial-gradient(200px 180px at var(--lx) var(--ly), rgba(255,255,255,.6), rgba(255,255,255,.12) 55%, transparent 80%) fixed;
+  -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite:xor; mask-composite:exclude; }
+.tabbar::after { content:""; position:absolute; inset:0; border-radius:inherit; padding:1.5px; pointer-events:none;
+  background:radial-gradient(200px 180px at var(--lx) var(--ly), rgba(255,255,255,.5), transparent 75%) fixed;
   -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite:xor; mask-composite:exclude; }
 .tabbar { overflow:hidden; }
 .pd, .live i { position:relative; } .pd::after, .live i::after { content:""; position:absolute; inset:0; border-radius:50%; background:inherit; animation:breathe 2.4s ease-out infinite; }
@@ -342,7 +346,7 @@ MOTION = """
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation:none !important; } }
 """
 JS = """<script>
-document.querySelectorAll('.glass').forEach((g, i) => g.style.setProperty('--sd', (0.5 + i * 0.22).toFixed(2) + 's'));
+document.querySelectorAll('.glass').forEach((g, i) => g.style.setProperty('--sd', (0.5 + i * 0.32).toFixed(2) + 's'));
 const v = document.querySelectorAll('.vp'); if (v[1]) v[1].classList.add('talk');
 const b = document.querySelector('.big'); if (b) { let n = +b.textContent; setInterval(() => { n += Math.random() < .6 ? 1 : -1; b.textContent = n; b.classList.remove('tick'); void b.offsetWidth; b.classList.add('tick'); }, 2600); }
 </script>"""

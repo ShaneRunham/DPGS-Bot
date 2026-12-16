@@ -69,6 +69,7 @@ import checklist
 import hqweb
 import blscount
 import clocks
+import inactive
 import welcome
 
 load_dotenv()
@@ -123,6 +124,7 @@ class InspectBot(discord.Client):
         self.checklist = checklist.Checklist(self)   # 🏍️ new rider checklist DM (CHECKLIST=off|shane|on)
         self.nightwatch = nightwatch.NightWatch(self)   # 🌙 moderates while staff are away (NIGHT_WATCH=off|shane|on)
         self.milestones = milestones.Milestones(self)   # 🎉 member milestones + birthday (MILESTONES=off|shane|on)
+        self.inactive = inactive.Inactive(self)   # 💤 Inactive role after 30 quiet days (INACTIVE=off|shane|on)
         self.crew = crew.Crew(self)   # crew ranks + time in crew (CREW=on; replaced the tryout sign-ups 2026-12-09)
         self.welcome = welcome.Welcome(os.environ.get("WELCOME_CARDS", "off") == "on")
 
@@ -211,6 +213,8 @@ class InspectBot(discord.Client):
         if member.guild == self.guild() and not member.bot:
             self.seen[member.id] = discord.utils.utcnow()
             self.dirty = True
+            if inactive.mode() == "on":
+                asyncio.create_task(self.inactive.active(member))   # 💤 off as soon as they're back
 
     async def on_message(self, message: discord.Message):
         if message.guild is None:   # DMs aren't read
@@ -689,6 +693,10 @@ async def levels_tick():
             await bot.summary.tick(g)
         except Exception:
             log.exception("summary tick failed")
+        try:
+            await bot.inactive.tick(g)   # 💤 Inactive role (INACTIVE=off|shane|on)
+        except Exception:
+            log.exception("inactive tick failed")
         try:
             await clocks.tick(g)   # 🕒 crew clocks channel (CLOCKS=off|shane|on)
         except Exception:

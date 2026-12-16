@@ -97,7 +97,7 @@ body = f"""<div class="bg"></div><div class="bg2"></div><main class="wrap">
 <div class="mp">{stat(you['level'], 'Level')}{stat('#' + str(you['weekPos']), 'This week')}{stat('#' + str(you['allPos']), 'All time')}</div>
 <div class="xp"><div class="bar"><i style="width:{frac*100:.0f}%"></i></div><div class="s"><span><b class="num">{you['into']:,}</b> / {you['need']:,} XP</span><span>{E(you['next']['badge'])} at {you['next']['level']}</span></div></div>
 <section class="sec"><div class="h"><h2>In voice</h2><a href="#">Main VC</a></div>
-<div class="voice"><div class="faces">{faces}</div><div class="t">{len(vc)} hanging out<span>Drjonhi is talking</span></div><button class="join">{svg('mic',15)} Join</button></div>
+<div class="voice"><div class="faces">{faces}</div><div class="t">{len(vc)} hanging out<span>{E(vc[0]['name'])} and {len(vc)-1} others</span></div><button class="join">{svg('mic',15)} Join</button></div>
 <a class="play" href="#"><span class="ic">{svg('play',18)}</span><span class="t">Play BLS<span>{H['bls']} riding right now</span></span>{svg('chev',18)}</a></section>
 <section class="sec"><div class="h"><h2>Top this week</h2><a href="#">Leaderboard</a></div>{lead}</section>
 </main>{nav("Home")}"""

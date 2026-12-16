@@ -73,3 +73,16 @@ Pink only for: the primary button on a screen (one), your own row or marker, pro
 2. Check it against this file (tokens, boxes rule, pink rule, banned list).
 3. Screenshot on the phone sizes and send Shane a preview.
 4. Build it in `hq/web` only after his go.
+
+## Moments (agreed 16 Dec)
+One wheel, one smoke, used the same way everywhere. Mock-ups: `mockups/gen12.py` (level-up), `gen13.py` (pull to refresh), `gen15.py` (rank up); runtime: `mockups/fx-runtime.ts`.
+- **The wheel** is the Blender render (`mockups/wheel3d/wheel.py`): dirt-bike wheel, gold rim, wave disc, hex axle nut. Never a drawn SVG wheel (looked cheap), never a hubcap. Sprites: `wheel-sharp.webp` (36 frames, 10 deg apart; frames going up = clockwise = rolling right) and `wheel-blur.webp` (6 motion-blur frames). When it rolls, the frame shown follows the distance travelled.
+- **Smoke** is wispy (SVG turbulence on a sized box), kept low, never over the header. Burnout smoke hides a change (a number, a swap) and clears to reveal it.
+- **Pull to refresh:** drop in, rev kick, burnout while loading, launch right with a short tyre mark.
+- **Level-up:** roll in on the stat plates, smoke hides 30 -> 31, the number settles with a glint, the big plate sweep on the same beat, then the note. Once per level. No tyre mark on the plates.
+- **Rank up:** roll in under the podium, smoke over the podium while the places swap, the chase line updates.
+- **Hold your plate:** the sheet (Edit plate, Share as image, See the plate wall), Vaul-style.
+- **Vibration** (Android only): rev, launch, reveal (`buzz` in fx-runtime). Never under reduced motion.
+- **Slow phones:** `fxTier()`/`watchFrames()` switch to plain smoke and half the puffs if frames drop under ~40 fps, and remember it. Reduced motion: no wheel or smoke, the change just appears.
+- Dropped: the clock-tinted plate light (16 Dec).
+- Only real data: no "is talking" (HQ can't know who speaks). Voice shows who is in; "in voice for 2h" needs the bot to record join times first.

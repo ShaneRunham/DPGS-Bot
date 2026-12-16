@@ -135,3 +135,4 @@ real devices, never post about the app where Co-Owners can read it, restart the 
 - 16 Dec: Shane asked for "a mix of A and B with a smidge of C" -> D (hq/mockups/d-mix.png) sent.
 - 16 Dec: "mix that with current v2" -> E Home (all v2 Home sections, serif pink greeting) + F Ranks (glass podium + list) sent (hq/mockups/).
 - 16 Dec: Shane: backdrop must be the SAME on every page (one photo, one treatment: crew street photo, light blur, darkened).
+- 16 Dec: Shane liked E/F with one backdrop ("Looks good"); wants idle movement -> MOTION in gen.py: backdrop drift (pre-blurred image, transform only), staggered glass sheen, breathing live dots, BLS number roll, green speaking ring, #1 medal glint; reduced-motion off. Videos hq/mockups/*-m.mp4.

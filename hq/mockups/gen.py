@@ -312,3 +312,32 @@ def F():
 <div class="spacer"></div></div>"""
     return page(F_CSS, body).replace('<a class="on">' + ic("home",22) + 'Home</a>', '<a>' + ic("home",22) + 'Home</a>').replace('<a class="">' + ic("trophy",22) + 'Ranks</a>', '<a class="on">' + ic("trophy",22) + 'Ranks</a>')
 open("f-ranks.html", "w").write(F())
+
+# ---------- idle motion (Shane 16 Dec: "some movement or animation on idle") ---------------------------------------
+MOTION = """
+.bg { background:url(street-blur.jpg) center 30%/cover !important; filter:none !important; animation:drift 38s ease-in-out infinite alternate; will-change:transform; }
+@keyframes drift { from { transform:scale(1.08) translate3d(0,0,0); } to { transform:scale(1.18) translate3d(-2.5%,-2%,0); } }
+.glass { position:relative; overflow:hidden; }
+.glass::after { content:""; position:absolute; top:0; bottom:0; left:-60%; width:45%; pointer-events:none; border-radius:inherit;
+  background:linear-gradient(100deg, transparent, rgba(255,255,255,.07) 45%, rgba(255,255,255,.12) 50%, rgba(255,255,255,.07) 55%, transparent);
+  transform:skewX(-14deg); animation:sheen 9s ease-in-out infinite; animation-delay:var(--sd, 0s); }
+@keyframes sheen { 0%, 70% { left:-60%; } 100% { left:130%; } }
+.tabbar { overflow:hidden; }
+.pd, .live i { position:relative; } .pd::after, .live i::after { content:""; position:absolute; inset:0; border-radius:50%; background:inherit; animation:breathe 2.4s ease-out infinite; }
+@keyframes breathe { from { transform:scale(1); opacity:.7; } to { transform:scale(3); opacity:0; } }
+.vp.talk img { box-shadow:0 0 0 2.5px #23a55a, 0 0 0 0 rgba(35,165,90,.6); animation:talk 1.1s ease-in-out infinite alternate; }
+@keyframes talk { to { box-shadow:0 0 0 2.5px #23a55a, 0 0 0 7px rgba(35,165,90,0); } }
+.big { display:inline-block; } .big.tick { animation:tick .5s cubic-bezier(.2,.8,.2,1); }
+@keyframes tick { from { transform:translateY(14px); opacity:.2; filter:blur(3px); } to { transform:none; opacity:1; filter:none; } }
+.medal { overflow:hidden; } .medal::after { content:""; position:absolute; inset:0; border-radius:50%; background:linear-gradient(120deg, transparent 30%, rgba(255,255,255,.9) 50%, transparent 70%); transform:translateX(-120%); animation:glint 4.5s ease-in-out infinite 1s; }
+@keyframes glint { 0%, 75% { transform:translateX(-120%); } 100% { transform:translateX(120%); } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation:none !important; } }
+"""
+JS = """<script>
+document.querySelectorAll('.glass').forEach((g, i) => g.style.setProperty('--sd', (i * 1.7 % 9).toFixed(1) + 's'));
+const v = document.querySelectorAll('.vp'); if (v[1]) v[1].classList.add('talk');
+const b = document.querySelector('.big'); if (b) { let n = +b.textContent; setInterval(() => { n += Math.random() < .6 ? 1 : -1; b.textContent = n; b.classList.remove('tick'); void b.offsetWidth; b.classList.add('tick'); }, 2600); }
+</script>"""
+for nm_, f in [("e-home", E_), ("f-ranks", F)]:
+    h_ = f().replace("</style>", MOTION + "</style>").replace("</body>", JS + "</body>")
+    open(nm_ + "-m.html", "w").write(h_)

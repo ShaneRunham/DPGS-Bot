@@ -172,3 +172,51 @@ def C():
 for name, f in [("a-weather", A), ("b-sports", B), ("c-garage", C)]:
     open(f"{name}.html", "w").write(f())
 print("ok")
+
+# ---------- D: A + B + a smidge of C ------------------------------------------------------------------------------
+D_CSS = A_CSS + """
+html, body { height:auto; min-height:915px; overflow:visible; }
+.bg { position:fixed; height:915px; }
+.sect { display:flex; justify-content:space-between; align-items:baseline; margin:18px 4px 10px; } .sect h2 { font-size:20px; font-weight:750; letter-spacing:-.02em; } .sect a { font-size:14px; color:rgba(255,255,255,.6); font-weight:600; }
+.score { padding:14px 16px 16px; }
+.score .head { display:flex; justify-content:space-between; align-items:center; }
+.live { display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:700; color:#ff2d6f; letter-spacing:.04em; } .live i { width:7px; height:7px; border-radius:50%; background:#ff2d6f; }
+.vs { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; margin-top:14px; }
+.side { display:flex; flex-direction:column; align-items:center; gap:7px; text-align:center; }
+.side .nm { font-size:14px; font-weight:650; max-width:110px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .side .lv { font-size:12px; color:rgba(255,255,255,.55); }
+.mid { text-align:center; } .mid .xp { white-space:nowrap; font-size:27px; font-weight:750; letter-spacing:-.04em; } .mid .xp span { color:rgba(255,255,255,.35); font-weight:400; margin:0 5px; } .mid .gap { font-size:12px; color:rgba(255,255,255,.55); margin-top:4px; }
+.me { padding:14px 16px 6px; }
+.me .row1 { display:flex; align-items:center; gap:14px; }
+.me .plate { width:132px; flex:none; filter:drop-shadow(0 8px 14px rgba(0,0,0,.5)); } .me .plate img { width:100%; display:block; border-radius:6px; }
+.me .who { flex:1; min-width:0; } .me .who b { display:block; font-size:18px; font-weight:750; letter-spacing:-.02em; } .me .who span { font-size:13px; color:rgba(255,255,255,.65); }
+.me .ring { width:54px; height:54px; position:relative; flex:none; } .me .ring b { position:absolute; inset:0; display:grid; place-items:center; font-size:17px; font-weight:750; }
+.statline { display:grid; grid-template-columns:repeat(4,1fr); margin-top:14px; padding:12px 0 10px; border-top:1px solid rgba(255,255,255,.1); }
+.st { text-align:center; } .st + .st { border-left:1px solid rgba(255,255,255,.1); } .st .v { font-size:22px; font-weight:750; letter-spacing:-.03em; } .st .l { font-size:11px; color:rgba(255,255,255,.55); font-weight:600; margin-top:2px; text-transform:uppercase; letter-spacing:.03em; }
+.pbp { padding:4px 16px; } .ev { display:flex; align-items:center; gap:12px; padding:11px 0; } .ev + .ev { border-top:1px solid rgba(255,255,255,.08); }
+.ev .t { flex:1; font-size:14px; } .ev .t b { font-weight:650; } .ev .t span { color:rgba(255,255,255,.55); }
+.ev .lvl { font-size:15px; font-weight:750; min-width:34px; text-align:center; padding:3px 8px; border-radius:8px; background:rgba(255,255,255,.09); }
+.tabbar { position:fixed; }
+.spacer { height:100px; }
+"""
+def D():
+    a, b = top[0], top[1]
+    frac = you["into"] / you["need"]; C_ = 2 * 3.14159 * 22
+    ring = f'<svg width="54" height="54" viewBox="0 0 54 54"><circle cx="27" cy="27" r="22" stroke="rgba(255,255,255,.14)" stroke-width="6" fill="none"/><circle cx="27" cy="27" r="22" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" stroke-dasharray="{C_*frac:.1f} {C_:.1f}" transform="rotate(-90 27 27)"/></svg>'
+    vp = "".join(f'<div class="vp"><img class="av" src="{p["av"]}" width="44" height="44"><span>{nm(p)}</span><em>Lvl {p["level"]}</em></div>' for p in vc[:4])
+    evs = "".join(f'<div class="ev"><img class="av" src="{f["who"]["av"]}" width="34" height="34"><div class="t"><b>{nm(f["who"])}</b> levelled up<br><span>{f["ago"]} ago</span></div><div class="lvl num">{f["level"]}</div></div>' for f in feed)
+    body = f"""<div class="bg"></div><div class="wrap">
+<div class="top"><div class="l"><img class="logo" src="logo.png">DPGS HQ</div><img class="av" src="{you['av']}" width="32" height="32"></div>
+<div class="hero"><div class="where">Riding BLS</div><div class="big num">{H['bls']}</div>
+<div class="sub">{len(vc)} in Main VC · Kingpin leads the week</div><div class="sub2">Good evening, {E(you['name'])}</div></div>
+<div class="glass mod"><div class="cap">{ic('mic',14)} In voice now</div><div class="hair"></div><div class="vrow">{vp}</div>
+<div style="display:flex;gap:8px;margin-top:14px"><span class="pinkbtn" style="flex:1">Join Main VC</span><span class="ghost">Play BLS</span></div></div>
+<div class="glass score"><div class="head"><span class="cap">{ic('trophy',14)} Weekly leaderboard</span><span class="live"><i></i>4D 17H LEFT</span></div>
+<div class="vs"><div class="side"><img class="av" src="{a['av']}" width="54" height="54"><div class="nm">{nm(a)}</div><div class="lv">1st · Lvl {a['level']}</div></div>
+<div class="mid"><div class="xp num">{round(a['xp']/1000,1)}k<span>–</span>{round(b['xp']/1000,1)}k</div><div class="gap">XP this week</div></div>
+<div class="side"><img class="av" src="{b['av']}" width="54" height="54"><div class="nm">{nm(b)}</div><div class="lv">2nd · Lvl {b['level']}</div></div></div></div>
+<div class="glass me" style="margin-top:10px"><div class="row1"><div class="plate"><img src="plate2.png"></div><div class="who"><b>You</b><span>Elite · badge at {you['next']['level']}</span></div><div class="ring">{ring}<b class="num">{you['level']}</b></div></div>
+<div class="statline"><div class="st"><div class="v num">#{you['weekPos']}</div><div class="l">This week</div></div><div class="st"><div class="v num">{round(you['week']/1000,1)}k</div><div class="l">XP week</div></div><div class="st"><div class="v num">#{you['allPos']}</div><div class="l">All time</div></div><div class="st"><div class="v num">{round(you['into']/you['need']*100)}%</div><div class="l">To lvl {you['level']+1}</div></div></div></div>
+<div class="sect"><h2>Crew activity</h2><a>All</a></div><div class="glass pbp">{evs}</div>
+<div class="spacer"></div></div>"""
+    return page(D_CSS, body)
+open("d-mix.html", "w").write(D())

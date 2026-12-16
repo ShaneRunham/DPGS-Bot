@@ -1,0 +1,70 @@
+/* v2 + slight iOS hints (16 Dec): same app, a few glass touches */
+.rise, .enter { animation:none !important; opacity:1 !important; transform:none !important; }
+@property --lx { syntax:'<percentage>'; inherits:true; initial-value:30%; }
+@property --ly { syntax:'<percentage>'; inherits:true; initial-value:25%; }
+/* 1. floating frosted tab bar */
+nav { left:12px !important; right:12px !important; width:auto !important; transform:none !important; bottom:12px !important; border-radius:30px !important;
+  background:rgba(22,22,28,.6) !important; -webkit-backdrop-filter:blur(26px) saturate(1.8) !important; backdrop-filter:blur(26px) saturate(1.8) !important;
+  border:1px solid rgba(255,255,255,.12) !important; box-shadow:inset 0 1px 0 rgba(255,255,255,.14), 0 12px 36px rgba(0,0,0,.5) !important; padding:7px 6px 7px !important; }
+/* 2. cards: a touch translucent, soft blur, thin light along the top edge, slightly rounder */
+.card, .seg, .hero { -webkit-backdrop-filter:blur(20px) saturate(1.5); backdrop-filter:blur(20px) saturate(1.5); }
+.card, .seg { background:rgba(22,22,27,.55) !important; border-color:rgba(255,255,255,.09) !important; border-radius:20px !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.09) !important; }
+.card .card { box-shadow:none !important; backdrop-filter:none; -webkit-backdrop-filter:none; }
+/* 3. pink glows a little quieter */
+.hero { box-shadow:0 14px 40px -22px rgba(255,45,111,.35), inset 0 1px 0 rgba(255,255,255,.14) !important; }
+.btn, a.btn, .gbtn { box-shadow:0 6px 18px -10px rgba(255,45,111,.5) !important; }
+/* 4. the shared light, very faint */
+.card::after, .hero::after { content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none;
+  background:radial-gradient(240px 200px at var(--lx) var(--ly), rgba(255,255,255,.05), transparent 70%) fixed; }
+.card { position:relative; }
+/* ---- less AI slop ---- */
+/* section labels: plain confident heading, no mono, no pill, no glowing dot */
+.sh h2 { font-family:Inter, system-ui !important; font-size:19px !important; font-weight:750 !important; letter-spacing:-.02em !important; text-transform:none !important;
+  color:#fff !important; background:none !important; border:0 !important; padding:0 !important; box-shadow:none !important; }
+.sh h2::before { display:none !important; }
+.sh a { color:rgba(255,255,255,.6) !important; font-size:14px !important; }
+/* titles: two-tone, same font (no serif italic accent word) */
+.phead h1 em, .hero h1 em, h1 em { font-family:Inter, system-ui !important; font-style:normal !important; font-weight:800 !important; letter-spacing:-.045em !important; color:rgba(255,255,255,.5) !important; }
+/* mono everywhere -> normal type with tidy numbers */
+.mono, .pillx, .youtag, .pod .xp, [class*="mono"] { font-family:Inter, system-ui !important; letter-spacing:.01em !important; text-transform:none !important; font-variant-numeric:tabular-nums; }
+.pillx { font-size:13px !important; font-weight:600 !important; background:rgba(255,255,255,.07) !important; border-color:rgba(255,255,255,.1) !important; }
+.youtag { font-size:11px !important; font-weight:700 !important; }
+/* ---- less pink ---- */
+body::before { opacity:.25 !important; filter:saturate(.3); }
+.hero { background:linear-gradient(160deg, rgba(40,30,36,.7), rgba(18,16,20,.75)) !important; border-color:rgba(255,255,255,.1) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.12), 0 14px 40px -24px rgba(0,0,0,.6) !important; }
+.hero::before { opacity:.12 !important; } .hero .mark { opacity:.06 !important; }
+.hero::after { background:radial-gradient(circle, rgba(255,45,111,.22), transparent 65%) !important; }
+.obtn { background:rgba(255,255,255,.08) !important; }
+nav a.on .pill { background:rgba(255,255,255,.1) !important; }
+.rrow.you { background:rgba(255,255,255,.05) !important; }
+.phead .pillx .dot, .phead .pillx .dot::after { background:#fff !important; opacity:.8; }
+.chip { --c:#a1a1aa; }
+/* ---- rest of the pink ---- */
+body::before { display:none !important; }
+html, body { background:radial-gradient(120% 50% at 50% -5%, rgba(255,255,255,.045), transparent 60%), #0a0a0d !important; }
+.youcard { background:var(--m-surf) !important; border-color:rgba(255,255,255,.08) !important; box-shadow:inset 0 1px 0 rgba(255,255,255,.08) !important; }
+.youcard::before { display:none !important; }
+.youcard .lvl small, .prog .lvl small { color:var(--m-on-tonal) !important; letter-spacing:.04em !important; }
+.rrow .gap { background:linear-gradient(90deg, rgba(255,255,255,.08), rgba(255,255,255,.35)) !important; }
+.rrow.you .gap { background:linear-gradient(90deg, rgba(255,45,111,.3), #ff2d6f) !important; }
+.step .bn { font-family:Inter, system-ui !important; font-style:normal !important; font-weight:800 !important; text-shadow:none !important; opacity:.5 !important; }
+.step.s1 .bn { font-size:44px !important; } .step.s2 .bn { font-size:34px !important; } .step.s3 .bn { font-size:28px !important; }
+.step.s1 .block { box-shadow:none !important; }
+.step .pxp { font-family:Inter, system-ui !important; letter-spacing:0 !important; }
+/* ---- Material You hints: tonal colours tinted from the pink, M3 shapes, tonal nav indicator, outlined segmented button ---- */
+:root { --m-surf:rgba(34,27,31,.62); --m-tonal:#3b2a32; --m-on-tonal:#ffd9e2; }
+.card, .hero { background-color:var(--m-surf) !important; }
+.card, .seg { border-radius:24px !important; } .hero { border-radius:28px !important; }
+.btn, .gbtn, .obtn, .btn.sec, .ibtn { border-radius:99px !important; }
+.obtn, .btn.sec, .ibtn { background:var(--m-tonal) !important; color:var(--m-on-tonal) !important; border:0 !important; }
+.obtn svg, .btn.sec .i { color:var(--m-on-tonal) !important; }
+.gbtn, .btn:not(.sec) { background:#ff2d6f !important; background-image:none !important; box-shadow:none !important; }
+nav a.on .pill { background:var(--m-tonal) !important; color:var(--m-on-tonal) !important; width:60px !important; height:32px !important; }
+nav a.on { color:var(--m-on-tonal) !important; }
+.seg, .seg2 { background:transparent !important; border:1px solid rgba(255,255,255,.22) !important; box-shadow:none !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important; padding:0 !important; overflow:hidden; }
+.seg a, .seg2 a { border-radius:0 !important; } .seg a + a, .seg2 a + a { border-left:1px solid rgba(255,255,255,.22); }
+.seg a.on, .seg2 a.on, .seg2 .knob { background:var(--m-tonal) !important; color:var(--m-on-tonal) !important; box-shadow:none !important; }
+.seg a.on::before, .seg2 a.on::before { content:"✓ "; font-weight:700; }
+.chip { background:var(--m-tonal) !important; border:0 !important; }

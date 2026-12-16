@@ -104,7 +104,12 @@ def build():
     lathe("hub", [(0.0, -0.06), (0.04, -0.06), (0.045, -0.045), (0.045, 0.045), (0.04, 0.06), (0.0, 0.06)], 64, alu, root)
     for y in (-0.03, 0.03):
         lathe(f"flange{y}", [(0.03, y - 0.005), (0.07, y - 0.004), (0.073, y), (0.07, y + 0.004), (0.03, y + 0.005)], 64, chrome, root)
-    lathe("cap", [(0.0, -0.067), (0.018, -0.066), (0.022, -0.06), (0.03, -0.06)], 48, dark, root)
+    # bare axle end: hex nut, washer, hollow axle (no hub cap)
+    lathe("washer", [(0.012, -0.061), (0.021, -0.061), (0.022, -0.0595), (0.021, -0.058), (0.012, -0.058)], 48, steel, root)
+    cyl("nut", (0, -0.0605, 0), (0, -0.0715, 0), 0.0165, steel, root, 6)
+    bpy.data.objects["nut"].modifiers.new("b", "BEVEL").width = 0.0012
+    cyl("axle", (0, -0.07, 0), (0, -0.077, 0), 0.0095, alu, root, 24)
+    cyl("bore", (0, -0.0765, 0), (0, -0.0775, 0), 0.0058, dark, root, 24)
     for k in range(20):   # dome bolts on the face of the hub
         a = 2 * math.pi * k / 20
         bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=10, v_segments=6, radius=0.0045)
@@ -126,7 +131,7 @@ def build():
     for i in range(M):
         t = 2 * math.pi * i / M
         ro = 0.104 + 0.0055 * math.cos(12 * t)
-        outer.append((ro * math.cos(t), ro * math.sin(t))); inner.append((0.074 * math.cos(t), 0.074 * math.sin(t)))
+        outer.append((ro * math.cos(t), ro * math.sin(t))); inner.append((0.043 * math.cos(t), 0.043 * math.sin(t)))
     yd = -0.052
     vo = [bm.verts.new((x, yd, z)) for x, z in outer]; vi = [bm.verts.new((x, yd, z)) for x, z in inner]
     for i in range(M):
@@ -137,12 +142,11 @@ def build():
     for k in range(24):   # drilled holes (dark insets)
         a = 2 * math.pi * k / 24; r = 0.092 if k % 2 else 0.084
         cyl(f"hole{k}", (r * math.cos(a), yd - 0.0035, r * math.sin(a)), (r * math.cos(a), yd - 0.0025, r * math.sin(a)), 0.0036, dark, root, 12)
-    # gold anodised carrier: a 6-arm star joining disc to hub
-    for k in range(5):
-        a = 2 * math.pi * k / 5
-        ob = box(f"arm{k}", (0.05, 0.008, 0.024), gold_satin, root, 1.0)
-        ob.location = (0.058 * math.cos(a), yd - 0.0015, 0.058 * math.sin(a)); ob.rotation_euler = (0, -a, 0)
-    lathe("carrier", [(0.026, yd - 0.006), (0.046, yd - 0.006), (0.049, yd - 0.002), (0.046, yd + 0.003), (0.026, yd + 0.003)], 64, gold_satin, root)
+    # disc bolted straight to the hub: six hex bolts on its inner ring
+    for k in range(6):
+        a = 2 * math.pi * k / 6 + math.pi / 6
+        cyl(f"dbolt{k}", (0.052 * math.cos(a), yd - 0.0025, 0.052 * math.sin(a)), (0.052 * math.cos(a), yd - 0.0075, 0.052 * math.sin(a)), 0.0058, steel, root, 6)
+    lathe("dring", [(0.043, yd - 0.0026), (0.062, yd - 0.0026)], 96, dark, root)
     # valve stem poking out of the rim
     av = math.radians(200)
     cyl("valve", ((R_RIM - 0.026) * math.cos(av), -0.01, (R_RIM - 0.026) * math.sin(av)), ((R_RIM - 0.052) * math.cos(av), -0.01, (R_RIM - 0.052) * math.sin(av)), 0.0035, chrome, root, 10)

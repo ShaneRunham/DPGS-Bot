@@ -22,6 +22,7 @@ export function Welcome() {
   const close = () => { localStorage.setItem(KEY, String(Date.now())); setOpen(false) }
   const notif = 'Notification' in window && Notification.permission === 'granted'
   const iosBrowser = ios() && !inst
+  if (inst && notif && me.hasPlate) return null   // nothing left to sort: don't show it (Shane's phone, 16 Dec)
   const rows = [
     { done: inst, icon: '📲', title: 'Get the app', text: iosBrowser ? 'Tap Share, then Add to Home Screen' : 'Opens straight from your home screen',
       act: !inst && can ? <button className="btn sm" onClick={async () => setInst(await promptInstall())}>Install</button> : null },

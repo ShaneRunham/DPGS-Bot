@@ -126,3 +126,5 @@ real devices, never post about the app where Co-Owners can read it, restart the 
 - 16 Dec: v1 retired early (Shane: "I just want one up"). hqv2.live() is now also true during the tester round (HQ_PUBLIC=staff + HQ_V2_TEST=on), so every old page redirects into /v2 and /hq lands on /v2. Old code stays as the fallback; delete it in step 8, about a week after launch.
 
 - 16 Dec: Shane: "Build the notification inbox after launch" (idea 3: an in-app list of past notifications). Start after Sat 19 Dec launch; preview to Shane before it goes live.
+
+- 16 Dec: LOOKS OVERHAUL agreed for AFTER launch (Shane). Brief: "same feel, levelled up" (keep pink on near-black), problem: "looks too AI slop". Likely tells to rethink: the "• LABEL" mono pill above every section, serif-italic last word in every page title, pink glow/gradient on buttons and cards, letter-spaced mono everywhere, radial pink haze behind every page. Start with before/after mock-ups on Shane's real screens (2-3 pages) before touching code.
